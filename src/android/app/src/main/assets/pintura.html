@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=0">
+    <meta http-equiv="Content-Security-Policy" content="default-src * 'unsafe-inline' 'unsafe-eval' data: blob:; img-src * data: blob: 'unsafe-inline'; connect-src * 'unsafe-inline';">
+    <title>Pintura Image Editor</title>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #1a1a1a;
+            color: #fff;
+        }
+        #editor {
+            width: 100%;
+            height: 100%;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+        #debug {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            font-family: monospace;
+            font-size: 12px;
+            padding: 8px;
+            z-index: 10000;
+            max-height: 100px;
+            overflow: auto;
+            pointer-events: none;
+            display: block;
+        }
+        .PinturaRoot {
+            --color-background: #1a1a1a;
+            --color-foreground: #fff;
+            --color-primary: #ffd60a;
+            --color-primary-dark: #e6c009;
+            --color-tool-focus: rgba(255, 214, 10, 0.25);
+            --color-tool-focus-dark: rgba(255, 214, 10, 0.15);
+            --color-toolbar-background: #1a1a1a;
+            --color-toolbar-foreground: #fff;
+            --color-toolbar-button: transparent;
+            --color-toolbar-button-hover: rgba(255,255,255,.1);
+            --color-toolbar-button-active: rgba(255,255,255,.15);
+        }
+    </style>
+    <link rel="stylesheet" href="pintura.css">
+</head>
+<body>
+    <div id="debug"></div>
+    <div id="editor"></div>
+    <script>
+        // Debug element
+        const debugEl = document.getElementById('debug');
+
+        // Log helper
+        function log(msg) {
+            console.log(msg);
+            debugEl.innerHTML += msg + '<br>';
+            debugEl.scrollTop = debugEl.scrollHeight;
+            window.ReactNativeWebView?.postMessage(JSON.stringify({
+                type: 'log',
+                detail: msg
+            }));
+        }
+
+        // Error helper
+        function reportError(msg, error) {
+            const errorMsg = error?.toString() || 'Unknown error';
+            console.error(msg, error);
+            debugEl.innerHTML += '<span style="color: red">' + msg + ': ' + errorMsg + '</span><br>';
+            debugEl.scrollTop = debugEl.scrollHeight;
+            window.ReactNativeWebView?.postMessage(JSON.stringify({
+                type: 'error',
+                detail: { message: msg, error: errorMsg }
+            }));
+        }
+
+        let editor = null;
+        let options = {};
+        let pinturaLoaded = false;
+
+        // Load Pintura script
+        const script = document.createElement('script');
+        script.src = 'pintura.js';
+        script.onload = () => {
+            log('Pintura script loaded successfully');
+            pinturaLoaded = true;
+            log('Window.pintura available: ' + !!window.pintura);
+            if (window.pintura) {
+                log('Pintura version: ' + window.pintura.version);
+            }
+        };
+        script.onerror = (error) => {
+            reportError('Failed to load Pintura script', error);
+        };
+        document.head.appendChild(script);
+
+        // Handle messages from React Native
+        window.addEventListener('message', async (event) => {
+            try {
+                log('Received raw message');
+                const message = JSON.parse(event.data);
+                log('Parsed message options: ' + (message.options ? 'present' : 'missing'));
+                
+                if (message.options) {
+                    log('Image source present: ' + !!message.options.src);
+                    options = message.options;
+
+                    if (!pinturaLoaded) {
+                        log('Waiting for Pintura to load...');
+                        await new Promise(resolve => {
+                            const checkPintura = () => {
+                                if (pinturaLoaded) {
+                                    resolve();
+                                } else {
+                                    setTimeout(checkPintura, 100);
+                                }
+                            };
+                            checkPintura();
+                        });
+                    }
+
+                    createEditor();
+                }
+            } catch (error) {
+                reportError('Error processing message', error);
+            }
+        });
+
+        function createEditor() {
+            log('Creating editor...');
+            if (!options.src) {
+                reportError('No image source provided');
+                return;
+            }
+
+            try {
+                if (!window.pintura) {
+                    reportError('Pintura not found in window object');
+                    log('Window object keys: ' + Object.keys(window).join(', '));
+                    return;
+                }
+
+                if (editor) {
+                    editor.destroy();
+                }
+
+                // Create editor
+                const editorConfig = {
+                    src: options.src,
+                    imageState: options.imageState,
+                    utils: ['finetune'],
+                    target: '#editor',
+                    imageReader: window.pintura.createDefaultImageReader(),
+                    imageWriter: window.pintura.createDefaultImageWriter(),
+                    shapePreprocessor: window.pintura.createDefaultShapePreprocessor(),
+                    enableButtonSelectImage: true,
+                    enableButtonExport: true,
+                    enableNavigateHistory: true,
+                    enableToolbar: true,
+                    enableUtils: true,
+                    enableButtonClose: false,
+                    enableDropImage: false,
+                    enablePasteImage: false,
+                    enableBrowseImage: false,
+                    previewImageFormat: 'jpg',
+                    previewImageQuality: 0.85,
+                    layoutDirectionPreference: 'vertical',
+                    layoutMode: 'fullscreen',
+                    toolbar: [
+                        'selectImage',
+                        'history',
+                        'zoom',
+                        'export'
+                    ],
+                    toolbarSelectImage: ['selectImage'],
+                    toolbarAlignTo: 'top',
+                    toolShapes: ['rectangle', 'circle', 'line', 'arrow', 'text', 'preset'],
+                    finetunePanelOptions: [
+                        ['brightness', { icon: 'brightness', min: -100, max: 100, value: 0, labelStyle: 'text', valueStyle: 'input' }],
+                        ['contrast', { icon: 'contrast', min: -100, max: 100, value: 0, labelStyle: 'text', valueStyle: 'input' }],
+                        ['saturation', { icon: 'saturation', min: -100, max: 100, value: 0, labelStyle: 'text', valueStyle: 'input' }],
+                        ['exposure', { icon: 'exposure', min: -100, max: 100, value: 0, labelStyle: 'text', valueStyle: 'input' }],
+                        ['temperature', { icon: 'temperature', min: -100, max: 100, value: 0, labelStyle: 'text', valueStyle: 'input' }],
+                        ['gamma', { icon: 'gamma', min: -100, max: 100, value: 0, labelStyle: 'text', valueStyle: 'input' }],
+                        ['vignette', { icon: 'vignette', min: 0, max: 100, value: 0, labelStyle: 'text', valueStyle: 'input' }]
+                    ],
+                    locale: {
+                        labelButtonExport: 'Export',
+                        labelButtonSelectImage: 'Select Photo',
+                        labelStatusAwaitingImage: '',
+                        labelFinetuneOptionBrightness: 'Brightness',
+                        labelFinetuneOptionContrast: 'Contrast',
+                        labelFinetuneOptionSaturation: 'Saturation',
+                        labelFinetuneOptionExposure: 'Exposure',
+                        labelFinetuneOptionTemperature: 'Temperature',
+                        labelFinetuneOptionGamma: 'Gamma',
+                        labelFinetuneOptionVignette: 'Vignette'
+                    },
+                    onclose: () => {
+                        log('Editor closed');
+                        options.onclose?.();
+                    },
+                    onload: (res) => {
+                        log('Image loaded: ' + JSON.stringify(res));
+                        options.onload?.({ success: true });
+                    },
+                    onerror: (error) => {
+                        reportError('Editor error', error);
+                        options.onload?.({ success: false, error });
+                    },
+                    onprocess: (res) => {
+                        log('Image processed');
+                        options.onprocess?.(res);
+                    }
+                };
+
+                log('Creating editor with config...');
+                editor = window.pintura.openEditor(editorConfig);
+                log('Editor created successfully');
+            } catch (error) {
+                reportError('Failed to create editor', error);
+            }
+        }
+
+        // Global error handler
+        window.onerror = function(message, source, lineno, colno, error) {
+            reportError('Global error', { message, source, lineno, colno, error: error?.toString() });
+            return true;
+        };
+
+        // Script load error handler
+        document.addEventListener('error', function(e) {
+            if (e.target.tagName === 'SCRIPT' || e.target.tagName === 'LINK') {
+                reportError('Resource load error', {
+                    element: e.target.tagName,
+                    src: e.target.src || e.target.href
+                });
+            }
+        }, true);
+
+        // Log initial load
+        log('Page loaded, waiting for image...');
+    </script>
+</body>
+</html>

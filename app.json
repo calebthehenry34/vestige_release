@@ -1,0 +1,63 @@
+{
+  "expo": {
+    "name": "Vestige",
+    "slug": "vestige",
+    "version": "1.0.0",
+    "entryPoint": "./main.js",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "androidStatusBar": {
+      "hidden": true,
+      "translucent": true,
+      "backgroundColor": "#00000000"
+    },
+    "androidNavigationBar": {
+      "visible": "immersive"
+    },
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "assetBundlePatterns": [
+      "**/*",
+      "!node_modules/react-native-web-webview/dist/**"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.wild-sky-technology.vestige",
+      "runtimeVersion": {
+        "policy": "appVersion"
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "package": "com.wild_sky_technology.vestige",
+      "runtimeVersion": "1.0.0"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "scheme": "vestige",
+    "extra": {
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "47757e85-7634-4e62-886d-e0593a1e7ab0"
+      }
+    },
+    "owner": "wild_sky_technology",
+    "updates": {
+      "url": "https://u.expo.dev/47757e85-7634-4e62-886d-e0593a1e7ab0"
+    }
+  }
+}

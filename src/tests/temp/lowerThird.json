@@ -1,0 +1,11 @@
+{
+  "translateY": 0.66,
+  "cropPosition": 0.66,
+  "aspectRatio": "9:16",
+  "cropData": {
+    "width": 1,
+    "height": 1,
+    "x": 0,
+    "y": 0.8300000000000001
+  }
+}
