@@ -1,59 +1,51 @@
 {
   "expo": {
-    "name": "Vestige",
+    "name": "vestige",
     "slug": "vestige",
     "version": "1.0.0",
-    "entryPoint": "./main.js",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
+    "scheme": "vestige",
     "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
     "androidStatusBar": {
       "hidden": true,
       "translucent": true,
       "backgroundColor": "#00000000"
     },
-    "androidNavigationBar": {
-      "visible": "immersive"
-    },
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
-    "assetBundlePatterns": [
-      "**/*",
-      "!node_modules/react-native-web-webview/dist/**"
-    ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.wild-sky-technology.vestige",
-      "runtimeVersion": {
-        "policy": "appVersion"
-      }
+      "bundleIdentifier": "com.wild-sky-technology.vestige"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "package": "com.wild_sky_technology.vestige",
-      "runtimeVersion": "1.0.0"
+      "package": "com.wild_sky_technology.vestige"
     },
     "web": {
-      "favicon": "./assets/favicon.png",
-      "bundler": "metro"
+      "bundler": "metro",
+      "output": "static",
+      "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff"
+        }
+      ],
+      "expo-font",
+      "expo-secure-store",
+      "expo-video"
     ],
-    "scheme": "vestige",
-    "extra": {
-      "router": {
-        "origin": false
-      },
-      "eas": {
-        "projectId": "47757e85-7634-4e62-886d-e0593a1e7ab0"
-      }
+    "experiments": {
+      "typedRoutes": true
     },
     "owner": "wild_sky_technology",
     "updates": {
