@@ -155,7 +155,7 @@ function RootLayoutNav() {
         />
         {/* Add PostCreatorContainer inside PostCreatorProvider */}
         <PostCreatorContainer />
-      </PostCreatorProvider>{" "}
+      </PostCreatorProvider>
       {/* Close PostCreatorProvider */}
     </UploadProvider>
   );
