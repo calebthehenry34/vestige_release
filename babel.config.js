@@ -1,12 +1,10 @@
+// Simplest possible babel config to resolve bundling issues
 module.exports = function(api) {
   api.cache(true);
   return {
     presets: ['babel-preset-expo'],
     plugins: [
-      // React Native Reanimated
       'react-native-reanimated/plugin',
-      // Add back expo-router/babel plugin to fix connection issues
-      'expo-router/babel',
     ],
   };
 };

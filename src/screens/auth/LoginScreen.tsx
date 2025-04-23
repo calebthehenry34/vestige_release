@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -10,25 +10,28 @@ import {
   ScrollView,
   Image,
   Keyboard,
-  Alert,
   ActivityIndicator,
-  Dimensions,
   Modal,
-} from 'react-native';
+} from "react-native";
 // Replace useNavigation with useRouter from Expo Router
-import { useRouter } from 'expo-router'; 
+import { Href, useRouter } from "expo-router";
 
-import { useAuth } from '../../context/AuthContext';
-import { Ionicons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
-import ProfileAvatar from '../../components/Common/ProfileAvatar';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useAuth } from "../../context/AuthContext";
+import { Ionicons } from "@expo/vector-icons";
+import { BlurView } from "expo-blur";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 // Define the brand purple color from the logo
-const PURPLE_ACCENT = '#906EF0';
+const PURPLE_ACCENT = "#906EF0";
 
 // Simple Checkbox Component using TouchableOpacity
-const CustomCheckbox = ({ value, onValueChange }: { value: boolean; onValueChange: (newValue: boolean) => void }) => (
+const CustomCheckbox = ({
+  value,
+  onValueChange,
+}: {
+  value: boolean;
+  onValueChange: (newValue: boolean) => void;
+}) => (
   <TouchableOpacity
     style={[styles.checkboxBase, value && styles.checkboxChecked]}
     onPress={() => onValueChange(!value)}
@@ -49,20 +52,22 @@ interface SavedProfile {
 
 const LoginScreen = () => {
   // Use Expo Router's useRouter hook
-  const router = useRouter(); 
+  const router = useRouter();
   const { login } = useAuth();
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  // State to track input focus 
+  // State to track input focus
   const [focusedInput, setFocusedInput] = useState<string | null>(null);
   const [keepMeSignedIn, setKeepMeSignedIn] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [showLoadingOverlay, setShowLoadingOverlay] = useState(false);
-  const [loginError, setLoginError] = useState(''); // Renamed error state
+  const [loginError, setLoginError] = useState(""); // Renamed error state
   const [savedProfiles, setSavedProfiles] = useState<SavedProfile[]>([]);
-  const [selectedProfile, setSelectedProfile] = useState<SavedProfile | null>(null);
+  const [selectedProfile, setSelectedProfile] = useState<SavedProfile | null>(
+    null
+  );
 
   // Load saved profiles on component mount
   useEffect(() => {
@@ -72,23 +77,28 @@ const LoginScreen = () => {
   // Load saved profiles from storage
   const loadSavedProfiles = async () => {
     try {
-      const savedProfilesJson = await AsyncStorage.getItem('savedProfiles');
+      const savedProfilesJson = await AsyncStorage.getItem("savedProfiles");
       if (savedProfilesJson) {
         const profiles: SavedProfile[] = JSON.parse(savedProfilesJson);
-        
+
         // Filter out expired profiles (older than 7 days)
         const now = Date.now();
-        const validProfiles = profiles.filter(profile => profile.expiresAt > now);
-        
+        const validProfiles = profiles.filter(
+          (profile) => profile.expiresAt > now
+        );
+
         // If profiles were filtered out (expired), update storage
         if (validProfiles.length < profiles.length) {
-          await AsyncStorage.setItem('savedProfiles', JSON.stringify(validProfiles));
+          await AsyncStorage.setItem(
+            "savedProfiles",
+            JSON.stringify(validProfiles)
+          );
         }
-        
+
         setSavedProfiles(validProfiles);
       }
     } catch (error) {
-      console.error('Error loading saved profiles:', error);
+      console.log("Error loading saved profiles:", error);
     }
   };
 
@@ -96,31 +106,33 @@ const LoginScreen = () => {
   const saveProfile = async (user: any) => {
     try {
       // Create expiration date (7 days from now)
-      const expiresAt = Date.now() + (7 * 24 * 60 * 60 * 1000);
-      
+      const expiresAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
+
       const profile: SavedProfile = {
         id: user.id,
-        username: user.username || 'user',
+        username: user.username || "user",
         displayName: user.displayName,
         email: user.email,
         profilePicture: user.profilePicture,
-        expiresAt
+        expiresAt,
       };
-      
+
       // Get existing profiles
-      const savedProfilesJson = await AsyncStorage.getItem('savedProfiles');
-      let profiles: SavedProfile[] = savedProfilesJson ? JSON.parse(savedProfilesJson) : [];
-      
+      const savedProfilesJson = await AsyncStorage.getItem("savedProfiles");
+      let profiles: SavedProfile[] = savedProfilesJson
+        ? JSON.parse(savedProfilesJson)
+        : [];
+
       // Remove any existing profile with the same ID
-      profiles = profiles.filter(p => p.id !== profile.id);
-      
+      profiles = profiles.filter((p) => p.id !== profile.id);
+
       // Add the new profile
       profiles.push(profile);
-      
+
       // Save back to storage
-      await AsyncStorage.setItem('savedProfiles', JSON.stringify(profiles));
+      await AsyncStorage.setItem("savedProfiles", JSON.stringify(profiles));
     } catch (error) {
-      console.error('Error saving profile:', error);
+      console.log("Error saving profile:", error);
     }
   };
 
@@ -135,22 +147,22 @@ const LoginScreen = () => {
   const handleCredentialLogin = async (profile: SavedProfile) => {
     setIsLoading(true);
     setShowLoadingOverlay(true);
-    setLoginError('');
-    
+    setLoginError("");
+
     try {
       // This would need to be implemented in your auth service
       // You might need a special token-based or session-based login
-      await login(profile.email, '', ); // Pass a flag to indicate credential login
-      
+      await login(profile.email, ""); // Pass a flag to indicate credential login
+
       setTimeout(() => {
-        router.replace('/(app)/web-dashboard');
+        router.replace("/(app)/web-dashboard");
         setTimeout(() => {
           setIsLoading(false);
           setShowLoadingOverlay(false);
         }, 500);
       }, 1000);
     } catch (err: any) {
-      setLoginError('Saved login expired. Please log in with your password.');
+      setLoginError("Saved login expired. Please log in with your password.");
       setSelectedProfile(null);
       setIsLoading(false);
       setShowLoadingOverlay(false);
@@ -161,25 +173,25 @@ const LoginScreen = () => {
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [isRateLimited, setIsRateLimited] = useState(false);
   const [lastAttemptTime, setLastAttemptTime] = useState<number | null>(null);
-  
+
   // Rate limiting enforcement
   useEffect(() => {
     // Check if we need to enforce a rate limit (3+ failed attempts)
     if (failedAttempts >= 3) {
       setIsRateLimited(true);
-      
+
       // Set a timer to clear the rate limit after a delay
       // Scale the delay based on number of failed attempts (exponential backoff)
       const delayMs = Math.min(2000 * Math.pow(2, failedAttempts - 3), 30000); // Max 30 seconds
-      
+
       const timerId = setTimeout(() => {
         setIsRateLimited(false);
       }, delayMs);
-      
+
       return () => clearTimeout(timerId);
     }
   }, [failedAttempts]);
-  
+
   // Reset failed attempts after successful login or after 1 hour
   useEffect(() => {
     if (lastAttemptTime) {
@@ -188,70 +200,75 @@ const LoginScreen = () => {
         setFailedAttempts(0);
         setLastAttemptTime(null);
       }, ONE_HOUR);
-      
+
       return () => clearTimeout(resetTimer);
     }
   }, [lastAttemptTime]);
 
   const handleLogin = async () => {
     Keyboard.dismiss();
-    
+
     // Prevent login if rate limited
     if (isRateLimited) {
-      const remainingTimeMs = Math.min(2000 * Math.pow(2, failedAttempts - 3), 30000);
+      const remainingTimeMs = Math.min(
+        2000 * Math.pow(2, failedAttempts - 3),
+        30000
+      );
       const remainingSecs = Math.ceil(remainingTimeMs / 1000);
-      setLoginError(`Too many failed attempts. Please try again in ${remainingSecs} seconds.`);
+      setLoginError(
+        `Too many failed attempts. Please try again in ${remainingSecs} seconds.`
+      );
       return;
     }
-    
+
     // Update last attempt time for rate limit calculations
     setLastAttemptTime(Date.now());
-    
+
     // Check if we're using a saved profile for one-click login
     if (selectedProfile) {
       await handleCredentialLogin(selectedProfile);
       return;
     }
-    
+
     // Enhanced validation of inputs
     if (!email || !password) {
-      setLoginError('Please enter both email and password.');
+      setLoginError("Please enter both email and password.");
       return;
     }
-    
+
     // Simple email format validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-      setLoginError('Please enter a valid email address.');
+      setLoginError("Please enter a valid email address.");
       return;
     }
-    
+
     // Sanitize inputs - trim whitespace
     const sanitizedEmail = email.trim();
-    
-    setLoginError('');
+
+    setLoginError("");
     setIsLoading(true);
-    
+
     // Show the loading overlay
     setShowLoadingOverlay(true);
-    
+
     try {
       // Use the actual login function from AuthContext
       const user = await login(sanitizedEmail, password);
-      
+
       // Reset failed attempts counter on success
       setFailedAttempts(0);
-      
+
       // If keep me signed in is checked, save the profile
       if (keepMeSignedIn && user) {
         await saveProfile(user);
       }
-      
+
       // Navigate to web dashboard after successful login
       // We use a slight delay to allow time for user data to load
       setTimeout(() => {
-        router.replace('/(app)/web-dashboard');
-        
+        router.replace("/(app)/web-dashboard");
+
         // After navigation, hide the loading overlay with a delay
         setTimeout(() => {
           setIsLoading(false);
@@ -260,12 +277,12 @@ const LoginScreen = () => {
       }, 1000);
     } catch (err: any) {
       // Increment failed attempts counter
-      setFailedAttempts(prev => prev + 1);
-      
+      setFailedAttempts((prev) => prev + 1);
+
       // Generic error message for security
-      setLoginError('Invalid email or password. Please try again.');
-      
-      console.error('Login error:', err);
+      setLoginError("Invalid email or password. Please try again.");
+
+      console.log("Login error:", err);
       setIsLoading(false);
       setShowLoadingOverlay(false);
     }
@@ -273,7 +290,7 @@ const LoginScreen = () => {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
       style={styles.container}
     >
       {/* Loading Overlay */}
@@ -286,7 +303,9 @@ const LoginScreen = () => {
           <View style={styles.loadingCard}>
             <ActivityIndicator size="large" color="#FFFFFF" />
             <Text style={styles.loadingText}>Logging in...</Text>
-            <Text style={styles.loadingSubText}>Please wait while we prepare your account</Text>
+            <Text style={styles.loadingSubText}>
+              Please wait while we prepare your account
+            </Text>
           </View>
         </View>
       </Modal>
@@ -300,7 +319,7 @@ const LoginScreen = () => {
           <View style={styles.logoContainer}>
             <BlurView intensity={20} style={styles.blurContainer} tint="dark">
               <Image
-                source={require('../../../assets/logov.png')}
+                source={require("../../../assets/logov.png")}
                 style={styles.logo}
                 resizeMode="contain"
               />
@@ -310,44 +329,48 @@ const LoginScreen = () => {
           {/* Form */}
           <View style={styles.formContainer}>
             <Text style={styles.label}>Email Address</Text>
-            <View style={[
-              styles.inputContainer,
-              focusedInput === 'email' ? styles.inputFocused : null
-            ]}>
+            <View
+              style={[
+                styles.inputContainer,
+                focusedInput === "email" ? styles.inputFocused : null,
+              ]}
+            >
               <TextInput
                 style={styles.textInput}
                 value={email}
                 onChangeText={(text) => {
                   setEmail(text);
-                  if (loginError) setLoginError('');
+                  if (loginError) setLoginError("");
                 }}
                 placeholder="hello@example.com"
                 placeholderTextColor="#666666" // Medium gray
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoComplete="email"
-                onFocus={() => setFocusedInput('email')}
+                onFocus={() => setFocusedInput("email")}
                 onBlur={() => setFocusedInput(null)}
               />
             </View>
 
             <Text style={styles.label}>Password</Text>
-            <View style={[
-              styles.passwordInputContainer,
-              focusedInput === 'password' ? styles.inputFocused : null
-            ]}>
+            <View
+              style={[
+                styles.passwordInputContainer,
+                focusedInput === "password" ? styles.inputFocused : null,
+              ]}
+            >
               <TextInput
                 style={styles.passwordInput}
                 value={password}
                 onChangeText={(text) => {
                   setPassword(text);
-                  if (loginError) setLoginError('');
+                  if (loginError) setLoginError("");
                 }}
                 placeholder="**********"
                 placeholderTextColor="#666666" // Medium gray
                 secureTextEntry={!showPassword}
                 autoComplete="password"
-                onFocus={() => setFocusedInput('password')}
+                onFocus={() => setFocusedInput("password")}
                 onBlur={() => setFocusedInput(null)}
               />
               <TouchableOpacity
@@ -355,7 +378,7 @@ const LoginScreen = () => {
                 onPress={() => setShowPassword(!showPassword)}
               >
                 <Ionicons
-                  name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                  name={showPassword ? "eye-off-outline" : "eye-outline"}
                   size={20}
                   color="#AAAAAA" // Light gray
                 />
@@ -363,17 +386,24 @@ const LoginScreen = () => {
             </View>
             <TouchableOpacity
               style={styles.forgotPasswordButton}
-              onPress={() => router.push('/(auth)/?screen=forgot-password')} 
+              onPress={() =>
+                router.push("/(auth)/?screen=forgot-password" as Href)
+              }
             >
               <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
             </TouchableOpacity>
 
             <View style={styles.checkboxRow}>
-              <CustomCheckbox value={keepMeSignedIn} onValueChange={setKeepMeSignedIn} />
+              <CustomCheckbox
+                value={keepMeSignedIn}
+                onValueChange={setKeepMeSignedIn}
+              />
               <Text style={styles.checkboxLabel}>Keep me signed in</Text>
             </View>
 
-            {loginError ? <Text style={styles.errorText}>{loginError}</Text> : null}
+            {loginError ? (
+              <Text style={styles.errorText}>{loginError}</Text>
+            ) : null}
 
             {/* White Login Button with Black Text */}
             <TouchableOpacity
@@ -387,17 +417,21 @@ const LoginScreen = () => {
                 <Text style={styles.loginButtonText}>Login</Text>
               )}
             </TouchableOpacity>
-            
+
             {/* White Create Account Button - Direct file-based routing */}
             <TouchableOpacity
               style={[styles.button, styles.createAccountButton]}
               onPress={() => {
-                console.log("Create account button pressed - using direct file route");
+                console.log(
+                  "Create account button pressed - using direct file route"
+                );
                 // Use direct file-based routing (matches our new register.tsx file)
-                router.push('/(auth)/register');
+                router.push("/(auth)/register");
               }}
             >
-              <Text style={styles.createAccountButtonText}>Create an account</Text>
+              <Text style={styles.createAccountButtonText}>
+                Create an account
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -407,25 +441,24 @@ const LoginScreen = () => {
 };
 
 // Get screen dimensions for responsive sizing
-const { width } = Dimensions.get('window');
 const maxCardWidth = 450; // Maximum width of the card on larger screens
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000000', // Black background
+    backgroundColor: "#000000", // Black background
   },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: 'center', // Center content vertically
-    alignItems: 'center', // Center content horizontally
+    justifyContent: "center", // Center content vertically
+    alignItems: "center", // Center content horizontally
     paddingHorizontal: 16,
     paddingVertical: 40,
   },
   cardContainer: {
-    width: '100%',
+    width: "100%",
     maxWidth: maxCardWidth,
-    backgroundColor: '#121212', // Slightly lighter black for card
+    backgroundColor: "#121212", // Slightly lighter black for card
     borderRadius: 16,
     padding: 24,
     shadowColor: "#000",
@@ -439,44 +472,44 @@ const styles = StyleSheet.create({
   },
   logoContainer: {
     marginBottom: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: '100%',
+    alignItems: "center",
+    justifyContent: "center",
+    width: "100%",
   },
   blurContainer: {
     padding: 30,
     borderRadius: 15,
-    overflow: 'hidden',
-    backgroundColor: 'rgba(40, 40, 40, 0.7)',
+    overflow: "hidden",
+    backgroundColor: "rgba(40, 40, 40, 0.7)",
   },
   logo: {
     width: 150,
     height: 45,
   },
   formContainer: {
-    width: '100%',
+    width: "100%",
   },
   label: {
     fontSize: 14,
-    fontWeight: '500',
-    color: '#E5E5E5', // Light gray for dark theme
+    fontWeight: "500",
+    color: "#E5E5E5", // Light gray for dark theme
     marginBottom: 8,
   },
   input: {
-    backgroundColor: '#1A1A1A', // Dark gray for input background
+    backgroundColor: "#1A1A1A", // Dark gray for input background
     borderWidth: 1,
-    borderColor: '#333333', // Slightly lighter border
+    borderColor: "#333333", // Slightly lighter border
     borderRadius: 8,
     paddingHorizontal: 16,
     paddingVertical: 12,
     fontSize: 16,
-    color: '#FFFFFF', // White text
+    color: "#FFFFFF", // White text
     marginBottom: 16,
   },
   inputContainer: {
-    backgroundColor: '#1A1A1A', // Dark gray for input background
+    backgroundColor: "#1A1A1A", // Dark gray for input background
     borderWidth: 1,
-    borderColor: '#333333', // Slightly lighter border
+    borderColor: "#333333", // Slightly lighter border
     borderRadius: 8,
     marginBottom: 16,
   },
@@ -484,7 +517,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     fontSize: 16,
-    color: '#FFFFFF', // White text
+    color: "#FFFFFF", // White text
   },
   inputFocused: {
     borderColor: PURPLE_ACCENT, // Use our brand color
@@ -492,38 +525,38 @@ const styles = StyleSheet.create({
     // Remove background change
   },
   passwordInputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#1A1A1A', // Dark gray for input background
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#1A1A1A", // Dark gray for input background
     borderWidth: 1,
-    borderColor: '#333333', // Slightly lighter border
+    borderColor: "#333333", // Slightly lighter border
     borderRadius: 8,
     marginBottom: 8,
   },
-  
+
   passwordInput: {
     flex: 1,
     paddingHorizontal: 16,
     paddingVertical: 12,
     fontSize: 16,
-    color: '#FFFFFF', 
+    color: "#FFFFFF",
   },
   eyeIcon: {
     padding: 12,
   },
   forgotPasswordButton: {
-    alignSelf: 'flex-end',
+    alignSelf: "flex-end",
     marginBottom: 24,
   },
   forgotPasswordText: {
     fontSize: 14,
-    color: '#CCCCCC', // Light gray text
-    fontWeight: '500',
+    color: "#CCCCCC", // Light gray text
+    fontWeight: "500",
     // fontFamily: 'Roobert-Medium',
   },
   checkboxRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     marginBottom: 24,
   },
   checkboxBase: {
@@ -531,66 +564,66 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: '#666666', // Medium gray
-    justifyContent: 'center',
-    alignItems: 'center',
+    borderColor: "#666666", // Medium gray
+    justifyContent: "center",
+    alignItems: "center",
     marginRight: 8,
-    backgroundColor: '#1A1A1A', // Dark gray background
+    backgroundColor: "#1A1A1A", // Dark gray background
   },
   checkboxChecked: {
-    backgroundColor: '#FFFFFF', // White background when checked
-    borderColor: '#FFFFFF', // White border when checked
+    backgroundColor: "#FFFFFF", // White background when checked
+    borderColor: "#FFFFFF", // White border when checked
   },
   checkboxLabel: {
     fontSize: 14,
-    color: '#CCCCCC', // Light gray text
+    color: "#CCCCCC", // Light gray text
     // fontFamily: 'Roobert-Regular',
   },
   button: {
     borderRadius: 8,
     paddingVertical: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   loginButton: {
-    backgroundColor: '#FFFFFF', // White background
+    backgroundColor: "#FFFFFF", // White background
     marginBottom: 24,
   },
   loginButtonText: {
-    color: '#000000', // Black text
+    color: "#000000", // Black text
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
     // fontFamily: 'Roobert-Bold',
   },
   createAccountButton: {
-    backgroundColor: '#121212', // White background
+    backgroundColor: "#121212", // White background
     marginBottom: 0,
   },
   createAccountButtonText: {
-    color: '#f1f1f2', // Black text
+    color: "#f1f1f2", // Black text
     fontSize: 15,
-    fontWeight: '400',
+    fontWeight: "400",
     // fontFamily: 'Roobert-Bold',
   },
   errorText: {
-    color: '#FF6B6B', // Red for dark theme
+    color: "#FF6B6B", // Red for dark theme
     fontSize: 14,
     marginBottom: 16,
-    textAlign: 'center',
+    textAlign: "center",
     // fontFamily: 'Roobert-Regular',
   },
   overlayContainer: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: "rgba(0, 0, 0, 0.7)",
+    justifyContent: "center",
+    alignItems: "center",
   },
   loadingCard: {
-    backgroundColor: '#333333',
+    backgroundColor: "#333333",
     borderRadius: 16,
     padding: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     shadowColor: "#000",
     shadowOffset: {
       width: 0,
@@ -602,17 +635,17 @@ const styles = StyleSheet.create({
     minWidth: 200,
   },
   loadingText: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     marginTop: 16,
     fontSize: 16,
-    fontWeight: '500',
+    fontWeight: "500",
   },
   loadingSubText: {
-    color: '#AAAAAA',
+    color: "#AAAAAA",
     marginTop: 8,
     fontSize: 14,
-    fontWeight: '400',
-    textAlign: 'center',
+    fontWeight: "400",
+    textAlign: "center",
   },
 });
 

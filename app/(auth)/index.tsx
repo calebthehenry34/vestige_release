@@ -5,12 +5,9 @@ import LoginScreenContent from '../../src/screens/auth/LoginScreen';
 import RegisterScreenContent from '../../src/screens/auth/RegisterScreen';
 import ForgotPasswordScreenContent from '../../src/screens/auth/ForgotPasswordScreen';
 import VerificationScreenContent from '../../src/screens/auth/VerificationScreen';
-import { useAuth } from '../../src/context/AuthContext';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import {  useLocalSearchParams } from 'expo-router';
 
 export default function AuthScreenRouter() {
-  const { login } = useAuth();
-  const router = useRouter();
   const { screen } = useLocalSearchParams<{ screen?: string }>();
   
   // Route to the appropriate screen based on search params
