@@ -4,9 +4,8 @@ import { Platform } from 'react-native';
 import { storage as crossPlatformStorage } from './crossPlatformStorage'; // Import our wrapper
 import * as FileSystem from 'expo-file-system';
 import { getImageUrl } from '../config/config';
-import { loadImage, enhancedImageService } from './EnhancedImageService';
+import { enhancedImageService } from './EnhancedImageService';
 import { CloudFrontHandler } from './imageHandlers/CloudFrontHandler';
-import { ImageType } from './EnhancedImageService';
 
 const IS_WEB = Platform.OS === 'web';
 

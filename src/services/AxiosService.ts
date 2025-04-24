@@ -1,8 +1,14 @@
-import axios, { AxiosInstance, InternalAxiosRequestConfig, AxiosError, AxiosRequestConfig, AxiosResponse } from 'axios';
+import axios, {
+  AxiosInstance,
+  InternalAxiosRequestConfig,
+  AxiosError,
+  AxiosRequestConfig,
+  AxiosResponse,
+} from 'axios';
 import { Platform } from 'react-native';
 import { TokenUpdatable, registerService } from './serviceManager';
 // Removed direct import of authService to break potential circular dependency
-// import authService from './authService'; 
+// import authService from './authService';
 import config from '../config/config';
 
 // Extend the AxiosRequestConfig to include _retry property
@@ -33,8 +39,10 @@ class AxiosService implements TokenUpdatable {
     }, 0);
 
     // Ensure baseURL has consistent format without double slashes
-    const baseURL = config.API_URL.endsWith('/') ? config.API_URL : `${config.API_URL}/`;
-    
+    const baseURL = config.API_URL.endsWith('/')
+      ? config.API_URL
+      : `${config.API_URL}/`;
+
     this.axiosInstance = axios.create({
       baseURL: baseURL,
       timeout: 120000, // 2 minutes for large uploads
@@ -42,14 +50,14 @@ class AxiosService implements TokenUpdatable {
       maxContentLength: Infinity,
       maxBodyLength: Infinity,
       headers: {
-        'Content-Type': 'application/json'
-      }
+        'Content-Type': 'application/json',
+      },
     });
 
     // Log initial configuration
     console.log('AxiosService initialized with:', {
       baseURL: this.axiosInstance.defaults.baseURL,
-      timeout: this.axiosInstance.defaults.timeout
+      timeout: this.axiosInstance.defaults.timeout,
     });
 
     this.setupInterceptors();
@@ -69,27 +77,33 @@ class AxiosService implements TokenUpdatable {
         }
 
         // Log token status and header state *before* returning config
-        console.log(`[Axios Interceptor] Request to ${config.url}: Token present? ${hasCurrentToken}. Auth header set? ${!!config.headers.Authorization}`);
+        console.log(
+          `[Axios Interceptor] Request to ${config.url}: Token present? ${hasCurrentToken}. Auth header set? ${!!config.headers.Authorization}`
+        );
 
         // Fix URL path to prevent double slashes when combining baseURL with URL
-        if (config.url && config.url.startsWith('/') && config.baseURL?.endsWith('/')) {
+        if (
+          config.url &&
+          config.url.startsWith('/') &&
+          config.baseURL?.endsWith('/')
+        ) {
           config.url = config.url.substring(1); // Remove leading slash from URL path
         }
-        
+
         // Handle FormData for React Native (Native Only - Web handled differently now)
         if (Platform.OS !== 'web' && config.data instanceof FormData) {
           // Set proper headers for multipart form data
           config.headers['Accept'] = 'application/json';
           // Let Axios handle Content-Type for FormData on native
-          // config.headers['Content-Type'] = 'multipart/form-data'; 
-          
+          // config.headers['Content-Type'] = 'multipart/form-data';
+
           // Remove size limits for form data
           config.maxContentLength = Infinity;
           config.maxBodyLength = Infinity;
-          
+
           // Increase timeout for large uploads
           config.timeout = 120000; // 2 minutes for uploads
-          
+
           // Log FormData contents for debugging (optional)
           // console.log('[AxiosService] Native FormData request:', { /* ... logging details ... */ });
         }
@@ -98,11 +112,19 @@ class AxiosService implements TokenUpdatable {
           method: config.method,
           url: config.url,
           baseURL: config.baseURL,
-          fullURL: config.baseURL && config.url ? `${config.baseURL}${config.url}` : config.url || config.baseURL,
+          fullURL:
+            config.baseURL && config.url
+              ? `${config.baseURL}${config.url}`
+              : config.url || config.baseURL,
           hasToken: !!this.currentToken,
           headers: config.headers,
           // Avoid logging large FormData/base64 data
-          data: config.data instanceof FormData ? '[FormData]' : (typeof config.data === 'string' && config.data.length > 1000 ? '[Truncated Data]' : config.data)
+          data:
+            config.data instanceof FormData
+              ? '[FormData]'
+              : typeof config.data === 'string' && config.data.length > 1000
+                ? '[Truncated Data]'
+                : config.data,
         });
         return config;
       },
@@ -129,25 +151,27 @@ class AxiosService implements TokenUpdatable {
             fullURL: `${response.config.baseURL || ''}${response.config.url || ''}`,
             method: response.config.method,
             // headers: response.config.headers // Avoid logging all headers
-          }
+          },
         });
         return response;
       },
       async (error: any): Promise<any> => {
         // Check if this is a cancellation error, which doesn't need detailed logging
         if (axios.isCancel(error)) {
-          console.log('[AxiosService] Request was canceled by a newer request (normal during rapid refreshes)');
+          console.log(
+            '[AxiosService] Request was canceled by a newer request (normal during rapid refreshes)'
+          );
           return Promise.reject(error); // Propagate cancellation
         } else {
           // For other errors, log relevant details
-           console.error('[AxiosService] Request failed:', {
-             message: error.message,
-             code: error.code,
-             url: error.config?.url,
-             method: error.config?.method,
-             status: error.response?.status,
-             responseData: error.response?.data,
-           });
+          console.error('[AxiosService] Request failed:', {
+            message: error.message,
+            code: error.code,
+            url: error.config?.url,
+            method: error.config?.method,
+            status: error.response?.status,
+            responseData: error.response?.data,
+          });
         }
 
         // Handle specific error cases
@@ -156,15 +180,18 @@ class AxiosService implements TokenUpdatable {
           const baseURL = config?.baseURL ?? 'N/A';
           const url = config?.url ?? 'N/A';
           const fullURL = `${baseURL.endsWith('/') ? baseURL : baseURL + '/'}${url.startsWith('/') ? url.substring(1) : url}`;
-          console.error(`[AxiosService] Endpoint not found (404): Method=${config?.method?.toUpperCase()}, URL=${fullURL}`);
+          console.error(
+            `[AxiosService] Endpoint not found (404): Method=${config?.method?.toUpperCase()}, URL=${fullURL}`
+          );
           return Promise.reject({
             response: {
               status: 404,
               data: {
                 error: 'Not Found',
-                message: 'The requested endpoint was not found. Please check the API configuration.'
-              }
-            }
+                message:
+                  'The requested endpoint was not found. Please check the API configuration.',
+              },
+            },
           });
         }
 
@@ -178,9 +205,9 @@ class AxiosService implements TokenUpdatable {
                 error: isTimeout ? 'Upload Timeout' : 'Network Error',
                 message: isTimeout
                   ? 'Upload timed out. Please try again with a smaller file or better connection.'
-                  : 'Network error occurred. Please check your connection.'
-              }
-            }
+                  : 'Network error occurred. Please check your connection.',
+              },
+            },
           });
         }
 
@@ -191,9 +218,10 @@ class AxiosService implements TokenUpdatable {
               status: 413,
               data: {
                 error: 'File Too Large',
-                message: 'The image file is too large. Please choose a smaller image or compress it.'
-              }
-            }
+                message:
+                  'The image file is too large. Please choose a smaller image or compress it.',
+              },
+            },
           });
         }
 
@@ -203,9 +231,10 @@ class AxiosService implements TokenUpdatable {
               status: 415,
               data: {
                 error: 'Unsupported Media Type',
-                message: 'The selected file type is not supported. Please use JPEG or PNG images.'
-              }
-            }
+                message:
+                  'The selected file type is not supported. Please use JPEG or PNG images.',
+              },
+            },
           });
         }
 
@@ -216,20 +245,47 @@ class AxiosService implements TokenUpdatable {
 
         // Handle 401 errors (Token Refresh Logic - Simplified for clarity, ensure your actual logic is robust)
         if (error.response?.status === 401 && !originalRequest._retry) {
-           const isBackgroundRequest =
+          const isBackgroundRequest =
             originalRequest.url?.includes('/verify') ||
             originalRequest.url?.includes('/settings') ||
-            (originalRequest.headers && originalRequest.headers['X-Background-Request']);
+            (originalRequest.headers &&
+              originalRequest.headers['X-Background-Request']);
 
           if (isBackgroundRequest) {
-            console.log('Background request authentication failure, returning graceful error');
-            return Promise.reject({ response: { status: 401, data: { error: 'auth_background_failure', message: 'Authentication needed' } } });
+            console.log(
+              'Background request authentication failure, returning graceful error'
+            );
+            return Promise.reject({
+              response: {
+                status: 401,
+                data: {
+                  error: 'auth_background_failure',
+                  message: 'Authentication needed',
+                },
+              },
+            });
           }
 
           if (this.isRefreshing) {
             try {
-              return await new Promise((resolve, reject) => { this.failedQueue.push({ resolve, reject, config: originalRequest }); });
-            } catch (queueError) { throw { response: { status: 401, data: { error: 'Authentication timeout', message: 'Authentication check timed out.' } } }; }
+              return await new Promise((resolve, reject) => {
+                this.failedQueue.push({
+                  resolve,
+                  reject,
+                  config: originalRequest,
+                });
+              });
+            } catch (queueError) {
+              throw {
+                response: {
+                  status: 401,
+                  data: {
+                    error: 'Authentication timeout',
+                    message: 'Authentication check timed out.',
+                  },
+                },
+              };
+            }
           }
 
           originalRequest._retry = true;
@@ -240,36 +296,43 @@ class AxiosService implements TokenUpdatable {
             // Dynamically import authService to avoid circular dependency
             const authServiceModule = await import('./authService');
             const authService = authServiceModule.default;
-            
+
             // Supabase and the AuthContext handle token refresh automatically
             console.log('[AxiosService] Checking current auth state');
-            
+
             // Get the current token (which should be fresh thanks to Supabase auto-refresh)
             const currentToken = await authService.getAccessToken();
-            
+
             // If no token is available, we can't proceed
             if (!currentToken) {
               console.error('[AxiosService] No token available');
               throw new Error('No token available');
             }
-            
+
             console.log('[AxiosService] Token retrieved successfully');
-            
+
             // Update token in our service
             await this.updateToken(currentToken);
-            
+
             // Update the request authorization header
             originalRequest.headers.Authorization = `Bearer ${currentToken}`;
-            
+
             // Process queued requests with the new token
             this.processQueue(true);
-            
+
             // Retry the original request with the new token
             return this.axiosInstance(originalRequest);
-
           } catch (refreshError) {
             this.processQueue(false); // Reject queue on refresh failure
-            throw { response: { status: 401, data: { error: 'Session expired', message: 'Your session has expired. Please log in again.' } } };
+            throw {
+              response: {
+                status: 401,
+                data: {
+                  error: 'Session expired',
+                  message: 'Your session has expired. Please log in again.',
+                },
+              },
+            };
           } finally {
             this.isRefreshing = false;
           }
@@ -321,7 +384,8 @@ class AxiosService implements TokenUpdatable {
   public async updateToken(token: string | null): Promise<void> {
     this.currentToken = token;
     if (token) {
-      this.axiosInstance.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      this.axiosInstance.defaults.headers.common['Authorization'] =
+        `Bearer ${token}`;
     } else {
       delete this.axiosInstance.defaults.headers.common['Authorization'];
     }
