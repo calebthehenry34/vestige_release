@@ -55,8 +55,8 @@ const LoginScreen = () => {
   const router = useRouter();
   const { login } = useAuth();
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState("official@vestige.com");
+  const [password, setPassword] = useState("test123");
   const [showPassword, setShowPassword] = useState(false);
   // State to track input focus
   const [focusedInput, setFocusedInput] = useState<string | null>(null);
@@ -64,7 +64,6 @@ const LoginScreen = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [showLoadingOverlay, setShowLoadingOverlay] = useState(false);
   const [loginError, setLoginError] = useState(""); // Renamed error state
-  const [savedProfiles, setSavedProfiles] = useState<SavedProfile[]>([]);
   const [selectedProfile, setSelectedProfile] = useState<SavedProfile | null>(
     null
   );
@@ -94,8 +93,6 @@ const LoginScreen = () => {
             JSON.stringify(validProfiles)
           );
         }
-
-        setSavedProfiles(validProfiles);
       }
     } catch (error) {
       console.log("Error loading saved profiles:", error);
@@ -278,11 +275,8 @@ const LoginScreen = () => {
     } catch (err: any) {
       // Increment failed attempts counter
       setFailedAttempts((prev) => prev + 1);
-
       // Generic error message for security
       setLoginError("Invalid email or password. Please try again.");
-
-      console.log("Login error:", err);
       setIsLoading(false);
       setShowLoadingOverlay(false);
     }

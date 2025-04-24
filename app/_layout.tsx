@@ -127,10 +127,10 @@ function RootLayoutNav() {
 
   // Optionally return a loading indicator while isLoading is true
   // This prevents rendering the Stack before auth state is known, but doesn't block navigation itself
-  if (isLoading) {
-    // You could return a global loading spinner here if desired
-    return null;
-  }
+  // if (isLoading) {
+  //   // You could return a global loading spinner here if desired
+  //   return null;
+  // }
 
   // Always render the navigator structure. The useEffect handles redirection.
   return (
