@@ -196,18 +196,21 @@ export type MainStackParamList = {
 export type MainStackNavigationProp<T extends keyof MainStackParamList> =
   StackNavigationProp<MainStackParamList, T>;
 
-export type MainStackRouteProp<T extends keyof MainStackParamList> =
-  RouteProp<MainStackParamList, T>;
+export type MainStackRouteProp<T extends keyof MainStackParamList> = RouteProp<
+  MainStackParamList,
+  T
+>;
 
 export type MainStackScreenProps<T extends keyof MainStackParamList> = {
-  navigation: MainStackNavigationProp<T>;
+  // navigation: MainStackNavigationProp<T>;
   route: MainStackRouteProp<T>;
 };
 
-export type RootStackNavProp<T extends keyof RootStackParamList> = CompositeNavigationProp<
-  StackNavigationProp<RootStackParamList, T>,
-  DrawerNavigationProp<DrawerParamList>
->;
+export type RootStackNavProp<T extends keyof RootStackParamList> =
+  CompositeNavigationProp<
+    StackNavigationProp<RootStackParamList, T>,
+    DrawerNavigationProp<DrawerParamList>
+  >;
 
 export type DrawerScreenProps<T extends keyof DrawerParamList> = {
   navigation: DrawerNavigationProp<DrawerParamList, T>;
@@ -239,8 +242,10 @@ export type AuthStackParamList = {
 export type AuthStackNavigationProp<T extends keyof AuthStackParamList> =
   StackNavigationProp<AuthStackParamList, T>;
 
-export type AuthStackRouteProp<T extends keyof AuthStackParamList> =
-  RouteProp<AuthStackParamList, T>;
+export type AuthStackRouteProp<T extends keyof AuthStackParamList> = RouteProp<
+  AuthStackParamList,
+  T
+>;
 
 export type AuthStackScreenProps<T extends keyof AuthStackParamList> = {
   navigation: AuthStackNavigationProp<T>;
@@ -273,8 +278,9 @@ export type SettingsStackParamList = {
   SecuritySettings: undefined; // Added
 };
 
-export type SettingsStackNavigationProp<T extends keyof SettingsStackParamList> =
-  StackNavigationProp<SettingsStackParamList, T>;
+export type SettingsStackNavigationProp<
+  T extends keyof SettingsStackParamList,
+> = StackNavigationProp<SettingsStackParamList, T>;
 
 export type SettingsStackRouteProp<T extends keyof SettingsStackParamList> =
   RouteProp<SettingsStackParamList, T>;
@@ -291,7 +297,8 @@ export type ProfileStackParamList = {
   Settings: undefined;
 };
 
-export type ProfileScreenNavigationProp = StackNavigationProp<ProfileStackParamList>;
+export type ProfileScreenNavigationProp =
+  StackNavigationProp<ProfileStackParamList>;
 
 export type ProfileStackNavigationProp<T extends keyof ProfileStackParamList> =
   StackNavigationProp<ProfileStackParamList, T>;
@@ -315,15 +322,19 @@ export type OnboardingStackParamList = {
   FindFriends: undefined;
 };
 
-export type OnboardingScreenNavigationProp = StackNavigationProp<OnboardingStackParamList>;
+export type OnboardingScreenNavigationProp =
+  StackNavigationProp<OnboardingStackParamList>;
 
-export type OnboardingStackNavigationProp<T extends keyof OnboardingStackParamList> =
-  StackNavigationProp<OnboardingStackParamList, T>;
+export type OnboardingStackNavigationProp<
+  T extends keyof OnboardingStackParamList,
+> = StackNavigationProp<OnboardingStackParamList, T>;
 
 export type OnboardingStackRouteProp<T extends keyof OnboardingStackParamList> =
   RouteProp<OnboardingStackParamList, T>;
 
-export type OnboardingStackScreenProps<T extends keyof OnboardingStackParamList> = {
+export type OnboardingStackScreenProps<
+  T extends keyof OnboardingStackParamList,
+> = {
   navigation: OnboardingStackNavigationProp<T>;
   route: OnboardingStackRouteProp<T>;
 };
