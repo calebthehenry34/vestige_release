@@ -51,7 +51,7 @@ interface SavedProfile {
 }
 
 const LoginScreen = () => {
-  // Use Expo Router's useRouter hook
+  // Use Expo Router"s useRouter hook
   const router = useRouter();
   const { login } = useAuth();
 
@@ -70,34 +70,33 @@ const LoginScreen = () => {
 
   // Load saved profiles on component mount
   useEffect(() => {
+    // Load saved profiles from storage
+    const loadSavedProfiles = async () => {
+      try {
+        const savedProfilesJson = await AsyncStorage.getItem("savedProfiles");
+        if (savedProfilesJson) {
+          const profiles: SavedProfile[] = JSON.parse(savedProfilesJson);
+
+          // Filter out expired profiles (older than 7 days)
+          const now = Date.now();
+          const validProfiles = profiles.filter(
+            (profile) => profile.expiresAt > now
+          );
+
+          // If profiles were filtered out (expired), update storage
+          if (validProfiles.length < profiles.length) {
+            await AsyncStorage.setItem(
+              "savedProfiles",
+              JSON.stringify(validProfiles)
+            );
+          }
+        }
+      } catch (error) {
+        console.log("Error loading saved profiles:", error);
+      }
+    };
     loadSavedProfiles();
   }, []);
-
-  // Load saved profiles from storage
-  const loadSavedProfiles = async () => {
-    try {
-      const savedProfilesJson = await AsyncStorage.getItem("savedProfiles");
-      if (savedProfilesJson) {
-        const profiles: SavedProfile[] = JSON.parse(savedProfilesJson);
-
-        // Filter out expired profiles (older than 7 days)
-        const now = Date.now();
-        const validProfiles = profiles.filter(
-          (profile) => profile.expiresAt > now
-        );
-
-        // If profiles were filtered out (expired), update storage
-        if (validProfiles.length < profiles.length) {
-          await AsyncStorage.setItem(
-            "savedProfiles",
-            JSON.stringify(validProfiles)
-          );
-        }
-      }
-    } catch (error) {
-      console.log("Error loading saved profiles:", error);
-    }
-  };
 
   // Save profile to storage
   const saveProfile = async (user: any) => {
@@ -137,7 +136,7 @@ const LoginScreen = () => {
   const handleProfileSelect = (profile: SavedProfile) => {
     setSelectedProfile(profile);
     setEmail(profile.email);
-    // No need to set password as we'll use a different login method
+    // No need to set password as we"ll use a different login method
   };
 
   // Handle login with credential (one-click)
@@ -151,16 +150,17 @@ const LoginScreen = () => {
       // You might need a special token-based or session-based login
       await login(profile.email, ""); // Pass a flag to indicate credential login
 
-      setTimeout(() => {
-        router.replace("/(app)/web-dashboard");
-        setTimeout(() => {
-          setIsLoading(false);
-          setShowLoadingOverlay(false);
-        }, 500);
-      }, 1000);
+      router.replace("/(app)/web-dashboard");
+      // setIsLoading(false);
+      // setShowLoadingOverlay(false);
+      // setTimeout(() => {
+      //   setTimeout(() => {
+      //   }, 500);
+      // }, 1000);
     } catch (err: any) {
       setLoginError("Saved login expired. Please log in with your password.");
       setSelectedProfile(null);
+    } finally {
       setIsLoading(false);
       setShowLoadingOverlay(false);
     }
@@ -221,7 +221,7 @@ const LoginScreen = () => {
     // Update last attempt time for rate limit calculations
     setLastAttemptTime(Date.now());
 
-    // Check if we're using a saved profile for one-click login
+    // Check if we"re using a saved profile for one-click login
     if (selectedProfile) {
       await handleCredentialLogin(selectedProfile);
       return;
@@ -260,23 +260,25 @@ const LoginScreen = () => {
       if (keepMeSignedIn && user) {
         await saveProfile(user);
       }
+      router.replace("/(app)");
+      // router.replace("/(app)/web-dashboard");
 
       // Navigate to web dashboard after successful login
       // We use a slight delay to allow time for user data to load
-      setTimeout(() => {
-        router.replace("/(app)/web-dashboard");
+      // setTimeout(() => {
 
-        // After navigation, hide the loading overlay with a delay
-        setTimeout(() => {
-          setIsLoading(false);
-          setShowLoadingOverlay(false);
-        }, 500);
-      }, 1000);
+      //   // After navigation, hide the loading overlay with a delay
+      //   setTimeout(() => {
+      //     setIsLoading(false);
+      //     setShowLoadingOverlay(false);
+      //   }, 500);
+      // }, 1000);
     } catch (err: any) {
       // Increment failed attempts counter
       setFailedAttempts((prev) => prev + 1);
       // Generic error message for security
       setLoginError("Invalid email or password. Please try again.");
+    } finally {
       setIsLoading(false);
       setShowLoadingOverlay(false);
     }
@@ -546,7 +548,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#CCCCCC", // Light gray text
     fontWeight: "500",
-    // fontFamily: 'Roobert-Medium',
+    // fontFamily: "Roobert-Medium",
   },
   checkboxRow: {
     flexDirection: "row",
@@ -571,7 +573,7 @@ const styles = StyleSheet.create({
   checkboxLabel: {
     fontSize: 14,
     color: "#CCCCCC", // Light gray text
-    // fontFamily: 'Roobert-Regular',
+    // fontFamily: "Roobert-Regular",
   },
   button: {
     borderRadius: 8,
@@ -587,7 +589,7 @@ const styles = StyleSheet.create({
     color: "#000000", // Black text
     fontSize: 16,
     fontWeight: "600",
-    // fontFamily: 'Roobert-Bold',
+    // fontFamily: "Roobert-Bold",
   },
   createAccountButton: {
     backgroundColor: "#121212", // White background
@@ -597,14 +599,14 @@ const styles = StyleSheet.create({
     color: "#f1f1f2", // Black text
     fontSize: 15,
     fontWeight: "400",
-    // fontFamily: 'Roobert-Bold',
+    // fontFamily: "Roobert-Bold",
   },
   errorText: {
     color: "#FF6B6B", // Red for dark theme
     fontSize: 14,
     marginBottom: 16,
     textAlign: "center",
-    // fontFamily: 'Roobert-Regular',
+    // fontFamily: "Roobert-Regular",
   },
   overlayContainer: {
     flex: 1,
