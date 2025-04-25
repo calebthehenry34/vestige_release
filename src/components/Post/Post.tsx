@@ -285,6 +285,7 @@ export const Post: React.FC<PostProps> = ({
 
     if (onClick) {
       onClick(localPost);
+      return
     }
 
     if (localPost.content) {

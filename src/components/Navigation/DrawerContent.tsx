@@ -7,30 +7,38 @@ import {
   Animated,
 } from 'react-native';
 import { Text, Icon } from '@rneui/themed';
-import { DrawerContentScrollView, DrawerContentComponentProps } from '@react-navigation/drawer';
-import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext';
+import {
+  DrawerContentScrollView,
+  DrawerContentComponentProps,
+} from '@react-navigation/drawer';
+
+import { useTheme } from '@/src/context/ThemeContext';
 import { useNavigation } from '@react-navigation/native';
-import { RootStackNavProp } from '../types/navigation';
-import ProfileAvatar from '../components/Common/ProfileAvatar';
+import { RootStackNavProp } from '@/src/types/navigation';
+import ProfileAvatar from '@/src/components/Common/ProfileAvatar';
+import { useAuth } from '@/src/context/AuthContext';
 
 const DrawerContent = (props: DrawerContentComponentProps) => {
   const { user, logout } = useAuth();
-  const { theme, toggleTheme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   // Removed accordion state
   const rootNavigation = useNavigation<RootStackNavProp<'DrawerNavigator'>>();
 
   const handleNavigation = (screen: string, params?: any) => {
     props.navigation.closeDrawer();
-    
+
     // Handle screens that are nested within Settings navigator
-    if (screen === 'Subscription' || screen === 'Account' || screen === 'ChangePassword') {
+    if (
+      screen === 'Subscription' ||
+      screen === 'Account' ||
+      screen === 'ChangePassword'
+    ) {
       (props.navigation as any).navigate('MainStack', {
         screen: 'Settings',
         params: {
           screen,
-          params
+          params,
         },
       });
     } else {
@@ -47,79 +55,80 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
       id: 'content',
       label: 'Content',
       items: [
-        { 
-          icon: 'file-document-outline', 
-          label: 'My Drafts', 
-          action: () => handleNavigation('Drafts')
+        {
+          icon: 'file-document-outline',
+          label: 'My Drafts',
+          action: () => handleNavigation('Drafts'),
         },
-        { 
-          icon: 'bookmark-outline', 
-          label: 'Saved Posts', 
-          action: () => handleNavigation('SavedPosts')
+        {
+          icon: 'bookmark-outline',
+          label: 'Saved Posts',
+          action: () => handleNavigation('SavedPosts'),
         },
-        { 
-          icon: 'calendar-clock', 
-          label: 'Post Scheduler', 
-          action: () => handleNavigation('ScheduledPosts')
+        {
+          icon: 'calendar-clock',
+          label: 'Post Scheduler',
+          action: () => handleNavigation('ScheduledPosts'),
         },
-      ]
+      ],
     },
     {
       id: 'account',
       label: 'Account',
       items: [
-        { 
-          icon: 'account-edit', 
-          label: 'Edit Profile', 
-          action: () => user?.id && handleNavigation('EditProfile')
+        {
+          icon: 'account-edit',
+          label: 'Edit Profile',
+          action: () => user?.id && handleNavigation('EditProfile'),
         },
-        { 
-          icon: 'credit-card-outline', 
-          label: 'Manage Subscription', 
+        {
+          icon: 'credit-card-outline',
+          label: 'Manage Subscription',
           action: () => {
             props.navigation.closeDrawer();
             // Direct navigation to the Subscription screen
             (props.navigation as any).navigate('MainStack', {
               screen: 'Settings',
               params: {
-                screen: 'Subscription'
+                screen: 'Subscription',
               },
             });
-          }
+          },
         },
-        { 
-          icon: 'cog', 
-          label: 'Account Settings', 
-          action: () => handleNavigation('Settings', { screen: 'Account' })
+        {
+          icon: 'cog',
+          label: 'Account Settings',
+          action: () => handleNavigation('Settings', { screen: 'Account' }),
         },
-      ]
+      ],
     },
     {
       id: 'privacy',
       label: 'Privacy & Security',
       items: [
-        { 
-          icon: 'account-group', 
-          label: 'Manage Followers', 
-          action: () => handleNavigation('Settings', { screen: 'Followers' })
+        {
+          icon: 'account-group',
+          label: 'Manage Followers',
+          action: () => handleNavigation('Settings', { screen: 'Followers' }),
         },
-        { 
-          icon: 'block-helper', 
-          label: 'Blocked Accounts', 
-          action: () => handleNavigation('Settings', { screen: 'Blocked' })
+        {
+          icon: 'block-helper',
+          label: 'Blocked Accounts',
+          action: () => handleNavigation('Settings', { screen: 'Blocked' }),
         },
         {
           icon: 'key',
           label: 'Change Password',
-          action: () => handleNavigation('Settings', { screen: 'ChangePassword' })
+          action: () =>
+            handleNavigation('Settings', { screen: 'ChangePassword' }),
         },
-      ]
-    }
+      ],
+    },
   ];
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await logout();
     props.navigation.closeDrawer();
-    logout();
     rootNavigation.reset({
       index: 0,
       routes: [{ name: 'Auth' }],
@@ -267,10 +276,7 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
         </TouchableOpacity>
       )}
 
-      <TouchableOpacity
-        style={styles.logoutButton}
-        onPress={handleLogout}
-      >
+      <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
         <Icon
           name="logout"
           type="material-community"
