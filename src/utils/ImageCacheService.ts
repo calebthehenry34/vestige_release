@@ -7,7 +7,17 @@ import { getImageUrl } from '../config/config';
 import { enhancedImageService } from './EnhancedImageService';
 import { CloudFrontHandler } from './imageHandlers/CloudFrontHandler';
 
+// Debug flag - set to false to disable logs
+const DEBUG = false;
+
 const IS_WEB = Platform.OS === 'web';
+
+// Helper function for logging
+const logDebug = (message: string, ...args: any[]) => {
+  if (DEBUG) {
+    console.log(message, ...args);
+  }
+};
 
 // Cache configuration
 const CACHE_CONFIG = {
@@ -26,15 +36,15 @@ const CACHE_CONFIG = {
     'cloudfront.net',
     'amazonaws.com',
     'vestige',
-    'getvestige.com'
+    'getvestige.com',
   ],
   // Categories for cache organization
   CATEGORIES: {
     PROFILE: 'profile',
     POSTS: 'posts',
     EXPLORE: 'explore',
-    STORIES: 'stories'
-  }
+    STORIES: 'stories',
+  },
 };
 
 // Types
@@ -42,14 +52,14 @@ type CacheEntry = {
   url: string;
   timestamp: number;
   localUri?: string; // Native only
-  size?: number;     // Native only
+  size?: number; // Native only
   category?: string;
 };
 
 type MemoryCacheItem = {
   localUri: string; // Original URL on web, local path on native
   timestamp: number;
-  size?: number;     // Native only
+  size?: number; // Native only
   category?: string;
 };
 
@@ -78,23 +88,31 @@ class ImageCacheService {
    */
   private async setupCacheDirectory(): Promise<void> {
     if (this.isWeb) {
-        console.log('[ImageCacheService] Web platform: Skipping FileSystem setup.');
-        this.initialized = true;
-        // Still perform metadata cleanup
-        this.cleanupCache().catch(error => console.error('[ImageCacheService] Web cleanup error:', error));
-        return;
+      logDebug('[ImageCacheService] Web platform: Skipping FileSystem setup.');
+      this.initialized = true;
+      // Still perform metadata cleanup
+      this.cleanupCache().catch((error) =>
+        logDebug('[ImageCacheService] Web cleanup error:', error)
+      );
+      return;
     }
 
     // Native setup
     try {
-      const dirInfo = await FileSystem.getInfoAsync(CACHE_CONFIG.CACHE_DIRECTORY);
+      const dirInfo = await FileSystem.getInfoAsync(
+        CACHE_CONFIG.CACHE_DIRECTORY
+      );
       if (!dirInfo.exists) {
-        await FileSystem.makeDirectoryAsync(CACHE_CONFIG.CACHE_DIRECTORY, { intermediates: true });
+        await FileSystem.makeDirectoryAsync(CACHE_CONFIG.CACHE_DIRECTORY, {
+          intermediates: true,
+        });
       }
       this.initialized = true;
-      this.cleanupCache().catch(error => console.error('[ImageCacheService] Native cleanup error:', error));
+      this.cleanupCache().catch((error) =>
+        logDebug('[ImageCacheService] Native cleanup error:', error)
+      );
     } catch (error) {
-      console.error('[ImageCacheService] Native setup error:', error);
+      logDebug('[ImageCacheService] Native setup error:', error);
       this.initialized = false; // Retry on next use
     }
   }
@@ -111,8 +129,8 @@ class ImageCacheService {
       this.initPromise = this.setupCacheDirectory();
       await this.initPromise;
     }
-     // Clear promise after completion
-     this.initPromise = null;
+    // Clear promise after completion
+    this.initPromise = null;
   }
 
   /**
@@ -122,13 +140,18 @@ class ImageCacheService {
     try {
       // Use crossPlatformStorage
       const keys = await crossPlatformStorage.getAllKeys();
-      const cacheKeys = keys.filter(key => key.startsWith(CACHE_CONFIG.STORAGE_PREFIX));
+      const cacheKeys = keys.filter((key) =>
+        key.startsWith(CACHE_CONFIG.STORAGE_PREFIX)
+      );
       if (cacheKeys.length === 0) return;
 
       // Use crossPlatformStorage
       const values = await crossPlatformStorage.multiGet(cacheKeys);
-      if (!values) { // Handle potential null return from multiGet on error
-        console.error('[ImageCacheService] Failed to get multiple cache entries during cleanup.');
+      if (!values) {
+        // Handle potential null return from multiGet on error
+        logDebug(
+          '[ImageCacheService] Failed to get multiple cache entries during cleanup.'
+        );
         return;
       }
       const now = Date.now();
@@ -143,11 +166,13 @@ class ImageCacheService {
             expiredKeys.push(key);
             // Attempt to delete file only on native
             if (!this.isWeb && entry.localUri) {
-              FileSystem.deleteAsync(entry.localUri, { idempotent: true }).catch(()=>{}); // Best effort
+              FileSystem.deleteAsync(entry.localUri, {
+                idempotent: true,
+              }).catch(() => {}); // Best effort
             }
             memoryCache.delete(entry.url); // Remove from memory cache too
           } else if (!this.isWeb && entry.localUri && entry.size) {
-             entriesToCheck.push(entry); // Collect valid native entries for size check
+            entriesToCheck.push(entry); // Collect valid native entries for size check
           }
         } catch (e) {
           expiredKeys.push(key); // Remove invalid JSON entries
@@ -165,9 +190,8 @@ class ImageCacheService {
       }
 
       this.enforceMemoryCacheLimit();
-
     } catch (error) {
-      console.error('[ImageCacheService] Cleanup error:', error);
+      logDebug('[ImageCacheService] Cleanup error:', error);
     }
   }
 
@@ -189,7 +213,7 @@ class ImageCacheService {
         }
       }
     } catch (error) {
-      console.error('[ImageCacheService] Remove entry error:', error);
+      logDebug('[ImageCacheService] Remove entry error:', error);
     }
   }
 
@@ -197,32 +221,35 @@ class ImageCacheService {
    * Enforce disk cache size limit by removing oldest entries (Native Only)
    * Accepts pre-filtered list of valid native entries.
    */
-  private async enforceDiskCacheLimit(currentEntries: CacheEntry[]): Promise<void> {
-     if (this.isWeb) return; // Native only
+  private async enforceDiskCacheLimit(
+    currentEntries: CacheEntry[]
+  ): Promise<void> {
+    if (this.isWeb) return; // Native only
 
     try {
       let totalSize = 0;
       const validNativeEntries: CacheEntry[] = [];
 
       // Verify files still exist and calculate size
-       for (const entry of currentEntries) {
-           if (entry.localUri && entry.size) {
-               try {
-                   const fileInfo = await FileSystem.getInfoAsync(entry.localUri);
-                   if (fileInfo.exists) {
-                       totalSize += entry.size;
-                       validNativeEntries.push(entry);
-                   } else {
-                    // File missing, remove metadata
-                    const key = `${CACHE_CONFIG.STORAGE_PREFIX}${this.hashUrl(entry.url)}`;
-                    // Use crossPlatformStorage
-                    crossPlatformStorage.removeItem(key).catch(()=>{});
-                    memoryCache.delete(entry.url);
-                  }
-               } catch { /* Ignore errors checking individual files */ }
-           }
-       }
-
+      for (const entry of currentEntries) {
+        if (entry.localUri && entry.size) {
+          try {
+            const fileInfo = await FileSystem.getInfoAsync(entry.localUri);
+            if (fileInfo.exists) {
+              totalSize += entry.size;
+              validNativeEntries.push(entry);
+            } else {
+              // File missing, remove metadata
+              const key = `${CACHE_CONFIG.STORAGE_PREFIX}${this.hashUrl(entry.url)}`;
+              // Use crossPlatformStorage
+              crossPlatformStorage.removeItem(key).catch(() => {});
+              memoryCache.delete(entry.url);
+            }
+          } catch {
+            /* Ignore errors checking individual files */
+          }
+        }
+      }
 
       if (totalSize <= CACHE_CONFIG.MAX_DISK_CACHE_SIZE) return;
 
@@ -232,10 +259,10 @@ class ImageCacheService {
       for (const entry of validNativeEntries) {
         if (currentSize <= CACHE_CONFIG.MAX_DISK_CACHE_SIZE) break;
         await this.removeCacheEntry(entry); // removeCacheEntry handles file deletion
-        currentSize -= (entry.size || 0);
+        currentSize -= entry.size || 0;
       }
     } catch (error) {
-      console.error('[ImageCacheService] Disk cache limit error:', error);
+      logDebug('[ImageCacheService] Disk cache limit error:', error);
     }
   }
 
@@ -246,7 +273,10 @@ class ImageCacheService {
     if (memoryCache.size <= CACHE_CONFIG.MAX_MEMORY_ITEMS) return;
     const entries = Array.from(memoryCache.entries());
     entries.sort((a, b) => a[1].timestamp - b[1].timestamp); // Oldest first
-    const entriesToRemove = entries.slice(0, entries.length - CACHE_CONFIG.MAX_MEMORY_ITEMS);
+    const entriesToRemove = entries.slice(
+      0,
+      entries.length - CACHE_CONFIG.MAX_MEMORY_ITEMS
+    );
     for (const [key] of entriesToRemove) {
       memoryCache.delete(key);
     }
@@ -259,7 +289,7 @@ class ImageCacheService {
     let hash = 0;
     for (let i = 0; i < url.length; i++) {
       const char = url.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
+      hash = (hash << 5) - hash + char;
       hash |= 0;
     }
     return hash.toString(36);
@@ -268,14 +298,19 @@ class ImageCacheService {
   /**
    * Get the local URI (native) or original URL (web) for an image.
    */
-  async getCachedImageUri(url: string | null | undefined, category?: string): Promise<string | null> {
+  async getCachedImageUri(
+    url: string | null | undefined,
+    category?: string
+  ): Promise<string | null> {
     if (!url) return null;
 
     if (url.startsWith('file:') || url.startsWith('data:')) {
       return url; // Return local/data URIs directly
     }
 
-    const isCacheable = CACHE_CONFIG.CACHEABLE_URL_PATTERNS.some(pattern => url.includes(pattern));
+    const isCacheable = CACHE_CONFIG.CACHEABLE_URL_PATTERNS.some((pattern) =>
+      url.includes(pattern)
+    );
     if (!isCacheable) {
       return url; // Return non-cacheable URLs directly
     }
@@ -284,49 +319,53 @@ class ImageCacheService {
 
     // --- Web Specific Logic ---
     if (this.isWeb) {
-        // On web, we don't manage local files. Rely on browser cache.
-        // Check memory cache for quick access (stores original URL)
-        const memoryItem = memoryCache.get(url);
-        if (memoryItem) {
-            memoryItem.timestamp = Date.now(); // Update access time
-            if (category) memoryItem.category = category;
-            return memoryItem.localUri; // Return original URL stored
-        }
-         // Check AsyncStorage for metadata (optional, could just rely on browser)
-          const cacheKey = `${CACHE_CONFIG.STORAGE_PREFIX}${this.hashUrl(url)}`;
-          // Use crossPlatformStorage
-          const cacheData = await crossPlatformStorage.getItem(cacheKey);
-          if (cacheData) {
-              try {
-                 const entry: CacheEntry = JSON.parse(cacheData);
-                 if (Date.now() - entry.timestamp <= CACHE_CONFIG.EXPIRY_TIME) {
-                     // Update memory cache
-                     memoryCache.set(url, { localUri: url, timestamp: Date.now(), category: entry.category || category });
-                     this.enforceMemoryCacheLimit();
-                      // Update timestamp in AsyncStorage
-                      entry.timestamp = Date.now();
-                      if (category) entry.category = category;
-                      // Use crossPlatformStorage
-                      await crossPlatformStorage.setItem(cacheKey, JSON.stringify(entry));
-                      return url; // Return original URL
-                  } else {
-                      // Expired, remove from AsyncStorage
-                      // Use crossPlatformStorage
-                      await crossPlatformStorage.removeItem(cacheKey);
-                  }
-              } catch { 
-                  // Use crossPlatformStorage
-                  await crossPlatformStorage.removeItem(cacheKey); 
-              } // Remove invalid entry
+      // On web, we don't manage local files. Rely on browser cache.
+      // Check memory cache for quick access (stores original URL)
+      const memoryItem = memoryCache.get(url);
+      if (memoryItem) {
+        memoryItem.timestamp = Date.now(); // Update access time
+        if (category) memoryItem.category = category;
+        return memoryItem.localUri; // Return original URL stored
+      }
+      // Check AsyncStorage for metadata (optional, could just rely on browser)
+      const cacheKey = `${CACHE_CONFIG.STORAGE_PREFIX}${this.hashUrl(url)}`;
+      // Use crossPlatformStorage
+      const cacheData = await crossPlatformStorage.getItem(cacheKey);
+      if (cacheData) {
+        try {
+          const entry: CacheEntry = JSON.parse(cacheData);
+          if (Date.now() - entry.timestamp <= CACHE_CONFIG.EXPIRY_TIME) {
+            // Update memory cache
+            memoryCache.set(url, {
+              localUri: url,
+              timestamp: Date.now(),
+              category: entry.category || category,
+            });
+            this.enforceMemoryCacheLimit();
+            // Update timestamp in AsyncStorage
+            entry.timestamp = Date.now();
+            if (category) entry.category = category;
+            // Use crossPlatformStorage
+            await crossPlatformStorage.setItem(cacheKey, JSON.stringify(entry));
+            return url; // Return original URL
+          } else {
+            // Expired, remove from AsyncStorage
+            // Use crossPlatformStorage
+            await crossPlatformStorage.removeItem(cacheKey);
           }
-
-          // Not in caches, add metadata entry and return original URL
-          const newEntry: CacheEntry = { url, timestamp: Date.now(), category };
+        } catch {
           // Use crossPlatformStorage
-          await crossPlatformStorage.setItem(cacheKey, JSON.stringify(newEntry));
-          memoryCache.set(url, { localUri: url, timestamp: Date.now(), category });
-          this.enforceMemoryCacheLimit();
-         return url;
+          await crossPlatformStorage.removeItem(cacheKey);
+        } // Remove invalid entry
+      }
+
+      // Not in caches, add metadata entry and return original URL
+      const newEntry: CacheEntry = { url, timestamp: Date.now(), category };
+      // Use crossPlatformStorage
+      await crossPlatformStorage.setItem(cacheKey, JSON.stringify(newEntry));
+      memoryCache.set(url, { localUri: url, timestamp: Date.now(), category });
+      this.enforceMemoryCacheLimit();
+      return url;
     }
 
     // --- Native Specific Logic ---
@@ -334,7 +373,9 @@ class ImageCacheService {
       // Check memory cache first
       const memoryCacheItem = memoryCache.get(url);
       if (memoryCacheItem && memoryCacheItem.localUri) {
-        const fileInfo = await FileSystem.getInfoAsync(memoryCacheItem.localUri);
+        const fileInfo = await FileSystem.getInfoAsync(
+          memoryCacheItem.localUri
+        );
         if (fileInfo.exists) {
           memoryCacheItem.timestamp = Date.now();
           if (category) memoryCacheItem.category = category;
@@ -344,13 +385,13 @@ class ImageCacheService {
         }
       }
 
-       // Check AsyncStorage cache
-       const cacheKey = `${CACHE_CONFIG.STORAGE_PREFIX}${this.hashUrl(url)}`;
-       // Use crossPlatformStorage
-       const cacheData = await crossPlatformStorage.getItem(cacheKey);
+      // Check AsyncStorage cache
+      const cacheKey = `${CACHE_CONFIG.STORAGE_PREFIX}${this.hashUrl(url)}`;
+      // Use crossPlatformStorage
+      const cacheData = await crossPlatformStorage.getItem(cacheKey);
 
-       if (cacheData) {
-         const cacheEntry: CacheEntry = JSON.parse(cacheData);
+      if (cacheData) {
+        const cacheEntry: CacheEntry = JSON.parse(cacheData);
         if (Date.now() - cacheEntry.timestamp > CACHE_CONFIG.EXPIRY_TIME) {
           await this.removeCacheEntry(cacheEntry); // Expired
         } else if (cacheEntry.localUri) {
@@ -358,20 +399,23 @@ class ImageCacheService {
           if (fileInfo.exists) {
             if (category && category !== cacheEntry.category) {
               cacheEntry.category = category;
-             }
-             cacheEntry.timestamp = Date.now(); // Update timestamp
-             // Use crossPlatformStorage
-             await crossPlatformStorage.setItem(cacheKey, JSON.stringify(cacheEntry));
-             memoryCache.set(url, {
-               localUri: cacheEntry.localUri,
+            }
+            cacheEntry.timestamp = Date.now(); // Update timestamp
+            // Use crossPlatformStorage
+            await crossPlatformStorage.setItem(
+              cacheKey,
+              JSON.stringify(cacheEntry)
+            );
+            memoryCache.set(url, {
+              localUri: cacheEntry.localUri,
               timestamp: Date.now(),
               size: (fileInfo as any).size || 0,
-              category: cacheEntry.category
+              category: cacheEntry.category,
             });
             this.enforceMemoryCacheLimit();
             return cacheEntry.localUri;
           } else {
-             await this.removeCacheEntry(cacheEntry); // File missing
+            await this.removeCacheEntry(cacheEntry); // File missing
           }
         }
       }
@@ -379,18 +423,18 @@ class ImageCacheService {
       // Not in cache, download (Native only)
       const filename = this.hashUrl(url) + '.img';
       const localUri = `${CACHE_CONFIG.CACHE_DIRECTORY}${filename}`;
-      
+
       // Use CloudFrontHandler for CloudFront URLs, or appropriate handler for others
       let downloadSuccess = false;
       let downloadError = null;
-      
+
       try {
         // Determine if this is a CloudFront URL or S3 URL that needs special handling
         if (url.includes('cloudfront.net') || url.includes('amazonaws.com')) {
-          console.log(`[ImageCacheService] Using CloudFrontHandler for: ${url}`);
+          logDebug(`[ImageCacheService] Using CloudFrontHandler for: ${url}`);
           const cloudFrontHandler = new CloudFrontHandler();
           const result = await cloudFrontHandler.handleImage(url, {});
-          
+
           if (result.success && result.uri) {
             // If CloudFrontHandler returned a file:// URI, use that
             if (result.uri.startsWith('file://')) {
@@ -398,7 +442,7 @@ class ImageCacheService {
               if (result.uri !== localUri) {
                 await FileSystem.copyAsync({
                   from: result.uri,
-                  to: localUri
+                  to: localUri,
                 });
               }
               downloadSuccess = true;
@@ -409,16 +453,16 @@ class ImageCacheService {
         } else {
           // For other URLs, use the enhanced image service
           const result = await enhancedImageService.loadImage(url, {
-            forceReload: true
+            forceReload: true,
           });
-          
+
           if (result.success && result.uri) {
             if (result.uri.startsWith('file://')) {
               // Copy the file to our cache directory if needed
               if (result.uri !== localUri) {
                 await FileSystem.copyAsync({
                   from: result.uri,
-                  to: localUri
+                  to: localUri,
                 });
               }
               downloadSuccess = true;
@@ -427,50 +471,66 @@ class ImageCacheService {
             downloadError = result.error;
           }
         }
-        
+
         // Fallback to direct download as last resort
         if (!downloadSuccess) {
-          console.log(`[ImageCacheService] Specialized handlers failed, trying direct download: ${url}`);
-          const downloadResult = await FileSystem.downloadAsync(
-            url, 
-            localUri,
-            {
-              headers: {
-                'Origin': 'https://vestigeapp.com',
-                'Referer': 'https://vestigeapp.com/',
-                'Accept': '*/*'
-              }
-            }
+          logDebug(
+            `[ImageCacheService] Specialized handlers failed, trying direct download: ${url}`
           );
-          
+          const downloadResult = await FileSystem.downloadAsync(url, localUri, {
+            headers: {
+              Origin: 'https://vestigeapp.com',
+              Referer: 'https://vestigeapp.com/',
+              Accept: '*/*',
+            },
+          });
+
           downloadSuccess = downloadResult.status === 200;
         }
       } catch (err) {
-        console.error(`[ImageCacheService] Error during download: ${url}`, err);
+        logDebug(`[ImageCacheService] Error during download: ${url}`, err);
         downloadError = err;
       }
 
       if (downloadSuccess) {
-        const fileInfo = await FileSystem.getInfoAsync(localUri, { size: true });
-         const fileSize = (fileInfo as any).size || 0;
+        const fileInfo = await FileSystem.getInfoAsync(localUri, {
+          size: true,
+        });
+        const fileSize = (fileInfo as any).size || 0;
 
-         const newEntry: CacheEntry = { url, timestamp: Date.now(), localUri, size: fileSize, category };
-         // Use crossPlatformStorage
-         await crossPlatformStorage.setItem(cacheKey, JSON.stringify(newEntry));
-         memoryCache.set(url, { localUri, timestamp: Date.now(), size: fileSize, category });
-         this.enforceMemoryCacheLimit();
+        const newEntry: CacheEntry = {
+          url,
+          timestamp: Date.now(),
+          localUri,
+          size: fileSize,
+          category,
+        };
+        // Use crossPlatformStorage
+        await crossPlatformStorage.setItem(cacheKey, JSON.stringify(newEntry));
+        memoryCache.set(url, {
+          localUri,
+          timestamp: Date.now(),
+          size: fileSize,
+          category,
+        });
+        this.enforceMemoryCacheLimit();
         await this.enforceDiskCacheLimit([]); // Pass empty array to force re-check
 
         return localUri;
       } else {
-         // Download failed, cleanup potentially partial file
-         FileSystem.deleteAsync(localUri, { idempotent: true }).catch(()=>{});
-         console.error(`[ImageCacheService] Failed to download ${url}: ${downloadError || 'Unknown error'}`);
-         return url; // Return original URL on failure
+        // Download failed, cleanup potentially partial file
+        FileSystem.deleteAsync(localUri, { idempotent: true }).catch(() => {});
+        logDebug(
+          `[ImageCacheService] Failed to download ${url}: ${downloadError || 'Unknown error'}`
+        );
+        return url; // Return original URL on failure
       }
-
     } catch (error) {
-      console.error('[ImageCacheService] Error getting/caching native image:', url, error);
+      logDebug(
+        '[ImageCacheService] Error getting/caching native image:',
+        url,
+        error
+      );
       return url; // Return original URL on error
     }
   }
@@ -478,8 +538,11 @@ class ImageCacheService {
   /**
    * Prefetch an array of images in the background
    */
-  async prefetchImages(urls: (string | null | undefined)[], category?: string): Promise<void> {
-    const validUrls = urls.filter(url => !!url) as string[];
+  async prefetchImages(
+    urls: (string | null | undefined)[],
+    category?: string
+  ): Promise<void> {
+    const validUrls = urls.filter((url) => !!url) as string[];
     if (validUrls.length === 0) return;
 
     // No actual file prefetching on web, maybe just populate metadata?
@@ -487,18 +550,23 @@ class ImageCacheService {
     if (this.isWeb) return;
 
     // Native prefetching
-    return new Promise(resolve => {
-      setTimeout(async () => { // Run slightly delayed
+    return new Promise((resolve) => {
+      setTimeout(async () => {
+        // Run slightly delayed
         try {
           await this.ensureInitialized();
           const batchSize = 5;
           for (let i = 0; i < validUrls.length; i += batchSize) {
             const batch = validUrls.slice(i, i + batchSize);
             // Use getCachedImageUri which handles download if needed
-            await Promise.all(batch.map(url => this.getCachedImageUri(url, category).catch(()=>{}))); // Ignore individual errors
+            await Promise.all(
+              batch.map((url) =>
+                this.getCachedImageUri(url, category).catch(() => {})
+              )
+            ); // Ignore individual errors
           }
         } catch (error) {
-          console.error('[ImageCacheService] Prefetch error:', error);
+          logDebug('[ImageCacheService] Prefetch error:', error);
         }
         resolve();
       }, 100);
@@ -510,26 +578,32 @@ class ImageCacheService {
    */
   async clearCache(): Promise<void> {
     try {
-       await this.ensureInitialized();
-       memoryCache.clear();
+      await this.ensureInitialized();
+      memoryCache.clear();
 
-       // Use crossPlatformStorage
-       const keys = await crossPlatformStorage.getAllKeys();
-       const cacheKeys = keys.filter(key => key.startsWith(CACHE_CONFIG.STORAGE_PREFIX));
-       if (cacheKeys.length > 0) {
-         // Use crossPlatformStorage
-         await crossPlatformStorage.multiRemove(cacheKeys);
-       }
-
-       // Native only: Delete cache directory contents
-      if (!this.isWeb && CACHE_CONFIG.CACHE_DIRECTORY) {
-         await FileSystem.deleteAsync(CACHE_CONFIG.CACHE_DIRECTORY, { idempotent: true });
-         await FileSystem.makeDirectoryAsync(CACHE_CONFIG.CACHE_DIRECTORY, { intermediates: true }); // Recreate
-         console.log('[ImageCacheService] Native cache directory cleared.');
+      // Use crossPlatformStorage
+      const keys = await crossPlatformStorage.getAllKeys();
+      const cacheKeys = keys.filter((key) =>
+        key.startsWith(CACHE_CONFIG.STORAGE_PREFIX)
+      );
+      if (cacheKeys.length > 0) {
+        // Use crossPlatformStorage
+        await crossPlatformStorage.multiRemove(cacheKeys);
       }
-       console.log('[ImageCacheService] Cache cleared.');
+
+      // Native only: Delete cache directory contents
+      if (!this.isWeb && CACHE_CONFIG.CACHE_DIRECTORY) {
+        await FileSystem.deleteAsync(CACHE_CONFIG.CACHE_DIRECTORY, {
+          idempotent: true,
+        });
+        await FileSystem.makeDirectoryAsync(CACHE_CONFIG.CACHE_DIRECTORY, {
+          intermediates: true,
+        }); // Recreate
+        logDebug('[ImageCacheService] Native cache directory cleared.');
+      }
+      logDebug('[ImageCacheService] Cache cleared.');
     } catch (error) {
-      console.error('[ImageCacheService] Clear cache error:', error);
+      logDebug('[ImageCacheService] Clear cache error:', error);
     }
   }
 
@@ -538,7 +612,7 @@ class ImageCacheService {
    */
   async clearCategoryCache(category: string): Promise<void> {
     if (!category) return;
-    console.log(`[ImageCacheService] Clearing cache for category: ${category}`);
+    logDebug(`[ImageCacheService] Clearing cache for category: ${category}`);
 
     try {
       await this.ensureInitialized();
@@ -552,20 +626,25 @@ class ImageCacheService {
         }
       }
 
-       // Find AsyncStorage entries and native files to remove
-       // Use crossPlatformStorage
-       const keys = await crossPlatformStorage.getAllKeys();
-       const cacheKeys = keys.filter(key => key.startsWith(CACHE_CONFIG.STORAGE_PREFIX));
-       if (cacheKeys.length > 0) {
-         // Use crossPlatformStorage
-         const values = await crossPlatformStorage.multiGet(cacheKeys);
-         if (!values) { // Handle potential null return from multiGet on error
-            console.error(`[ImageCacheService] Failed to get multiple cache entries during category cleanup: ${category}`);
-            return;
-         }
-         for (const [key, value] of values) {
-           if (!value) continue;
-           try {
+      // Find AsyncStorage entries and native files to remove
+      // Use crossPlatformStorage
+      const keys = await crossPlatformStorage.getAllKeys();
+      const cacheKeys = keys.filter((key) =>
+        key.startsWith(CACHE_CONFIG.STORAGE_PREFIX)
+      );
+      if (cacheKeys.length > 0) {
+        // Use crossPlatformStorage
+        const values = await crossPlatformStorage.multiGet(cacheKeys);
+        if (!values) {
+          // Handle potential null return from multiGet on error
+          logDebug(
+            `[ImageCacheService] Failed to get multiple cache entries during category cleanup: ${category}`
+          );
+          return;
+        }
+        for (const [key, value] of values) {
+          if (!value) continue;
+          try {
             const entry: CacheEntry = JSON.parse(value);
             if (entry.category === category) {
               keysToRemove.push(key);
@@ -573,27 +652,33 @@ class ImageCacheService {
                 filesToDelete.push(entry.localUri);
               }
             }
-          } catch { keysToRemove.push(key); } // Remove invalid entries too
+          } catch {
+            keysToRemove.push(key);
+          } // Remove invalid entries too
         }
       }
 
-       // Remove from AsyncStorage
-       if (keysToRemove.length > 0) {
-         // Use crossPlatformStorage
-         await crossPlatformStorage.multiRemove(keysToRemove);
-       }
-
-       // Native only: Delete files
-      if (!this.isWeb && filesToDelete.length > 0) {
-        await Promise.all(filesToDelete.map(uri =>
-            FileSystem.deleteAsync(uri, { idempotent: true }).catch(()=>{}) // Best effort
-        ));
+      // Remove from AsyncStorage
+      if (keysToRemove.length > 0) {
+        // Use crossPlatformStorage
+        await crossPlatformStorage.multiRemove(keysToRemove);
       }
 
-      console.log(`[ImageCacheService] Removed ${keysToRemove.length} ${category} cache entries.`);
+      // Native only: Delete files
+      if (!this.isWeb && filesToDelete.length > 0) {
+        await Promise.all(
+          filesToDelete.map(
+            (uri) =>
+              FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {}) // Best effort
+          )
+        );
+      }
 
+      logDebug(
+        `[ImageCacheService] Removed ${keysToRemove.length} ${category} cache entries.`
+      );
     } catch (error) {
-      console.error(`[ImageCacheService] Clear ${category} cache error:`, error);
+      logDebug(`[ImageCacheService] Clear ${category} cache error:`, error);
     }
   }
 
@@ -603,7 +688,7 @@ class ImageCacheService {
   async getCacheInfo(): Promise<{
     memoryEntries: number;
     diskEntries: number; // AsyncStorage entries count
-    totalSize: number;   // Native filesystem size
+    totalSize: number; // Native filesystem size
     categoryCounts: Record<string, number>;
   }> {
     let nativeTotalSize = 0;
@@ -611,56 +696,67 @@ class ImageCacheService {
     const categoryCounts: Record<string, number> = {};
 
     try {
-       await this.ensureInitialized();
+      await this.ensureInitialized();
 
-       // Get AsyncStorage entries
-       // Use crossPlatformStorage
-       const keys = await crossPlatformStorage.getAllKeys();
-       const cacheKeys = keys.filter(key => key.startsWith(CACHE_CONFIG.STORAGE_PREFIX));
-       diskEntryCount = cacheKeys.length;
+      // Get AsyncStorage entries
+      // Use crossPlatformStorage
+      const keys = await crossPlatformStorage.getAllKeys();
+      const cacheKeys = keys.filter((key) =>
+        key.startsWith(CACHE_CONFIG.STORAGE_PREFIX)
+      );
+      diskEntryCount = cacheKeys.length;
 
-       if (cacheKeys.length > 0) {
-           // Use crossPlatformStorage
-           const values = await crossPlatformStorage.multiGet(cacheKeys);
-           if (!values) { // Handle potential null return from multiGet on error
-              console.error('[ImageCacheService] Failed to get multiple cache entries during getCacheInfo.');
-           } else {
-              for (const [_, value] of values) {
-                  if (!value) continue;
-                  try {
-                      const entry: CacheEntry = JSON.parse(value);
-                      if (entry.category) {
-                          categoryCounts[entry.category] = (categoryCounts[entry.category] || 0) + 1;
-                      }
-                      // Accumulate size only if native and size exists
-                      if (!this.isWeb && entry.size) {
-                          // Could optionally re-verify file existence here for accuracy
-                          nativeTotalSize += entry.size;
-                      }
-                  } catch { /* Skip invalid */ }
-               }
+      if (cacheKeys.length > 0) {
+        // Use crossPlatformStorage
+        const values = await crossPlatformStorage.multiGet(cacheKeys);
+        if (!values) {
+          // Handle potential null return from multiGet on error
+          logDebug(
+            '[ImageCacheService] Failed to get multiple cache entries during getCacheInfo.'
+          );
+        } else {
+          for (const [_, value] of values) {
+            if (!value) continue;
+            try {
+              const entry: CacheEntry = JSON.parse(value);
+              if (entry.category) {
+                categoryCounts[entry.category] =
+                  (categoryCounts[entry.category] || 0) + 1;
+              }
+              // Accumulate size only if native and size exists
+              if (!this.isWeb && entry.size) {
+                // Could optionally re-verify file existence here for accuracy
+                nativeTotalSize += entry.size;
+              }
+            } catch {
+              /* Skip invalid */
             }
+          }
         }
+      }
 
       // Native only: Could re-read directory for more accurate size, but might be slow.
       // Relying on stored metadata size for now.
-
     } catch (error) {
-      console.error('[ImageCacheService] Get cache info error:', error);
+      logDebug('[ImageCacheService] Get cache info error:', error);
     }
 
     return {
       memoryEntries: memoryCache.size,
       diskEntries: diskEntryCount,
       totalSize: nativeTotalSize, // Represents native disk usage
-      categoryCounts
+      categoryCounts,
     };
   }
 
   /**
    * Process a URL through the image URL formatter and caching mechanism
    */
-  async getOptimizedImageUrl(input: string | null | undefined, token?: string | null, category?: string): Promise<string | null> {
+  async getOptimizedImageUrl(
+    input: string | null | undefined,
+    token?: string | null,
+    category?: string
+  ): Promise<string | null> {
     if (!input) return null;
     const formattedUrl = getImageUrl(input, token); // Assumes getImageUrl is safe
     if (!formattedUrl) return null;
@@ -672,12 +768,19 @@ class ImageCacheService {
 export const imageCacheService = new ImageCacheService();
 
 // Helper function to get optimized cached image
-export const getCachedImage = async (url: string | null | undefined, token?: string | null, category?: string): Promise<string | null> => {
+export const getCachedImage = async (
+  url: string | null | undefined,
+  token?: string | null,
+  category?: string
+): Promise<string | null> => {
   return imageCacheService.getOptimizedImageUrl(url, token, category);
 };
 
 // Helper to prefetch multiple images
-export const prefetchImages = async (urls: (string | null | undefined)[], category?: string): Promise<void> => {
+export const prefetchImages = async (
+  urls: (string | null | undefined)[],
+  category?: string
+): Promise<void> => {
   return imageCacheService.prefetchImages(urls, category);
 };
 
