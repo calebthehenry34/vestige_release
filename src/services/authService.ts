@@ -1,6 +1,10 @@
 // Use the cross-platform storage utility instead of directly using SecureStore
 import { storage as CrossPlatformStorage } from '../utils/crossPlatformStorage';
-import { TokenUpdatable, registerService, updateAllServicesTokens } from './serviceManager';
+import {
+  TokenUpdatable,
+  registerService,
+  updateAllServicesTokens,
+} from './serviceManager';
 // Removed unused User import from types/user
 // Removed unused axios, config, ValidationService, NetInfo imports
 
@@ -21,15 +25,21 @@ class AuthService implements TokenUpdatable {
     // Simplified initialization: just load the token if it exists.
     // Auth state checking is now primarily handled by AuthContext listener.
     this.initializationPromise = this.initializeToken();
-    this.initializationPromise.then(() => {
-      // Delay registration slightly using setTimeout
-      setTimeout(() => {
+    this.initializationPromise
+      .then(() => {
+        // Delay registration slightly using setTimeout
         registerService(this); // Register for token updates from other services if needed
-        console.log('AuthService (Supabase Migration) registered with serviceManager (delayed)');
-      }, 0);
-    }).catch(error => {
-      console.error('Failed to schedule registration for simplified AuthService:', error);
-    });
+        // setTimeout(() => {
+        //   registerService(this); // Register for token updates from other services if needed
+        //   console.log('AuthService (Supabase Migration) registered with serviceManager (delayed)');
+        // }, 0);
+      })
+      .catch((error) => {
+        console.error(
+          'Failed to schedule registration for simplified AuthService:',
+          error
+        );
+      });
   }
 
   static getInstance(): AuthService {
@@ -45,7 +55,9 @@ class AuthService implements TokenUpdatable {
       const token = await CrossPlatformStorage.getItem(ACCESS_TOKEN_KEY);
       this.currentToken = token;
       this.initialized = true;
-      console.log('AuthService initialized (Supabase Migration):', { hasAccessToken: !!token });
+      console.log('AuthService initialized (Supabase Migration):', {
+        hasAccessToken: !!token,
+      });
     } catch (error) {
       console.error('Failed to initialize AuthService token:', error);
       // Don't throw, allow app to continue, AuthContext will handle lack of auth
@@ -67,7 +79,9 @@ class AuthService implements TokenUpdatable {
   async updateToken(token: string | null): Promise<void> {
     try {
       await this.ensureInitialized();
-      console.log(`AuthService updateToken called with token: ${token ? 'present' : 'null'}`);
+      console.log(
+        `AuthService updateToken called with token: ${token ? 'present' : 'null'}`
+      );
       this.currentToken = token;
       if (token) {
         // Use cross-platform storage
@@ -77,7 +91,7 @@ class AuthService implements TokenUpdatable {
         await CrossPlatformStorage.removeItem(ACCESS_TOKEN_KEY);
       }
       // Propagate token update to other registered services
-      await updateAllServicesTokens(token);
+      // await updateAllServicesTokens(token);
     } catch (error) {
       console.error('Error updating token in AuthService:', error);
       throw error;
@@ -88,23 +102,32 @@ class AuthService implements TokenUpdatable {
 
   // This method is still needed by AuthContext to handle storing tokens/user data
   // It no longer needs to call updateAllServicesTokens itself, as updateToken does that.
-  async handleAuthenticationSuccess(accessToken: string, refreshToken: string | null, user: any): Promise<void> {
+  async handleAuthenticationSuccess(
+    accessToken: string,
+    refreshToken: string | null,
+    user: any
+  ): Promise<void> {
     try {
       console.log('AuthService handleAuthenticationSuccess called');
       // Store tokens and user data using cross-platform storage
       const promises = [
         this.updateToken(accessToken), // This will store access token and notify others
-        CrossPlatformStorage.setItem(USER_KEY, JSON.stringify(user))
+        CrossPlatformStorage.setItem(USER_KEY, JSON.stringify(user)),
       ];
       if (refreshToken) {
-        promises.push(CrossPlatformStorage.setItem('refresh_token', refreshToken));
+        promises.push(
+          CrossPlatformStorage.setItem('refresh_token', refreshToken)
+        );
       } else {
-         promises.push(CrossPlatformStorage.removeItem('refresh_token')); // Ensure old refresh token is removed if null
+        promises.push(CrossPlatformStorage.removeItem('refresh_token')); // Ensure old refresh token is removed if null
       }
       await Promise.all(promises);
       console.log('Authentication success handled: Tokens and user stored.');
     } catch (error) {
-      console.error('Error handling authentication success in AuthService:', error);
+      console.error(
+        'Error handling authentication success in AuthService:',
+        error
+      );
       throw error;
     }
   }
@@ -133,19 +156,20 @@ class AuthService implements TokenUpdatable {
 
   // Keep clearAuthState to remove local tokens/user and notify other services
   private async clearAuthState(): Promise<void> {
-     console.log('AuthService clearAuthState called');
-      await Promise.all([
-        this.updateToken(null), // This notifies other services token is null
-        // CrossPlatformStorage.removeItem(ACCESS_TOKEN_KEY), // updateToken(null) handles this
-        CrossPlatformStorage.removeItem('refresh_token'),
-        CrossPlatformStorage.removeItem(USER_KEY),
-        // updateAllServicesTokens(null) // updateToken(null) handles this
-      ]);
-      console.log('Local auth state cleared.');
+    console.log('AuthService clearAuthState called');
+    await Promise.all([
+      this.updateToken(null), // This notifies other services token is null
+      // CrossPlatformStorage.removeItem(ACCESS_TOKEN_KEY), // updateToken(null) handles this
+      CrossPlatformStorage.removeItem('refresh_token'),
+      CrossPlatformStorage.removeItem(USER_KEY),
+      // updateAllServicesTokens(null) // updateToken(null) handles this
+    ]);
+    console.log('Local auth state cleared.');
   }
 
   // Keep getUser for potential direct access if needed, though context should be preferred
-  async getUser(): Promise<any | null> { // Use 'any' for now, refine if needed
+  async getUser(): Promise<any | null> {
+    // Use 'any' for now, refine if needed
     try {
       await this.ensureInitialized(); // Ensure token is loaded first if needed elsewhere
       // Use cross-platform storage

@@ -294,7 +294,7 @@ class AxiosService implements TokenUpdatable {
           try {
             console.log('[AxiosService] Trying to import auth service');
             // Dynamically import authService to avoid circular dependency
-            const authServiceModule = await import('./authService');
+            const authServiceModule = await require('./authService');
             const authService = authServiceModule.default;
 
             // Supabase and the AuthContext handle token refresh automatically
