@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
-import { LoaderKit } from 'react-native-loader-kit';
+import LoaderKit from 'react-native-loader-kit';
 
 interface LoadingSpinnerProps {
   size?: 'small' | 'large';
@@ -10,7 +10,7 @@ interface LoadingSpinnerProps {
 
 const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
   size = 'large',
-  color
+  color,
 }) => {
   const { isDarkMode } = useTheme();
   const isDark = isDarkMode;

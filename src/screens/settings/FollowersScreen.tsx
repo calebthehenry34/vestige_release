@@ -14,12 +14,11 @@ import { Text, Icon, Button, CheckBox, Switch } from '@rneui/themed';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import userService, { User } from '../../services/userService';
-import LoadingSpinner from '../../components/Common/LoadingSpinner'; // Corrected import path (no extension)
 import { showMessage } from 'react-native-flash-message';
 import ProfileAvatar from '../../components/Common/ProfileAvatar';
-import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import { StackNavigationProp } from '@react-navigation/stack';
-import { SettingsStackParamList } from '../../types/navigation';
+import { useFocusEffect } from '@react-navigation/native';
+import LoadingSpinner from '@/src/components/Common/LoadingSpinner.native';
+import { router } from 'expo-router';
 
 type FollowerWithAction = User & {
   isSelected?: boolean;
@@ -31,27 +30,41 @@ type ScreenMode = 'following' | 'followers';
 
 const FollowersScreen = () => {
   // Correctly use isDarkMode from the context
-  const { isDarkMode } = useTheme(); 
+  const { isDarkMode } = useTheme();
   const isDark = isDarkMode; // Assign the boolean directly
   const { user } = useAuth();
-  const navigation = useNavigation<StackNavigationProp<SettingsStackParamList>>();
+
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [followers, setFollowers] = useState<FollowerWithAction[]>([]);
   const [following, setFollowing] = useState<FollowerWithAction[]>([]);
   const [mode, setMode] = useState<ScreenMode>('followers');
   const [batchMode, setBatchMode] = useState(false);
-  const [selectedUsers, setSelectedUsers] = useState<Record<string, boolean>>({});
+  const [selectedUsers, setSelectedUsers] = useState<Record<string, boolean>>(
+    {}
+  );
 
   const loadFollowers = async () => {
     if (!user?.username) return;
     try {
       setLoading(true);
       const followersData = await userService.getFollowers(user.username);
-      setFollowers(followersData.map(f => ({ ...f, isSelected: false, isRemoving: false })));
-      
+      setFollowers(
+        followersData.map((f) => ({
+          ...f,
+          isSelected: false,
+          isRemoving: false,
+        }))
+      );
+
       const followingData = await userService.getFollowing(user.username);
-      setFollowing(followingData.map(f => ({ ...f, isSelected: false, isUnfollowing: false })));
+      setFollowing(
+        followingData.map((f) => ({
+          ...f,
+          isSelected: false,
+          isUnfollowing: false,
+        }))
+      );
     } catch (error) {
       showMessage({
         message: 'Error loading followers',
@@ -81,18 +94,18 @@ const FollowersScreen = () => {
   const handleRemoveFollower = async (userId: string) => {
     try {
       // Update UI state
-      setFollowers(prevFollowers =>
-        prevFollowers.map(f =>
+      setFollowers((prevFollowers) =>
+        prevFollowers.map((f) =>
           f.id === userId ? { ...f, isRemoving: true } : f
         )
       );
 
       // Call API
       await userService.removeFollower(userId);
-      
+
       // Update followers list
-      setFollowers(prevFollowers => 
-        prevFollowers.filter(follower => follower.id !== userId)
+      setFollowers((prevFollowers) =>
+        prevFollowers.filter((follower) => follower.id !== userId)
       );
 
       showMessage({
@@ -104,10 +117,10 @@ const FollowersScreen = () => {
         message: 'Failed to remove follower',
         type: 'danger',
       });
-      
+
       // Reset UI state
-      setFollowers(prevFollowers =>
-        prevFollowers.map(f =>
+      setFollowers((prevFollowers) =>
+        prevFollowers.map((f) =>
           f.id === userId ? { ...f, isRemoving: false } : f
         )
       );
@@ -117,18 +130,18 @@ const FollowersScreen = () => {
   const handleUnfollow = async (userId: string) => {
     try {
       // Update UI state
-      setFollowing(prevFollowing =>
-        prevFollowing.map(f =>
+      setFollowing((prevFollowing) =>
+        prevFollowing.map((f) =>
           f.id === userId ? { ...f, isUnfollowing: true } : f
         )
       );
 
       // Call API
       await userService.followUser(userId, false);
-      
+
       // Update following list
-      setFollowing(prevFollowing => 
-        prevFollowing.filter(user => user.id !== userId)
+      setFollowing((prevFollowing) =>
+        prevFollowing.filter((user) => user.id !== userId)
       );
 
       showMessage({
@@ -140,10 +153,10 @@ const FollowersScreen = () => {
         message: 'Failed to unfollow',
         type: 'danger',
       });
-      
+
       // Reset UI state
-      setFollowing(prevFollowing =>
-        prevFollowing.map(f =>
+      setFollowing((prevFollowing) =>
+        prevFollowing.map((f) =>
           f.id === userId ? { ...f, isUnfollowing: false } : f
         )
       );
@@ -151,14 +164,14 @@ const FollowersScreen = () => {
   };
 
   const toggleSelectUser = (userId: string) => {
-    setSelectedUsers(prev => ({
+    setSelectedUsers((prev) => ({
       ...prev,
-      [userId]: !prev[userId]
+      [userId]: !prev[userId],
     }));
   };
 
   const handleBatchRemoveFollowers = async () => {
-    const usersToRemove = followers.filter(f => selectedUsers[f.id]);
+    const usersToRemove = followers.filter((f) => selectedUsers[f.id]);
     if (usersToRemove.length === 0) {
       showMessage({
         message: 'No followers selected',
@@ -171,10 +184,10 @@ const FollowersScreen = () => {
       for (const user of usersToRemove) {
         await handleRemoveFollower(user.id);
       }
-      
+
       setSelectedUsers({});
       setBatchMode(false);
-      
+
       showMessage({
         message: `Removed ${usersToRemove.length} follower(s)`,
         type: 'success',
@@ -188,7 +201,7 @@ const FollowersScreen = () => {
   };
 
   const handleBatchUnfollow = async () => {
-    const usersToUnfollow = following.filter(f => selectedUsers[f.id]);
+    const usersToUnfollow = following.filter((f) => selectedUsers[f.id]);
     if (usersToUnfollow.length === 0) {
       showMessage({
         message: 'No users selected',
@@ -201,10 +214,10 @@ const FollowersScreen = () => {
       for (const user of usersToUnfollow) {
         await handleUnfollow(user.id);
       }
-      
+
       setSelectedUsers({});
       setBatchMode(false);
-      
+
       showMessage({
         message: `Unfollowed ${usersToUnfollow.length} user(s)`,
         type: 'success',
@@ -220,7 +233,7 @@ const FollowersScreen = () => {
   const selectAll = () => {
     const users = mode === 'followers' ? followers : following;
     const newSelected: Record<string, boolean> = {};
-    users.forEach(user => {
+    users.forEach((user) => {
       newSelected[user.id] = true;
     });
     setSelectedUsers(newSelected);
@@ -251,19 +264,20 @@ const FollowersScreen = () => {
   }
 
   const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: isDark ? '#121212' : '#FFFFFF',
-    alignItems: 'center', // Center the contentWrapper on web
-  },
-  contentWrapper: {
-    flex: 1,
-    width: '100%',
-    ...(Platform.OS === 'web' && { // Apply maxWidth only on web
-      maxWidth: 900,
-    }),
-  },
-  header: {
+    container: {
+      flex: 1,
+      backgroundColor: isDark ? '#121212' : '#FFFFFF',
+      alignItems: 'center', // Center the contentWrapper on web
+    },
+    contentWrapper: {
+      flex: 1,
+      width: '100%',
+      ...(Platform.OS === 'web' && {
+        // Apply maxWidth only on web
+        maxWidth: 900,
+      }),
+    },
+    header: {
       flexDirection: 'row',
       alignItems: 'center',
       padding: 16,
@@ -405,7 +419,13 @@ const FollowersScreen = () => {
         <CheckBox
           checked={!!selectedUsers[item.id]}
           onPress={() => toggleSelectUser(item.id)}
-          containerStyle={{ marginLeft: 0, marginRight: 0, padding: 0, backgroundColor: 'transparent', borderWidth: 0 }}
+          containerStyle={{
+            marginLeft: 0,
+            marginRight: 0,
+            padding: 0,
+            backgroundColor: 'transparent',
+            borderWidth: 0,
+          }}
         />
       )}
       <ProfileAvatar
@@ -448,7 +468,13 @@ const FollowersScreen = () => {
         <CheckBox
           checked={!!selectedUsers[item.id]}
           onPress={() => toggleSelectUser(item.id)}
-          containerStyle={{ marginLeft: 0, marginRight: 0, padding: 0, backgroundColor: 'transparent', borderWidth: 0 }}
+          containerStyle={{
+            marginLeft: 0,
+            marginRight: 0,
+            padding: 0,
+            backgroundColor: 'transparent',
+            borderWidth: 0,
+          }}
         />
       )}
       <ProfileAvatar
@@ -486,24 +512,33 @@ const FollowersScreen = () => {
   );
 
   const currentData = mode === 'followers' ? followers : following;
-  const renderItem = mode === 'followers' ? renderFollowerItem : renderFollowingItem;
-  const emptyText = mode === 'followers' ? "You don't have any followers yet" : "You're not following anyone yet";
+  const renderItem =
+    mode === 'followers' ? renderFollowerItem : renderFollowingItem;
+  const emptyText =
+    mode === 'followers'
+      ? "You don't have any followers yet"
+      : "You're not following anyone yet";
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.backButton}
-          onPress={() => navigation.goBack()}
+          onPress={() => router.back()}
         >
-          <Icon name="arrow-left" type="material-community" size={24} color={isDark ? '#ffffff' : '#000000'} />
+          <Icon
+            name="arrow-left"
+            type="material-community"
+            size={24}
+            color={isDark ? '#ffffff' : '#000000'}
+          />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Manage Followers</Text>
         <View style={styles.rightPlaceholder} />
       </View>
 
       <View style={styles.tabs}>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={[styles.tab, mode === 'followers' && styles.activeTab]}
           onPress={() => {
             setMode('followers');
@@ -511,11 +546,16 @@ const FollowersScreen = () => {
             setSelectedUsers({});
           }}
         >
-          <Text style={[styles.tabText, mode === 'followers' && styles.activeTabText]}>
+          <Text
+            style={[
+              styles.tabText,
+              mode === 'followers' && styles.activeTabText,
+            ]}
+          >
             Followers
           </Text>
         </TouchableOpacity>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={[styles.tab, mode === 'following' && styles.activeTab]}
           onPress={() => {
             setMode('following');
@@ -523,7 +563,12 @@ const FollowersScreen = () => {
             setSelectedUsers({});
           }}
         >
-          <Text style={[styles.tabText, mode === 'following' && styles.activeTabText]}>
+          <Text
+            style={[
+              styles.tabText,
+              mode === 'following' && styles.activeTabText,
+            ]}
+          >
             Following
           </Text>
         </TouchableOpacity>
@@ -556,7 +601,9 @@ const FollowersScreen = () => {
             onPress={deselectAll}
           />
           <Button
-            title={mode === 'followers' ? "Remove Selected" : "Unfollow Selected"}
+            title={
+              mode === 'followers' ? 'Remove Selected' : 'Unfollow Selected'
+            }
             buttonStyle={{ backgroundColor: '#EF4444' }}
             containerStyle={styles.button}
             titleStyle={styles.buttonText}
@@ -571,22 +618,22 @@ const FollowersScreen = () => {
           <FlatList
             data={currentData}
             renderItem={renderItem}
-          keyExtractor={(item) => item.id}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-          }
-        />
-      ) : (
-        <ScrollView
-          contentContainerStyle={styles.emptyContainer}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-          }
-        >
+            keyExtractor={(item) => item.id}
+            refreshControl={
+              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+            }
+          />
+        ) : (
+          <ScrollView
+            contentContainerStyle={styles.emptyContainer}
+            refreshControl={
+              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+            }
+          >
             <Text style={styles.emptyText}>{emptyText}</Text>
           </ScrollView>
         )}
-      </View> 
+      </View>
       {/* End Wrapper View */}
     </SafeAreaView>
   );
