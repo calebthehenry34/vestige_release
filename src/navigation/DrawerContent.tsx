@@ -1,19 +1,16 @@
 import React, { useState } from 'react';
-import {
-  View,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-  Animated,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { Text, Icon } from '@rneui/themed';
-import { DrawerContentScrollView, DrawerContentComponentProps } from '@react-navigation/drawer';
+import {
+  DrawerContentScrollView,
+  DrawerContentComponentProps,
+} from '@react-navigation/drawer';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 // Remove React Navigation imports, use Expo Router instead
 // import { useNavigation } from '@react-navigation/native';
 // import { RootStackNavProp } from '../types/navigation';
-import { useRouter } from 'expo-router'; // Import useRouter
+import { Href, useRouter } from 'expo-router'; // Import useRouter
 import ProfileAvatar from '../components/Common/ProfileAvatar';
 
 const DrawerContent = (props: DrawerContentComponentProps) => {
@@ -25,28 +22,31 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
   // Define the expected Expo Router paths for drawer items
   // Note: These files/routes need to exist in the app/(app)/ structure
   const screenPaths: { [key: string]: string } = {
-    'Drafts': '/(app)/drafts',
-    'SavedPosts': '/(app)/saved-posts',
-    'ScheduledPosts': '/(app)/scheduled-posts',
-    'EditProfile': '/(app)/settings/edit-profile', // Assuming settings are grouped
-    'Subscription': '/(app)/settings/subscription',
-    'Account': '/(app)/settings/account',
-    'Followers': '/(app)/settings/followers',
-    'Blocked': '/(app)/settings/blocked',
-    'ChangePassword': '/(app)/settings/change-password',
-    'AdminDashboard': '/(app)/admin-dashboard',
+    Drafts: '/(app)/drafts',
+    SavedPosts: '/(app)/saved-posts',
+    ScheduledPosts: '/(app)/scheduled-posts',
+    EditProfile: '/(app)/settings/edit-profile', // Assuming settings are grouped
+    Subscription: '/(app)/settings/subscription',
+    Account: '/(app)/settings/account',
+    Followers: '/(app)/settings/followers',
+    Blocked: '/(app)/settings/blocked',
+    ChangePassword: '/(app)/settings/change-password',
+    AdminDashboard: '/(app)/admin-dashboard',
   };
 
   const handleNavigation = (screenKey: string, params?: any) => {
     props.navigation.closeDrawer(); // Still use props to close the drawer itself
-    const path = screenPaths[screenKey];
-    if (path) {
-      // Use router.push for navigation within Expo Router
-      // TODO: Pass params if needed, Expo Router handles this differently (e.g., query params)
-      router.push(path);
-    } else {
-      console.warn(`[DrawerContent] No path defined for screen key: ${screenKey}`);
-    }
+    router.push(screenKey as Href);
+    // const path = screenPaths[screenKey];
+    // if (path) {
+    //   // Use router.push for navigation within Expo Router
+    //   router.push(path as Href);
+    //   // TODO: Pass params if needed, Expo Router handles this differently (e.g., query params)
+    // } else {
+    //   console.warn(
+    //     `[DrawerContent] No path defined for screen key: ${screenKey}`
+    //   );
+    // }
   };
 
   const settingsSections = [
@@ -54,43 +54,44 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
       id: 'content',
       label: 'Content',
       items: [
-        { 
-          icon: 'file-document-outline', 
+        {
+          icon: 'file-document-outline',
           label: 'My Drafts',
-          action: () => handleNavigation('Drafts')
+          action: () => handleNavigation('/(app)/drafts'),
         },
         {
           icon: 'bookmark-outline',
           label: 'Saved Posts',
-          action: () => handleNavigation('SavedPosts')
+          action: () => handleNavigation('/(app)/saved-posts'),
         },
         {
           icon: 'calendar-clock',
           label: 'Post Scheduler',
-          action: () => handleNavigation('ScheduledPosts')
+          action: () => handleNavigation('/(app)/scheduled-posts'),
         },
-      ]
+      ],
     },
     {
       id: 'account',
       label: 'Account',
       items: [
-        { 
-          icon: 'account-edit', 
+        {
+          icon: 'account-edit',
           label: 'Edit Profile',
-          action: () => user?.id && handleNavigation('EditProfile')
+          action: () =>
+            user?.id && handleNavigation('/(app)/(settings)/edit-profile'),
         },
         {
           icon: 'credit-card-outline',
           label: 'Manage Subscription',
-          action: () => handleNavigation('Subscription')
+          action: () => handleNavigation('/(app)/(settings)/subscription'),
         },
         {
           icon: 'cog',
           label: 'Account Settings',
-          action: () => handleNavigation('Account')
+          action: () => handleNavigation('/(app)/(settings)/account'),
         },
-      ]
+      ],
     },
     {
       id: 'privacy',
@@ -99,20 +100,20 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
         {
           icon: 'account-group',
           label: 'Manage Followers',
-          action: () => handleNavigation('Followers')
+          action: () => handleNavigation('/(app)/(settings)/followers'),
         },
         {
           icon: 'block-helper',
           label: 'Blocked Accounts',
-          action: () => handleNavigation('Blocked')
+          action: () => handleNavigation('/(app)/(settings)/blocked'),
         },
         {
           icon: 'key',
           label: 'Change Password',
-          action: () => handleNavigation('ChangePassword')
+          action: () => handleNavigation('/(app)/(settings)/change-password'),
         },
-      ]
-    }
+      ],
+    },
   ];
 
   const handleLogout = async () => {
@@ -263,10 +264,7 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
         </TouchableOpacity>
       )}
 
-      <TouchableOpacity
-        style={styles.logoutButton}
-        onPress={handleLogout}
-      >
+      <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
         <Icon
           name="logout"
           type="material-community"
