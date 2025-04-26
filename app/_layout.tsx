@@ -148,13 +148,10 @@ function RootLayoutNav() {
           <Stack.Screen name="index" />
           <Stack.Screen name="(auth)" />
           <Stack.Screen name="(app)" />
-          <Stack.Screen name="(onboarding)" />
-          <Stack.Screen name="subscription-required" />
-          <Stack.Screen name="web-dashboard" />
         </Stack>
 
         {/* Add PostCreatorContainer inside PostCreatorProvider */}
-        <PostCreatorContainer />
+        {/* <PostCreatorContainer /> */}
       </PostCreatorProvider>
       {/* Close PostCreatorProvider */}
     </UploadProvider>

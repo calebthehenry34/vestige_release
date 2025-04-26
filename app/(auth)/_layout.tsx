@@ -1,7 +1,12 @@
 import React, { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { StatusBar as RNStatusBar, Platform, StyleSheet, View } from 'react-native';
+import {
+  StatusBar as RNStatusBar,
+  Platform,
+  StyleSheet,
+  View,
+} from 'react-native';
 
 export default function AuthLayout() {
   // Set status bar to transparent for native platforms
@@ -14,25 +19,20 @@ export default function AuthLayout() {
   }, []);
 
   return (
-    <View style={styles.container}>
-      <StatusBar style="light" translucent />
-      <Stack 
-        screenOptions={{
-          headerShown: false,
-          contentStyle: {
-            backgroundColor: '#000000'
-          },
-          animation: 'fade',
-          fullScreenGestureEnabled: true,
-        }}
-      />
-    </View>
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: {
+          backgroundColor: '#000000',
+        },
+        animation: 'fade',
+        fullScreenGestureEnabled: true,
+      }}
+    >
+      <Stack.Screen name="index" />
+      <Stack.Screen name="post-signup-verification" />
+      <Stack.Screen name="register" />
+      <Stack.Screen name="verification" />
+    </Stack>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#000000',
-  }
-});
