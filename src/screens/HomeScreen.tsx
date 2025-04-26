@@ -20,8 +20,9 @@ import {
   ActivityIndicator,
   LayoutAnimation,
   UIManager,
+  Button,
 } from 'react-native';
-import { useRouter } from 'expo-router'; // Import useRouter
+import { useLocalSearchParams, useRouter } from 'expo-router'; // Import useRouter
 
 // Enable LayoutAnimation on Android
 if (Platform.OS === 'android') {
@@ -57,7 +58,6 @@ import type { Post as PostType } from '../types/post'; // Added MediaItem
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { prefetchImages } from '../utils/ImageCacheService';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Define image priorities for batched loading
 enum ImagePriority {
@@ -73,11 +73,6 @@ const SNAP_THRESHOLD = 40;
 const WELCOME_FADE_DISTANCE = 30;
 const POST_SPACING = 8;
 const REFRESH_INDICATOR_TIMEOUT = 5000; // 5 seconds
-
-type Props = CompositeScreenProps<
-  TabScreenProps<'Home'>,
-  NativeStackScreenProps<MainStackParamList>
->;
 
 // Define createStyles function with the updated header styling
 const createStyles = (isDarkMode: boolean) =>
@@ -299,17 +294,16 @@ const createStyles = (isDarkMode: boolean) =>
   });
 
 // Change to default export and remove React.FC type
-const HomeScreen = ({ navigation, route }: Props) => {
+const HomeScreen = () => {
   // Restore navigation prop
+  const route = useLocalSearchParams();
+  const navigation = useNavigation();
+
   const { user } = useAuth();
   const { theme, isDarkMode } = useTheme();
   const router = useRouter();
   const styles = React.useMemo(() => createStyles(isDarkMode), [isDarkMode]);
-  const { unreadCount } = useNotifications();
-  const { isPostCreatorVisible, setIsPostCreatorVisible } = usePostCreator();
-  const { uploadState } = useUpload();
   const { setIsNavbarVisible } = useScroll();
-  const { stories: userStories, isLoading: isStoriesLoading } = useStories();
   const [unreadChatCount, setUnreadChatCount] = useState(0);
   const navigateToChatList = useCallback(() => {
     router.push('/chat-list'); // Use router.push with the file path
@@ -328,7 +322,7 @@ const HomeScreen = ({ navigation, route }: Props) => {
   ); // Store posts from background refresh
   const [showNewPostsIndicator, setShowNewPostsIndicator] = useState(false); // Control indicator visibility
   const newPostsIndicatorAnim = useRef(new Animated.Value(0)).current; // For indicator animation
-  const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
+  // const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [backgroundLoading, setBackgroundLoading] = useState(false); // For background pagination loading
   const [lastStoryRefresh, setLastStoryRefresh] = useState<number>(Date.now());
@@ -583,7 +577,7 @@ const HomeScreen = ({ navigation, route }: Props) => {
           ) {
             console.log('[HomeScreen] Background refresh found new posts.');
             postsFoundInRefresh = true; // Set flag
-            await prefetchPostImages(normalizedPosts, ImagePriority.HIGH);
+            // await prefetchPostImages(normalizedPosts, ImagePriority.HIGH);
             setNewPostsFromRefresh(normalizedPosts);
             setShowNewPostsIndicator(true); // Show the indicator
           } else {
@@ -608,7 +602,7 @@ const HomeScreen = ({ navigation, route }: Props) => {
               `[HomeScreen] Storing ${uniquePreloads.length - preloadedPosts.current.length} new posts for background pagination.`
             );
             preloadedPosts.current = uniquePreloads;
-            await prefetchPostImages(normalizedPosts, ImagePriority.MEDIUM);
+            // await prefetchPostImages(normalizedPosts, ImagePriority.MEDIUM);
           } else {
             console.log(
               '[HomeScreen] Background pagination returned duplicate or already present posts.'
@@ -630,7 +624,7 @@ const HomeScreen = ({ navigation, route }: Props) => {
             setPosts(normalizedPosts);
             cachedPosts.current = normalizedPosts; // Update cache
             postsHash.current = newPostsHash;
-            await prefetchPostImages(normalizedPosts, ImagePriority.HIGH);
+            // await prefetchPostImages(normalizedPosts, ImagePriority.HIGH);
             nextPage.current = 2;
             setHasMore(response.currentPage < (response.totalPages || 1));
             preloadedPosts.current = [];
@@ -811,7 +805,7 @@ const HomeScreen = ({ navigation, route }: Props) => {
         }
         // --- End Preloading Trigger ---
 
-        setIsHeaderScrolled(offsetY > HEADER_MAX_HEIGHT - HEADER_MIN_HEIGHT);
+        // setIsHeaderScrolled(offsetY > HEADER_MAX_HEIGHT - HEADER_MIN_HEIGHT);
 
         // --- Header Animation Logic ---
         const baseThreshold = 75;
@@ -1135,7 +1129,7 @@ const HomeScreen = ({ navigation, route }: Props) => {
       // Trigger background refresh instead of immediate fetch
       handleRefresh(); // Use the updated handleRefresh logic
     }
-  }, [route?.params?.refresh, handleRefresh, navigation]); // Use handleRefresh
+  }, [route?.params?.refresh, handleRefresh]); // Use handleRefresh
 
   const PostSeparator = () => <View style={{ height: POST_SPACING }} />;
 
@@ -1182,6 +1176,7 @@ const HomeScreen = ({ navigation, route }: Props) => {
   // Memoize renderItem to prevent unnecessary re-renders of Post components
   const renderItem = useCallback(
     ({ item }: { item: PostType }) => {
+      console.log('itmem', item);
       return (
         <Post
           post={item}
@@ -1194,6 +1189,7 @@ const HomeScreen = ({ navigation, route }: Props) => {
               item?.content?.type === 'microblog_preview'
             ) {
               router.push(`/microblog-detail?postId=${item._id}`);
+              // router.push(`/(app)/(main)/microblog-detail?postId=${item._id}`);
             } else {
               // {
               //   postId: item._id;
@@ -1216,268 +1212,270 @@ const HomeScreen = ({ navigation, route }: Props) => {
         />
       );
     },
-    [handleDelete, navigation]
+    [handleDelete]
   );
 
-  useEffect(() => {
-    const fetchdata = async () => {
-      const data = await AsyncStorage.getAllKeys();
-      console.log('datadatadatadatadatadatadatadata', data);
-    };
-    fetchdata();
-  }, []);
+  // useEffect(() => {
+  //   const fetchdata = async () => {
+  //     const data = await AsyncStorage.getAllKeys();
+  //     console.log('datadatadatadatadatadatadatadata', data);
+  //   };
+  //   fetchdata();
+  // }, []);
+
+  // return (
+  //   <Button
+  //     title="Open Drawer"
+  //     onPress={() => router.replace('/(app)/(main)/chat-list')}
+  //   />
+  // );
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, height: '100%' }}>
-      <SafeAreaView
-        style={styles.container}
-        edges={['bottom', 'left', 'right']}
-      >
-        {/* Top gradient behind header */}
-        <LinearGradient
-          colors={
-            isDarkMode
-              ? ['rgba(0,0,0,0.95)', 'rgba(0,0,0,0)']
-              : ['rgba(245, 245, 245, 0)', 'rgba(245,245,245,0)']
+    <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
+      {/* Top gradient behind header */}
+
+      <LinearGradient
+        colors={
+          isDarkMode
+            ? ['rgba(0,0,0,0.95)', 'rgba(0,0,0,0)']
+            : ['rgba(245, 245, 245, 0)', 'rgba(245,245,245,0)']
+        }
+        style={styles.topGradient}
+      />
+      <TouchableOpacity
+        activeOpacity={0.8}
+        onPress={() => {
+          // Header tap should trigger refresh and scroll to top
+          if (!refreshing && !backgroundRefreshing) {
+            // Prevent multiple triggers
+            scrollViewRef.current?.scrollToOffset({
+              offset: 0,
+              animated: true,
+            });
+            handleRefresh(); // Use the updated refresh logic
           }
-          style={styles.topGradient}
-        />
-        <TouchableOpacity
-          activeOpacity={0.8}
-          onPress={() => {
-            // Header tap should trigger refresh and scroll to top
-            if (!refreshing && !backgroundRefreshing) {
-              // Prevent multiple triggers
-              scrollViewRef.current?.scrollToOffset({
-                offset: 0,
-                animated: true,
-              });
-              handleRefresh(); // Use the updated refresh logic
-            }
-          }}
-          style={{ zIndex: 2 }} // Ensure header is clickable
-        >
-          <Animated.View
-            style={[
-              styles.header, // Existing header styles
-              {
-                height: headerHeight,
-                opacity: headerOpacity,
-                transform: [{ translateY: headerTranslateY }],
-              },
-            ]}
-          >
-            <Animated.View
-              style={[styles.topRow, { transform: [{ scale: topRowScale }] }]}
-            >
-              <View style={styles.logoContainer}>
-                <Image
-                  source={require('../../assets/logov.png')}
-                  style={styles.logo}
-                />
-              </View>
-
-              <View style={styles.headerControls}>
-                {/* Always render UploadProgress, its internal state handles visibility */}
-                <UploadProgress />
-                {/* Chat Icon */}
-                <TouchableOpacity
-                  style={styles.chatButton}
-                  onPress={navigateToChatList}
-                >
-                  <Feather
-                    name="message-square"
-                    size={19}
-                    color={isDarkMode ? '#FFFFFF' : '#000000'}
-                  />
-                  {/* Unread Chat Badge */}
-                  {unreadChatCount > 0 && (
-                    <View style={styles.chatBadge}>
-                      <Text style={styles.chatBadgeText}>
-                        {unreadChatCount > 9 ? '9+' : unreadChatCount}
-                      </Text>
-                    </View>
-                  )}
-                </TouchableOpacity>
-
-                {/* Menu Icon */}
-                <TouchableOpacity
-                  style={styles.profileButton}
-                  onPress={() => {
-                    console.log(
-                      'Menu icon pressed, dispatching DrawerActions.openDrawer()'
-                    );
-                    // Use the standard dispatch method
-                    navigation.dispatch(DrawerActions.openDrawer());
-                  }}
-                >
-                  <Feather
-                    name="menu"
-                    size={21}
-                    color={isDarkMode ? '#FFFFFF' : '#000000'}
-                  />
-                </TouchableOpacity>
-              </View>
-            </Animated.View>
-          </Animated.View>
-        </TouchableOpacity>
-
-        {/* --- New Posts Indicator --- */}
+        }}
+        style={{ zIndex: 2 }} // Ensure header is clickable
+      >
         <Animated.View
           style={[
-            styles.newPostsIndicatorContainer,
+            styles.header, // Existing header styles
             {
-              opacity: newPostsIndicatorAnim,
-              transform: [
-                {
-                  translateY: newPostsIndicatorAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [-60, 0], // Start slightly higher off-screen
-                  }),
-                },
-              ],
-              // Ensure it's above the list but below the main header
-              zIndex: 3,
-              // Make it non-interactive when hidden
-              pointerEvents: showNewPostsIndicator ? 'auto' : 'none',
+              height: headerHeight,
+              opacity: headerOpacity,
+              transform: [{ translateY: headerTranslateY }],
             },
           ]}
         >
-          <TouchableOpacity
-            style={styles.newPostsIndicatorButton}
-            onPress={showNewPosts}
-            activeOpacity={0.7}
+          <Animated.View
+            style={[styles.topRow, { transform: [{ scale: topRowScale }] }]}
           >
-            <Text style={styles.newPostsIndicatorText}>Show New Posts</Text>
-          </TouchableOpacity>
-        </Animated.View>
+            <View style={styles.logoContainer}>
+              <Image
+                source={require('../../assets/logov.png')}
+                style={styles.logo}
+              />
+            </View>
 
-        <Animated.FlatList
-          ref={scrollViewRef}
-          style={{ flex: 1, height: '100%' }}
-          contentContainerStyle={styles.listContentContainer}
-          ItemSeparatorComponent={PostSeparator}
-          data={posts}
-          ListHeaderComponent={ListHeader}
-          renderItem={renderItem}
-          ListEmptyComponent={
-            // Show loader only during initial load, not background refresh
-            loading && !refreshing && !backgroundRefreshing ? (
-              <HomeSkeletonLoader postCount={3} />
-            ) : error ? (
-              <View style={styles.centered}>
-                <Text style={styles.errorText}>{error}</Text>
-                {/* Use initial load fetch for retry */}
-                <TouchableOpacity
-                  style={styles.retryButton}
-                  onPress={() => fetchPosts(true, false, false)}
-                >
-                  <Text style={styles.retryText}>Retry</Text>
-                </TouchableOpacity>
-              </View>
-            ) : (
-              <View style={styles.centered}>
-                <Text style={styles.noPostsText}>Your feed is empty</Text>
-                <Text style={[styles.noPostsSubText, { marginTop: 8 }]}>
-                  Follow users to see their posts here.
-                </Text>
-                <TouchableOpacity
-                  style={styles.exploreButton}
-                  onPress={() => navigation.navigate('Explore')}
-                >
-                  <Text style={styles.exploreButtonText}>Go to Explore</Text>
-                </TouchableOpacity>
-              </View>
-            )
-          }
-          ListFooterComponent={
-            <>
-              {/* Show footer loader only for pagination loading */}
-              {backgroundLoading && (
-                <View style={styles.footerLoader}>
-                  <ActivityIndicator size="small" color="#ae52e3" />
-                </View>
-              )}
-              {/* Indicate end of feed */}
-              {!hasMore &&
-                posts.length > 0 &&
-                !loading &&
-                !backgroundLoading &&
-                !refreshing &&
-                !backgroundRefreshing && (
-                  <View style={styles.centered}>
-                    <Text
-                      style={[
-                        styles.noPostsText,
-                        { marginTop: 20, marginBottom: 20 },
-                      ]}
-                    >
-                      You've reached the end
+            <View style={styles.headerControls}>
+              {/* Always render UploadProgress, its internal state handles visibility */}
+              <UploadProgress />
+              {/* Chat Icon */}
+              <TouchableOpacity
+                style={styles.chatButton}
+                onPress={navigateToChatList}
+              >
+                <Feather
+                  name="message-square"
+                  size={19}
+                  color={isDarkMode ? '#FFFFFF' : '#000000'}
+                />
+                {/* Unread Chat Badge */}
+                {unreadChatCount > 0 && (
+                  <View style={styles.chatBadge}>
+                    <Text style={styles.chatBadgeText}>
+                      {unreadChatCount > 9 ? '9+' : unreadChatCount}
                     </Text>
                   </View>
                 )}
-              {/* Add padding at the bottom */}
-              <View style={styles.bottomPadding} />
-            </>
-          }
-          keyExtractor={(item, index) =>
-            item?._id ? item._id : `post-${index}`
-          }
-          onScroll={handleScroll}
-          scrollEventThrottle={16}
-          onScrollEndDrag={handleScrollEndDrag}
-          showsVerticalScrollIndicator={false}
-          scrollEnabled={true}
-          alwaysBounceVertical={true}
-          removeClippedSubviews={false}
-          maxToRenderPerBatch={10}
-          windowSize={41}
-          updateCellsBatchingPeriod={50}
-          initialNumToRender={10}
-          maintainVisibleContentPosition={{
-            minIndexForVisible: 0,
-            autoscrollToTopThreshold: 10,
-          }}
-          onEndReached={() => {
-            // Trigger loadMorePosts which now handles preloaded data and fetching
-            if (
-              posts.length > 0 &&
-              !isEmptyFeed.current &&
-              hasMore &&
-              !loading &&
-              !backgroundLoading
-            ) {
-              loadMorePosts();
-            } else {
-              console.log(
-                `[HomeScreen] Skipping onEndReached: posts=${posts.length}, isEmpty=${isEmptyFeed.current}, hasMore=${hasMore}, loading=${loading}, bgLoading=${backgroundLoading}`
-              );
-            }
-          }}
-          onEndReachedThreshold={0.7}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={handleRefresh}
-              tintColor={isDarkMode ? '#555555' : '#ae52e3'}
-              colors={['#ae52e3']}
-              progressViewOffset={showNewPostsIndicator ? 50 : 0}
-            />
-          }
-        />
+              </TouchableOpacity>
 
-        {/* Stacked gradients for feed bottom fade */}
-        <LinearGradient
-          colors={
-            isDarkMode
-              ? ['rgba(0,0,0,0)', 'rgba(0,0,0,0.95)']
-              : ['rgba(245,245,245,0)', 'rgba(245, 245, 245, 0.95)']
+              {/* Menu Icon */}
+              <TouchableOpacity
+                style={styles.profileButton}
+                onPress={() => {
+                  console.log(
+                    'Menu icon pressed, dispatching DrawerActions.openDrawer()'
+                  );
+                  navigation.openDrawer();
+                  // Use the standard dispatch method
+                  // router.openDr dispatch(DrawerActions.openDrawer());
+                }}
+              >
+                <Feather
+                  name="menu"
+                  size={21}
+                  color={isDarkMode ? '#FFFFFF' : '#000000'}
+                />
+              </TouchableOpacity>
+            </View>
+          </Animated.View>
+        </Animated.View>
+      </TouchableOpacity>
+
+      {/* --- New Posts Indicator --- */}
+      <Animated.View
+        style={[
+          styles.newPostsIndicatorContainer,
+          {
+            opacity: newPostsIndicatorAnim,
+            transform: [
+              {
+                translateY: newPostsIndicatorAnim.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [-60, 0], // Start slightly higher off-screen
+                }),
+              },
+            ],
+            // Ensure it's above the list but below the main header
+            zIndex: 3,
+            // Make it non-interactive when hidden
+            pointerEvents: showNewPostsIndicator ? 'auto' : 'none',
+          },
+        ]}
+      >
+        <TouchableOpacity
+          style={styles.newPostsIndicatorButton}
+          onPress={showNewPosts}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.newPostsIndicatorText}>Show New Posts</Text>
+        </TouchableOpacity>
+      </Animated.View>
+
+      <Animated.FlatList
+        ref={scrollViewRef}
+        style={{ flex: 1, height: '100%' }}
+        contentContainerStyle={styles.listContentContainer}
+        ItemSeparatorComponent={PostSeparator}
+        data={posts}
+        ListHeaderComponent={ListHeader}
+        renderItem={renderItem}
+        ListEmptyComponent={
+          // Show loader only during initial load, not background refresh
+          loading && !refreshing && !backgroundRefreshing ? (
+            <HomeSkeletonLoader postCount={3} />
+          ) : error ? (
+            <View style={styles.centered}>
+              <Text style={styles.errorText}>{error}</Text>
+              {/* Use initial load fetch for retry */}
+              <TouchableOpacity
+                style={styles.retryButton}
+                onPress={() => fetchPosts(true, false, false)}
+              >
+                <Text style={styles.retryText}>Retry</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View style={styles.centered}>
+              <Text style={styles.noPostsText}>Your feed is empty</Text>
+              <Text style={[styles.noPostsSubText, { marginTop: 8 }]}>
+                Follow users to see their posts here.
+              </Text>
+              <TouchableOpacity
+                style={styles.exploreButton}
+                onPress={() => router.push('/(app)/(tabs)/explore')}
+              >
+                <Text style={styles.exploreButtonText}>Go to Explore</Text>
+              </TouchableOpacity>
+            </View>
+          )
+        }
+        ListFooterComponent={
+          <>
+            {/* Show footer loader only for pagination loading */}
+            {backgroundLoading && (
+              <View style={styles.footerLoader}>
+                <ActivityIndicator size="small" color="#ae52e3" />
+              </View>
+            )}
+            {/* Indicate end of feed */}
+            {!hasMore &&
+              posts.length > 0 &&
+              !loading &&
+              !backgroundLoading &&
+              !refreshing &&
+              !backgroundRefreshing && (
+                <View style={styles.centered}>
+                  <Text
+                    style={[
+                      styles.noPostsText,
+                      { marginTop: 20, marginBottom: 20 },
+                    ]}
+                  >
+                    You've reached the end
+                  </Text>
+                </View>
+              )}
+            {/* Add padding at the bottom */}
+            <View style={styles.bottomPadding} />
+          </>
+        }
+        keyExtractor={(item, index) => (item?._id ? item._id : `post-${index}`)}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
+        onScrollEndDrag={handleScrollEndDrag}
+        showsVerticalScrollIndicator={false}
+        scrollEnabled={true}
+        alwaysBounceVertical={true}
+        removeClippedSubviews={false}
+        maxToRenderPerBatch={10}
+        windowSize={41}
+        updateCellsBatchingPeriod={50}
+        initialNumToRender={10}
+        maintainVisibleContentPosition={{
+          minIndexForVisible: 0,
+          autoscrollToTopThreshold: 10,
+        }}
+        onEndReached={() => {
+          // Trigger loadMorePosts which now handles preloaded data and fetching
+          if (
+            posts.length > 0 &&
+            !isEmptyFeed.current &&
+            hasMore &&
+            !loading &&
+            !backgroundLoading
+          ) {
+            loadMorePosts();
+          } else {
+            console.log(
+              `[HomeScreen] Skipping onEndReached: posts=${posts.length}, isEmpty=${isEmptyFeed.current}, hasMore=${hasMore}, loading=${loading}, bgLoading=${backgroundLoading}`
+            );
           }
-          style={styles.bottomGradient}
-          pointerEvents="none"
-        />
-      </SafeAreaView>
-    </GestureHandlerRootView>
+        }}
+        onEndReachedThreshold={0.7}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={isDarkMode ? '#555555' : '#ae52e3'}
+            colors={['#ae52e3']}
+            progressViewOffset={showNewPostsIndicator ? 50 : 0}
+          />
+        }
+      />
+
+      {/* Stacked gradients for feed bottom fade */}
+      <LinearGradient
+        colors={
+          isDarkMode
+            ? ['rgba(0,0,0,0)', 'rgba(0,0,0,0.95)']
+            : ['rgba(245,245,245,0)', 'rgba(245, 245, 245, 0.95)']
+        }
+        style={styles.bottomGradient}
+        pointerEvents="none"
+      />
+    </SafeAreaView>
   );
 };
 
