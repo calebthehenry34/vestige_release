@@ -1224,10 +1224,7 @@ const HomeScreen = () => {
   // }, []);
 
   // return (
-  //   <Button
-  //     title="Open Drawer"
-  //     onPress={() => router.replace('/(app)/(main)/chat-list')}
-  //   />
+  //   <Button title="Open Drawer" onPress={() => router.push('/createPost')} />
   // );
 
   return (
@@ -1307,7 +1304,10 @@ const HomeScreen = () => {
                   console.log(
                     'Menu icon pressed, dispatching DrawerActions.openDrawer()'
                   );
-                  navigation.openDrawer();
+                  // navigation.getParent('drawer')?.openDrawer();
+
+                  navigation.dispatch(DrawerActions.openDrawer());
+
                   // Use the standard dispatch method
                   // router.openDr dispatch(DrawerActions.openDrawer());
                 }}

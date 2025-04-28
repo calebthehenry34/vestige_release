@@ -16,5 +16,5 @@ export default function Index() {
   }
 
   // Redirect is handled by _layout.tsx auth state check
-  return <Redirect href={isAuthenticated ? '/(app)' : '/(auth)'} />;
+  return <Redirect href={isAuthenticated ? '/(app)/(stacks)' : '/(auth)'} />;
 }

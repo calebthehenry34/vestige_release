@@ -21,18 +21,18 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
 
   // Define the expected Expo Router paths for drawer items
   // Note: These files/routes need to exist in the app/(app)/ structure
-  const screenPaths: { [key: string]: string } = {
-    Drafts: '/(app)/drafts',
-    SavedPosts: '/(app)/saved-posts',
-    ScheduledPosts: '/(app)/scheduled-posts',
-    EditProfile: '/(app)/settings/edit-profile', // Assuming settings are grouped
-    Subscription: '/(app)/settings/subscription',
-    Account: '/(app)/settings/account',
-    Followers: '/(app)/settings/followers',
-    Blocked: '/(app)/settings/blocked',
-    ChangePassword: '/(app)/settings/change-password',
-    AdminDashboard: '/(app)/admin-dashboard',
-  };
+  // const screenPaths: { [key: string]: string } = {
+  //   Drafts: '/(app)/drafts',
+  //   SavedPosts: '/(app)/saved-posts',
+  //   ScheduledPosts: '/(app)/scheduled-posts',
+  //   EditProfile: '/(app)/settings/edit-profile', // Assuming settings are grouped
+  //   Subscription: '/(app)/settings/subscription',
+  //   Account: '/(app)/settings/account',
+  //   Followers: '/(app)/settings/followers',
+  //   Blocked: '/(app)/settings/blocked',
+  //   ChangePassword: '/(app)/settings/change-password',
+  //   AdminDashboard: '/(app)/admin-dashboard',
+  // };
 
   const handleNavigation = (screenKey: string, params?: any) => {
     props.navigation.closeDrawer(); // Still use props to close the drawer itself

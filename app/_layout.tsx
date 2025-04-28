@@ -140,7 +140,7 @@ function RootLayoutNav() {
                 animation: 'none',
               },
               default: {
-                animation: 'fade',
+                // animation: 'fade',
               },
             }),
           }}

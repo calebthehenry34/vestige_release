@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { Text, Icon } from '@rneui/themed';
 import { useNavigation, NavigationProp } from '@react-navigation/native';
-import type { NotificationContextType, Notification } from '../../types/notification';
+import type {  Notification } from '../../types/notification';
 import { useTheme } from '../../context/ThemeContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { getApiUrl, getImageUrl } from '../../config/config';
