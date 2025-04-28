@@ -20,10 +20,10 @@ import {
   ActivityIndicator,
   LayoutAnimation,
   UIManager,
+  StatusBar,
 } from 'react-native';
-import { useRouter } from 'expo-router'; // Import useRouter
+import { useRouter } from 'expo-router'; 
 
-// Enable LayoutAnimation on Android
 if (Platform.OS === 'android') {
   if (UIManager.setLayoutAnimationEnabledExperimental) {
     UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -34,7 +34,7 @@ import {
   DrawerActions,
   useFocusEffect,
   useNavigation,
-} from '@react-navigation/native'; // Keep useNavigation for DrawerActions
+} from '@react-navigation/native'; 
 import { Feather } from '@expo/vector-icons';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { TabScreenProps } from '../types/navigation';
@@ -52,26 +52,24 @@ import StoryList from '../features/stories/components/StoryList/StoryList';
 import { useStories } from '../hooks/useStories';
 import HomeSkeletonLoader from '../components/Home/HomeSkeletonLoader';
 import postService from '../services/postService';
-import type { Post as PostType } from '../types/post'; // Added MediaItem
-
+import type { Post as PostType } from '../types/post'; 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { prefetchImages } from '../utils/ImageCacheService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// Define image priorities for batched loading
 enum ImagePriority {
   HIGH = 'high',
   MEDIUM = 'medium',
   LOW = 'low',
 }
 
-const HEADER_MAX_HEIGHT = 80; // Adjusted height to be tighter
-const HEADER_MIN_HEIGHT = 80; // Adjusted min height to be tighter
+const HEADER_MAX_HEIGHT = 90; 
+const HEADER_MIN_HEIGHT = 90; 
 const SPACER_HEIGHT = HEADER_MAX_HEIGHT;
 const SNAP_THRESHOLD = 40;
 const WELCOME_FADE_DISTANCE = 30;
-const POST_SPACING = 8;
+const POST_SPACING = 12;
 const REFRESH_INDICATOR_TIMEOUT = 5000; // 5 seconds
 
 type Props = CompositeScreenProps<
@@ -79,14 +77,14 @@ type Props = CompositeScreenProps<
   NativeStackScreenProps<MainStackParamList>
 >;
 
-// Define createStyles function with the updated header styling
 const createStyles = (isDarkMode: boolean) =>
   StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: isDarkMode ? '#000000' : '#ffffff',
-      height: '100%',
-    },
+  container: {
+    flex: 1,
+    backgroundColor: isDarkMode ? '#000000' : '#ffffff',
+    height: '100%',
+    marginTop: Platform.OS === 'ios' ? -62 : -(StatusBar.currentHeight || 0),
+  },
     topGradient: {
       position: 'absolute',
       top: 0,
@@ -97,16 +95,15 @@ const createStyles = (isDarkMode: boolean) =>
     },
     header: {
       position: 'absolute',
-      top: 0,
-      left: 8,
-      right: 8,
-      paddingHorizontal: 15, // Reduced horizontal padding to make it tighter
-      paddingTop: Platform.OS === 'ios' ? 8 : 12, // Reduced top padding
+      left: 0,
+      right: 0,
+      paddingHorizontal: 24, 
+      paddingVertical: 12,
+      paddingTop: Platform.OS === 'ios' ? 30 : 12, 
       zIndex: 2,
-      borderTopLeftRadius: 0, // Set top-left border radius to 0 as requested
-      borderTopRightRadius: 0, // Set top-right border radius to 0 as requested
-      borderBottomLeftRadius: 24, // Keep bottom corners rounded
-      borderBottomRightRadius: 24, // Keep bottom corners rounded
+      height: HEADER_MAX_HEIGHT,
+      borderBottomLeftRadius: 12, 
+      borderBottomRightRadius: 12,
       backgroundColor: isDarkMode ? 'rgba(17, 17, 17, 0.91)' : '#ffffff',
       overflow: 'hidden',
       shadowColor: isDarkMode ? '#000' : '#888',
@@ -130,7 +127,6 @@ const createStyles = (isDarkMode: boolean) =>
       fontFamily: 'Roobert-Medium',
     },
     topRow: {
-      height: 55, // Reduced for tighter header
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
@@ -154,7 +150,7 @@ const createStyles = (isDarkMode: boolean) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'flex-end',
-      gap: 6, // Reduced gap for tighter header
+      gap: 6, 
     },
     uploadContainer: {
       alignItems: 'center',
@@ -262,10 +258,9 @@ const createStyles = (isDarkMode: boolean) =>
       height: 100,
       zIndex: 1,
     },
-    // Styles for New Posts Indicator
     newPostsIndicatorContainer: {
       position: 'absolute',
-      top: HEADER_MIN_HEIGHT + 10,
+      top: 10,
       left: 0,
       right: 0,
       alignItems: 'center',
@@ -286,7 +281,6 @@ const createStyles = (isDarkMode: boolean) =>
       fontSize: 14,
       fontFamily: 'Roobert-Medium',
     },
-    // Style for the refresh loader container
     refreshLoaderContainer: {
       alignItems: 'center',
       justifyContent: 'center',
@@ -298,9 +292,7 @@ const createStyles = (isDarkMode: boolean) =>
     },
   });
 
-// Change to default export and remove React.FC type
 const HomeScreen = ({ navigation, route }: Props) => {
-  // Restore navigation prop
   const { user } = useAuth();
   const { theme, isDarkMode } = useTheme();
   const router = useRouter();
@@ -811,7 +803,7 @@ const HomeScreen = ({ navigation, route }: Props) => {
         }
         // --- End Preloading Trigger ---
 
-        setIsHeaderScrolled(offsetY > HEADER_MAX_HEIGHT - HEADER_MIN_HEIGHT);
+
 
         // --- Header Animation Logic ---
         const baseThreshold = 75;
@@ -1113,17 +1105,20 @@ const HomeScreen = ({ navigation, route }: Props) => {
     animation.start();
   }, [showNewPostsIndicator, newPostsIndicatorAnim]);
 
-  // Replace useEffect with useFocusEffect for focus events
+  // Handle status bar and navbar visibility when screen comes into focus
   useFocusEffect(
     useCallback(() => {
+      // Hide the status bar but keep navbar visible
+      StatusBar.setHidden(true);
       setIsNavbarVisible(true);
       console.log(
-        '[HomeScreen] Screen focused (useFocusEffect). Consider background refresh check.'
+        '[HomeScreen] Screen focused (useFocusEffect). Status bar hidden, navbar visible.'
       );
 
-      // Return cleanup function if needed (e.g., for subscriptions)
+      // Return cleanup function if needed
       return () => {
-        // Optional cleanup logic when screen goes out of focus
+        // Show status bar again when navigating away
+        StatusBar.setHidden(false);
       };
     }, [setIsNavbarVisible]) // Dependencies for the callback
   );
@@ -1157,19 +1152,20 @@ const HomeScreen = ({ navigation, route }: Props) => {
   const ListHeader = useMemo(() => {
     return (
       <>
-        <View style={{ height: SPACER_HEIGHT - 10 }} />
-        {/* Conditionally render the new loader */}
+        <View style={{ height: SPACER_HEIGHT + 15}} />
         {backgroundRefreshing && (
           <View style={styles.refreshLoaderContainer}></View>
         )}
         {/* StoryList component */}
         <StoryList
           refreshTrigger={lastStoryRefresh}
-          key={`stories-${user?.id}`} // Key ensures refresh if user changes
+          key={`stories-${user?.id}`} 
           onError={(error) => {
             console.error('[HomeScreen] Story list error:', error);
           }}
         />
+        {/* Spacing between story list and first post */}
+        <View style={{ height: 20 }} />
       </>
     );
   }, [
@@ -1187,8 +1183,6 @@ const HomeScreen = ({ navigation, route }: Props) => {
           post={item}
           onDelete={handleDelete}
           onClick={() => {
-            // Always navigate to PostScreen for all types now
-            // (MicroblogDetail might still be needed if its layout is significantly different)
             if (
               item?.content?.type === 'microblog' ||
               item?.content?.type === 'microblog_preview'
@@ -1231,17 +1225,9 @@ const HomeScreen = ({ navigation, route }: Props) => {
     <GestureHandlerRootView style={{ flex: 1, height: '100%' }}>
       <SafeAreaView
         style={styles.container}
-        edges={['bottom', 'left', 'right']}
+        edges={[ 'left', 'right']}
       >
-        {/* Top gradient behind header */}
-        <LinearGradient
-          colors={
-            isDarkMode
-              ? ['rgba(0,0,0,0.95)', 'rgba(0,0,0,0)']
-              : ['rgba(245, 245, 245, 0)', 'rgba(245,245,245,0)']
-          }
-          style={styles.topGradient}
-        />
+       
         <TouchableOpacity
           activeOpacity={0.8}
           onPress={() => {
@@ -1464,17 +1450,6 @@ const HomeScreen = ({ navigation, route }: Props) => {
               progressViewOffset={showNewPostsIndicator ? 50 : 0}
             />
           }
-        />
-
-        {/* Stacked gradients for feed bottom fade */}
-        <LinearGradient
-          colors={
-            isDarkMode
-              ? ['rgba(0,0,0,0)', 'rgba(0,0,0,0.95)']
-              : ['rgba(245,245,245,0)', 'rgba(245, 245, 245, 0.95)']
-          }
-          style={styles.bottomGradient}
-          pointerEvents="none"
         />
       </SafeAreaView>
     </GestureHandlerRootView>

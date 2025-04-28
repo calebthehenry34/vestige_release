@@ -26,9 +26,7 @@ const SixesList: React.FC<SixesListProps> = ({
   onError
 }) => {
   const navigation = useNavigation<NativeStackNavigationProp<MainStackParamList>>();
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
-
+  const { theme, isDarkMode } = useTheme();
   const [sixes, setSixes] = useState<Six[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -114,14 +112,14 @@ const SixesList: React.FC<SixesListProps> = ({
   return (
     <View style={styles.container}>
       <View style={styles.headerContainer}>
-        <Text style={[styles.sectionTitle, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+        <Text style={[styles.sectionTitle, { color: isDarkMode ? '#FFFFFF' : '#000000' }]}>
           Sixes
         </Text>
         <TouchableOpacity
           onPress={() => navigation.navigate('SixesScreen')}
           style={styles.seeAllButton}
         >
-          <Text style={[styles.seeAllText, { color: isDark ? '#999' : '#666' }]}>See all</Text>
+          <Text style={[styles.seeAllText, { color: isDarkMode ? '#999' : '#666' }]}>See all</Text>
         </TouchableOpacity>
       </View>
 
@@ -144,7 +142,7 @@ const SixesList: React.FC<SixesListProps> = ({
         </ScrollView>
       ) : error ? (
         <View style={styles.errorContainer}>
-          <Text style={[styles.errorText, { color: isDark ? '#FF6B6B' : '#D32F2F' }]}>
+          <Text style={[styles.errorText, { color: isDarkMode ? '#FF6B6B' : '#D32F2F' }]}>
             Failed to load sixes
           </Text>
           <TouchableOpacity
@@ -154,9 +152,9 @@ const SixesList: React.FC<SixesListProps> = ({
             <MaterialCommunityIcons
               name="reload"
               size={16}
-              color={isDark ? '#FFFFFF' : '#000000'}
+              color={isDarkMode ? '#FFFFFF' : '#000000'}
             />
-            <Text style={[styles.retryText, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+            <Text style={[styles.retryText, { color: isDarkMode ? '#FFFFFF' : '#000000' }]}>
               Retry
             </Text>
           </TouchableOpacity>
@@ -192,16 +190,14 @@ const styles = StyleSheet.create({
 
   },
   sectionTitle: {
-    fontSize: 20,
-    paddingBottom: 12,
+    fontSize: 16,
     fontWeight: '600',
     fontFamily: 'Roobert-Medium',
-    marginBottom: 12,
-    marginHorizontal: -16,
+    marginBottom: 24,
     paddingHorizontal: 16,
   },
   seeAllButton: {
-    padding: 4,
+    padding: 12,
   },
   seeAllText: {
     fontSize: 14,

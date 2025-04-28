@@ -25,9 +25,8 @@ interface EmptyStoryTileProps {
 }
 
 const EmptyStoryTile: React.FC<EmptyStoryTileProps> = ({ user, onPress }) => {
-  const { theme } = useTheme();
   const { uploadState } = useUpload();
-  const isDark = theme === 'dark';
+  const { theme, isDarkMode } = useTheme();
 
   // Get profile picture URL
   const profilePictureUrl = user?.profilePicture 
@@ -53,17 +52,17 @@ const EmptyStoryTile: React.FC<EmptyStoryTileProps> = ({ user, onPress }) => {
         ) : (
           <View style={[
             styles.placeholderContainer,
-            { backgroundColor: isDark ? '#27272a' : '#f3f4f6' }
+            { backgroundColor: isDarkMode ? '#27272a' : '#f3f4f6' }
           ]}>
             {user ? (
               <Text style={[
                 styles.placeholderText,
-                { color: isDark ? '#ffffff' : '#000000' }
+                { color: isDarkMode ? '#ffffff' : '#000000' }
               ]}>
                 {user.username.charAt(0).toUpperCase()}
               </Text>
             ) : (
-              <Feather name="plus" size={24} color={isDark ? '#ffffff' : '#000000'} />
+              <Feather name="plus" size={24} color={isDarkMode ? '#ffffff' : '#000000'} />
             )}
           </View>
         )}
@@ -71,7 +70,7 @@ const EmptyStoryTile: React.FC<EmptyStoryTileProps> = ({ user, onPress }) => {
       
       <Text style={[
         styles.username,
-        { color: isDark ? '#ffffff' : '#000000' }
+        { color: isDarkMode ? '#ffffff' : '#ffffff' }
       ]}>
         {user ? 'Your Story' : 'Add Story'}
       </Text>
@@ -123,17 +122,15 @@ const styles = StyleSheet.create({
     position: 'absolute',
   },
   username: {
-    fontFamily: 'Roobert',
+    fontFamily: 'Roobert-Regular',
     position: 'absolute',
     bottom: 8,
     left: 8,
     right: 8,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
     textAlign: 'center',
-    textShadowColor: 'rgba(0, 0, 0, 0.7)',
-    textShadowOffset: { width: 1, height: 1 },
-    textShadowRadius: 2,
+    
   }
 });
 

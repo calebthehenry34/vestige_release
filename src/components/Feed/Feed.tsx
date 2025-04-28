@@ -94,7 +94,7 @@ const Feed: React.FC<FeedProps> = ({ onRefreshNeeded }) => {
     
     // Calculate height based on content
     const post = dataArray[index];
-    let height = 120; // Minimum height for header and footer
+    let height = 10; // Minimum height for header and footer
     
     // Add height for text content
     const textContent = 
@@ -415,7 +415,7 @@ const styles = StyleSheet.create({
   },
   container: {
     flexGrow: 1,
-    paddingBottom: 20,
+
   },
   loadingContainer: {
     flex: 1,

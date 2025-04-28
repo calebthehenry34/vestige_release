@@ -454,7 +454,7 @@ const styles = StyleSheet.create({
   cardContainer: {
     width: "100%",
     maxWidth: maxCardWidth,
-    backgroundColor: "#121212", // Slightly lighter black for card
+    backgroundColor: "#121212",
     borderRadius: 16,
     padding: 24,
     shadowColor: "#000",
@@ -476,7 +476,7 @@ const styles = StyleSheet.create({
     padding: 30,
     borderRadius: 15,
     overflow: "hidden",
-    backgroundColor: "rgba(40, 40, 40, 0.7)",
+    backgroundColor: "rgba(0, 0, 0, 0)",
   },
   logo: {
     width: 150,
@@ -488,7 +488,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: "500",
-    color: "#E5E5E5", // Light gray for dark theme
+    color: "#E5E5E5",
     marginBottom: 8,
   },
   input: {

@@ -50,6 +50,14 @@
     "owner": "wild_sky_technology",
     "updates": {
       "url": "https://u.expo.dev/47757e85-7634-4e62-886d-e0593a1e7ab0"
+    },
+    "extra": {
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "47757e85-7634-4e62-886d-e0593a1e7ab0"
+      }
     }
   }
 }

@@ -536,6 +536,47 @@ const AccountSettingsScreen = () => {
           
           <TouchableOpacity 
             style={[styles.menuItem, { borderColor: isDark ? '#1E1E1E' : '#E5E5E5' }]}
+            onPress={async () => {
+              try {
+                // Show confirmation dialog
+                Alert.alert(
+                  'Log Out',
+                  'Are you sure you want to log out?',
+                  [
+                    {
+                      text: 'Cancel',
+                      style: 'cancel'
+                    },
+                    {
+                      text: 'Log Out',
+                      style: 'destructive',
+                      onPress: async () => {
+                        await logout();
+                        
+                        // Navigate to auth screen
+                        if (isWeb) {
+                          router.replace('/(auth)');
+                        } else {
+                          navigation.reset({
+                            index: 0,
+                            routes: [{ name: 'Auth' }]
+                          });
+                        }
+                      }
+                    }
+                  ]
+                );
+              } catch (error) {
+                console.error('Logout error:', error);
+              }
+            }}
+          >
+            <Icon name="log-out" type="feather" color="#EF4444" size={20} />
+            <Text style={[styles.menuText, { color: "#EF4444" }]}>Log Out</Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
+            style={[styles.menuItem, { borderColor: isDark ? '#1E1E1E' : '#E5E5E5' }]}
             onPress={() => {
               if (isWeb) {
                 // For web, use the Expo Router

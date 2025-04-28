@@ -10,6 +10,7 @@ import {
   Platform,
   RefreshControl,
   ScrollView,
+  StatusBar,
 } from 'react-native';
 import ExploreSkeletonLoader from '../components/Explore/ExploreSkeletonLoader';
 import { Text, Icon } from '@rneui/themed';
@@ -23,15 +24,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { postService } from '../services/postService';
 import userService from '../services/userService';
 import settingsService from '../services/settingsService';
-import { clearCategoryCache } from '../utils/ImageCacheService'; // Static import
+import { clearCategoryCache } from '../utils/ImageCacheService';
 import type { Post as PostType, MediaPost, TextPost, MicroblogPost, VideoPost } from '../types/post';
 import { Post } from '../components/Post/Post';
 import { TabParamList, DrawerParamList, MainStackParamList } from '../types/navigation';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-// Import NavigationProp and ParamListBase for a more generic type
-import { RouteProp, CompositeNavigationProp, useNavigation, CommonActions, NavigationProp, ParamListBase } from '@react-navigation/native'; 
+import { RouteProp, CompositeNavigationProp, useNavigation, CommonActions, NavigationProp, ParamListBase, useFocusEffect } from '@react-navigation/native'; 
 import { DrawerNavigationProp } from '@react-navigation/drawer';
-import { useRouter } from 'expo-router'; // Import useRouter
+import { useRouter } from 'expo-router';
 import { 
   getMediaUrl, 
   prefetchExploreImages, 
@@ -67,12 +67,11 @@ const ITEM_SIZE = (width - (COLUMN_COUNT + 1) * GRID_SPACING) / COLUMN_COUNT;
 const PAGE_SIZE = 30;
 const MAX_PAGES = 10; // Limit to 300 posts total for performance
 
-// Re-add navigation to props destructuring, remove useNavigation hook
-const ExploreScreen = ({ navigation, route }: ExploreScreenProps) => { 
-  const router = useRouter(); // Keep router instance for post navigation
-  const { isDarkMode } = useTheme(); // Use isDarkMode
+  const ExploreScreen = ({ navigation, route }: ExploreScreenProps) => { 
+  const router = useRouter(); 
+  const { isDarkMode } = useTheme(); 
   const { user } = useAuth();
-  const isDark = isDarkMode; // Assign isDarkMode to isDark
+  const isDark = isDarkMode;
   const insets = useSafeAreaInsets();
   const [posts, setPosts] = useState<PostType[]>([]);
   const [loading, setLoading] = useState(true);
@@ -84,8 +83,6 @@ const ExploreScreen = ({ navigation, route }: ExploreScreenProps) => {
   const [hashtag, setHashtag] = useState<string | null>(null);
   const loadingMore = useRef(false);
   const [imageLoadErrors, setImageLoadErrors] = useState<Record<string, boolean>>({});
-  
-  // State for social filtering
   const [following, setFollowing] = useState<string[]>([]);
   const [blockedUsers, setBlockedUsers] = useState<string[]>([]);
   const [privateAccounts, setPrivateAccounts] = useState<Set<string>>(new Set());
@@ -124,22 +121,24 @@ const ExploreScreen = ({ navigation, route }: ExploreScreenProps) => {
     activeTabText: {
       color: '#0F62FE',
     },
-    container: {
-      flex: 1,
-      backgroundColor: isDark ? '#000000' : '#FFFFFF',
-    },
+  container: {
+    flex: 1,
+    backgroundColor: isDark ? '#000000' : '#FFFFFF',
+    marginTop: Platform.OS === 'ios' ? -44 : -(StatusBar.currentHeight || 0),
+  },
     header: {
+      paddingTop:44,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      padding: 16,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
       borderBottomWidth: 1,
       borderBottomColor: '#33333333',
     },
     headerLeft: {
       flexDirection: 'row',
-      alignItems: 'center',
-      gap: 16,
+      alignItems: 'flex-start',
     },
     headerTitle: {
       fontSize: 20,
@@ -149,7 +148,7 @@ const ExploreScreen = ({ navigation, route }: ExploreScreenProps) => {
     headerIcons: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 16,
+      gap: 12,
     },
     iconButton: {
       padding: 4,
@@ -384,6 +383,17 @@ const ExploreScreen = ({ navigation, route }: ExploreScreenProps) => {
     setCurrentPage(nextPage);
     fetchExplorePosts(nextPage, false, selectedTab);
   }, [currentPage, hasMore, loading, fetchExplorePosts, selectedTab]);
+
+  // Hide the status bar when this screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      StatusBar.setHidden(true);
+      
+      return () => {
+        StatusBar.setHidden(false);
+      };
+    }, [])
+  );
 
   useEffect(() => {
     setCurrentPage(1);
@@ -680,7 +690,7 @@ const ExploreScreen = ({ navigation, route }: ExploreScreenProps) => {
   }
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.container,]}>
       <View>
         <View style={styles.header}>
           <View style={styles.headerLeft}>
@@ -693,14 +703,9 @@ const ExploreScreen = ({ navigation, route }: ExploreScreenProps) => {
                   router.back(); // Use router.back()
                 }
               }}
-              style={{ paddingRight: 16 }}
+              style={{ paddingRight: 8 }}
             >
-              <Icon 
-                name="arrow-left" 
-                type="material-community" 
-                color={isDark ? '#FFFFFF' : '#000000'} 
-                size={24} 
-              />
+              
             </TouchableOpacity>
             <Text style={[styles.headerTitle, { color: isDark ? '#FFFFFF' : '#000000' }]}>
               {hashtag ? `#${hashtag}` : 'Explore'}
@@ -712,19 +717,19 @@ const ExploreScreen = ({ navigation, route }: ExploreScreenProps) => {
               style={styles.iconButton}
               onPress={() => router.push('/(app)/(main)/user-search')} 
             >
-              <Icon name="account-search" type="material-community" color={isDarkMode ? '#FFFFFF' : '#000000'} size={24} />
+              <Icon name="account-search" type="material-community" color={isDarkMode ? '#FFFFFF' : '#000000'} size={20} />
             </TouchableOpacity>
             <TouchableOpacity 
               style={styles.iconButton}
               onPress={() => router.push('/(app)/(main)/dispatches')} 
             >
-              <Icon name="book-open-variant" type="material-community" color={isDarkMode ? '#FFFFFF' : '#000000'} size={24} />
+              <Icon name="book-open-variant" type="material-community" color={isDarkMode ? '#FFFFFF' : '#000000'} size={20} />
             </TouchableOpacity>
             <TouchableOpacity 
               style={styles.iconButton}
               onPress={() => router.push('/(app)/(main)/hashtag-search')} 
             >
-              <Icon name="pound" type="material-community" color={isDarkMode ? '#FFFFFF' : '#000000'} size={24} />
+              <Icon name="pound" type="material-community" color={isDarkMode ? '#FFFFFF' : '#000000'} size={20} />
             </TouchableOpacity>
           </View>
         </View>

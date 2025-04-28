@@ -11,7 +11,9 @@ import {
   Alert,
   Image,
   Pressable,
-  BackHandler
+  BackHandler,
+  StatusBar,
+  Platform
 } from 'react-native';
 import { showConfirmationDialog } from '../components/Common/ConfirmationDialog';
 import SwipeableNotification from '../components/Activity/SwipeableNotification';
@@ -41,7 +43,7 @@ import SkeletonLoader from '../components/Common/SkeletonLoader';
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#000'
+    backgroundColor: '#000',
   },
   container: {
     flex: 1,
@@ -56,18 +58,19 @@ const styles = StyleSheet.create({
     borderBottomColor: '#2c2c2c'
   },
   headerTitle: {
-    fontFamily: 'Roobert-Bold',
-    fontSize: 18,
+    fontFamily: 'Roobert-Medium',
+    fontWeight: '600',
+    fontSize: 20,
     color: '#fff'
   },
   manageText: {
-    fontFamily: 'Roobert',
+    fontFamily: 'Roobert-Regular',
     color: '#3498db',
     fontSize: 14
   },
   dropdownMenu: {
     position: 'absolute',
-    top: 50, // Position below the header
+    top: 50, 
     right: 16,
     backgroundColor: '#262626',
     borderRadius: 8,
@@ -991,6 +994,17 @@ const formatNotification = (notification: Notification): FormattedNotification =
       return unsubscribe;
     }, [onNotification, updateUnreadCount]);
   
+    // Hide status bar when screen comes into focus
+    useFocusEffect(
+      useCallback(() => {
+        StatusBar.setHidden(true);
+        
+        return () => {
+          StatusBar.setHidden(false);
+        };
+      }, [])
+    );
+
     // Fetch notifications when screen comes into focus or auth state changes
     useFocusEffect(
       useCallback(() => {

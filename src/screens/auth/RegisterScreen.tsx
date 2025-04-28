@@ -648,7 +648,7 @@ const styles = StyleSheet.create({
     padding: 30,
     borderRadius: 15,
     overflow: "hidden",
-    backgroundColor: "rgba(40, 40, 40, 0.7)",
+    backgroundColor: "rgba(0, 0, 0, 0)",
   },
   logo: {
     width: 150,
@@ -664,7 +664,7 @@ const styles = StyleSheet.create({
   cardContainer: {
     width: "100%",
     maxWidth: maxCardWidth,
-    backgroundColor: "#121212", // Slightly lighter black for card
+    backgroundColor: "#121212", 
     borderRadius: 16,
     padding: 24,
     shadowColor: "#000",
@@ -684,7 +684,7 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: "bold",
     color: "#FFFFFF", // White text
-    // fontFamily: 'Roobert-Bold',
+    fontFamily: 'Roobert-Medium',
   },
   formContainer: {
     width: "100%",
@@ -695,7 +695,7 @@ const styles = StyleSheet.create({
     color: "#E5E5E5", // Light gray for dark theme
     marginBottom: 10, // Increased spacing
     marginTop: 10, // Added top margin for spacing between fields
-    // fontFamily: 'Roobert-Medium',
+    fontFamily: 'Roobert-Medium',
   },
   input: {
     backgroundColor: "#1A1A1A", // Dark gray for input background
@@ -707,7 +707,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: "#FFFFFF", // White text
     marginBottom: 8, // Increased spacing
-    // fontFamily: 'Roobert-Regular',
+    fontFamily: 'Roobert-Regular',
   },
   inputContainer: {
     backgroundColor: "#1A1A1A", // Dark gray for input background
@@ -751,12 +751,12 @@ const styles = StyleSheet.create({
     marginTop: 16, // Space above disclaimer
     marginBottom: 24,
     textAlign: "center",
-    // fontFamily: 'Roobert-Regular',
+    fontFamily: 'Roobert-Regular',
   },
   linkText: {
     color: "#60A5FA", // Light blue for dark theme
     fontWeight: "500",
-    // fontFamily: 'Roobert-Medium',
+    fontFamily: 'Roobert-Medium',
   },
   button: {
     borderRadius: 8,
@@ -772,7 +772,7 @@ const styles = StyleSheet.create({
     color: "#000000", // Black text on white button
     fontSize: 16,
     fontWeight: "600",
-    // fontFamily: 'Roobert-Bold',
+    fontFamily: 'Roobert-Bold',
   },
   footer: {
     marginTop: 20,
@@ -783,28 +783,28 @@ const styles = StyleSheet.create({
   footerPrompt: {
     fontSize: 14,
     color: "#CCCCCC", // Light gray text for dark theme
-    // fontFamily: 'Roobert-Regular',
+    fontFamily: 'Roobert-Regular',
   },
   footerLink: {
     fontSize: 14,
     color: "#60A5FA", // Light blue for dark theme
     fontWeight: "500",
     marginLeft: 4,
-    // fontFamily: 'Roobert-Medium',
+    fontFamily: 'Roobert-Medium',
   },
   errorTextInline: {
     color: "#FF6B6B", // Red for dark theme
     fontSize: 12,
     marginTop: 4, // Space below input
     marginBottom: 16, // Increased space before next label
-    // fontFamily: 'Roobert-Regular',
+    fontFamily: 'Roobert-Regular',
   },
   errorTextGeneral: {
     color: "#FF6B6B", // Red for dark theme
     fontSize: 14,
     marginBottom: 16,
     textAlign: "center",
-    // fontFamily: 'Roobert-Regular',
+    fontFamily: 'Roobert-Regular',
   },
   // Purple focus state for inputs
   inputFocused: {

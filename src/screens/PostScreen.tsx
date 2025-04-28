@@ -16,25 +16,26 @@ import {
   ScrollView,
   TextInput,
   Animated,
-  Platform, // Import Platform
+  Platform, 
   Keyboard,
   NativeSyntheticEvent,
   NativeScrollEvent,
   KeyboardAvoidingView,
-  ImageLoadEventData, // Import ImageLoadEventData
+  ImageLoadEventData, 
+  StatusBar, 
 } from 'react-native';
 import { MaterialCommunityIcons, Ionicons, AntDesign } from '@expo/vector-icons';
 import LottieView from 'lottie-react-native';
 import SocialMediaPlayer from '../components/Post/SocialMediaPlayer';
 import { extractSocialMediaContent } from '../utils/socialMediaUtils';
-import { RouteProp } from '@react-navigation/native';
-import { useRouter } from 'expo-router'; // Import useRouter
+import { RouteProp, useFocusEffect } from '@react-navigation/native';
+import { useRouter } from 'expo-router'; 
+import { useScroll } from '../context/ScrollContext';
 import { MainStackParamList, MainStackNavigationProp } from '../types/navigation';
-import { Post, Comment, SimplifiedUser, isMediaPost, isVideoPost, isSharedVideoPost } from '../types/post'; // Import type guards
+import { Post, Comment, SimplifiedUser, isMediaPost, isVideoPost, isSharedVideoPost } from '../types/post'; 
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
-// Video Imports
 import { Video, ResizeMode, AVPlaybackStatus } from 'expo-av';
 import WebView from 'react-native-webview';
 import { getApiUrl } from '../config/config';
@@ -44,7 +45,6 @@ import { getMediaUrl, getImagePositioningStyle } from '../utils/imageUtils';
 import ProfileAvatar from '../components/Common/ProfileAvatar';
 import PostComments from '../components/Post/PostComments';
 import EditCaptionModal from '../components/Post/EditCaptionModal';
-// Removed duplicate Video import
 import PopUpModal from '../components/Common/PopUpModal';
 import LikesListModal from '../components/Post/LikesListModal';
 import { format } from 'date-fns';
@@ -63,10 +63,10 @@ interface Props {
   navigation: MainStackNavigationProp<'Post'>;
 }
 
-// Use the imported processComments function from utils
 
 const PostScreen: React.FC<Props> = ({ navigation, route }) => {
   const router = useRouter(); // Get router instance
+  const { setIsNavbarVisible } = useScroll();
   const { postId } = route.params;
   const [post, setPost] = useState<(Post & {
     likes: SimplifiedUser[];
@@ -534,6 +534,21 @@ const PostScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   }, []);
 
+  // Hide the status bar and navbar when the post screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      // This runs when the screen comes into focus
+      StatusBar.setHidden(true);
+      setIsNavbarVisible(false);
+      
+      // This runs when the screen loses focus
+      return () => {
+        StatusBar.setHidden(false);
+        setIsNavbarVisible(true);
+      };
+    }, [setIsNavbarVisible])
+  );
+
   useEffect(() => {
     const fetchPost = async () => {
       try {
@@ -737,18 +752,19 @@ const PostScreen: React.FC<Props> = ({ navigation, route }) => {
   };
   // --- End getVideoInfo ---
 
-  const videoInfo = getVideoInfo(); // Call the function to get video details
+  const videoInfo = getVideoInfo(); 
 
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={{ flex: 1 }}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 65 : 0}
     >
       <View style={[
         styles.container,
         {
-          backgroundColor: isDarkMode ? '#000000' : '#ffffff'
+          backgroundColor: isDarkMode ? '#000000' : '#ffffff',
+          paddingBottom: 30
         }
       ]}>
         {/* Header with menu button */}
@@ -760,9 +776,9 @@ const PostScreen: React.FC<Props> = ({ navigation, route }) => {
             <TouchableOpacity
               onPress={() => {
                 if (Platform.OS === 'web') {
-                  window.history.back(); // Use browser history for web
+                  window.history.back(); 
                 } else {
-                  router.back(); // Use expo-router's back method for native
+                  router.back();
                 }
               }}
               style={styles.headerBackButton}
@@ -780,7 +796,7 @@ const PostScreen: React.FC<Props> = ({ navigation, route }) => {
             >
               <MaterialCommunityIcons
                 name="dots-horizontal"
-                size={24}
+                size={20}
                 color={isDarkMode ? '#ffffff' : '#000000'}
               />
             </TouchableOpacity>
@@ -945,7 +961,7 @@ const PostScreen: React.FC<Props> = ({ navigation, route }) => {
                 username={post.user.username || ""}
                 profilePicture={post.user.profilePicture || null}
                 updatedAt={post.updatedAt || new Date().toISOString()}
-                avatarStyle={styles.avatar}
+                containerStyle={styles.avatar}
               />
               <View style={styles.userMetadata}>
                 <Text style={[styles.username, { color: isDarkMode ? '#FFFFFF' : '#000000' }]}>
@@ -1241,7 +1257,7 @@ const PostScreen: React.FC<Props> = ({ navigation, route }) => {
             <TouchableOpacity onPress={handleLikesPress}>
               <Text style={[styles.likesLabel, { color: isDarkMode ? '#ffffff' : '#000000' }]}>
                 {post.likesCount === 0
-                  ? 'Nobody has liked this yet'
+                  ? 'No likes yet'
                   : post.likesCount === 1
                     ? '1 person liked this'
                     : `Liked by ${post.likesCount} people`}
@@ -1559,7 +1575,7 @@ const PostScreen: React.FC<Props> = ({ navigation, route }) => {
       shadowRadius: 5,
       elevation: 10,
       zIndex: 1000,
-      minHeight: 90,
+      minHeight: 50,
     },
     inputContainer: {
       width: '100%',
@@ -1621,6 +1637,7 @@ const PostScreen: React.FC<Props> = ({ navigation, route }) => {
     },
     container: {
       flex: 1,
+      fontFamily: 'Roobert-Regular',
     },
     scrollView: {
       flex: 1,
@@ -1660,7 +1677,7 @@ const PostScreen: React.FC<Props> = ({ navigation, route }) => {
       justifyContent: 'center',
       backgroundColor: '#262626',
     },
-    // End video specific styles
+
     overlayMenuButton: {
       position: 'absolute',
       top: 16,
@@ -1706,14 +1723,14 @@ const PostScreen: React.FC<Props> = ({ navigation, route }) => {
     },
     textBody: {
       fontSize: 16,
-      lineHeight: 24,
+      lineHeight: 16,
       fontFamily: 'Roobert-Regular',
     },
     userInfoActionsRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      paddingHorizontal: 14,
+      paddingHorizontal: 12,
     },
     userInfo: {
       flexDirection: 'row',
@@ -1732,7 +1749,7 @@ const PostScreen: React.FC<Props> = ({ navigation, route }) => {
       justifyContent: 'center',
     },
     username: {
-      fontFamily: 'Roobert-Medium',
+      fontFamily: 'Roobert-Regular',
       fontSize: 16,
       fontWeight: '500',
     },
@@ -1779,7 +1796,7 @@ const PostScreen: React.FC<Props> = ({ navigation, route }) => {
     postDetails: {
       paddingBottom: 16,
       paddingHorizontal: 16,
-      paddingTop: 16,
+      paddingTop: 12,
       position: 'relative',
       zIndex: 1,
       borderTopWidth: StyleSheet.hairlineWidth,
@@ -1791,8 +1808,7 @@ const PostScreen: React.FC<Props> = ({ navigation, route }) => {
       lineHeight: 22,
       marginBottom: 8,
       fontWeight: '400',
-      letterSpacing: 0.2,
-      paddingBottom: 25,
+      paddingBottom: 20,
       borderBottomColor:'#333333',
       borderBottomWidth: StyleSheet.hairlineWidth,
     },
@@ -1821,7 +1837,7 @@ const PostScreen: React.FC<Props> = ({ navigation, route }) => {
       fontWeight: '500',
     },
     commentsContainer: {
-      paddingBottom: 80, // Added extra padding at the bottom to ensure content doesn't hide behind fixed input
+      paddingBottom: 80, 
     },
     longformContainer: {
       padding: 16,
@@ -1854,7 +1870,7 @@ const PostScreen: React.FC<Props> = ({ navigation, route }) => {
       overflow: 'hidden',
     },
     emptyHeader: {
-      height: 70,
+      height: 40,
       width: '100%',
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: '#33333333',
@@ -1863,7 +1879,8 @@ const PostScreen: React.FC<Props> = ({ navigation, route }) => {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingHorizontal: 30,
+      paddingHorizontal: 24,
+      paddingVertical: 2,
       height: '100%',
     },
     headerMenuButton: {
@@ -1882,7 +1899,7 @@ const PostScreen: React.FC<Props> = ({ navigation, route }) => {
     },
     likesLabel: {
       fontSize: 13,
-      fontFamily: 'Roobert',
+      fontFamily: 'Roobert-Regular',
       marginBottom: 8,
       fontWeight: '500'
     },

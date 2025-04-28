@@ -1031,14 +1031,12 @@ const styles = StyleSheet.create({
     borderColor: '#ae25e3',
   },
   username: {
-    letterSpacing: 0.5,
-    fontFamily: 'Roobert-Medium',
-    fontSize: 14,
-    fontWeight: '700',
+    fontFamily: 'Roobert-Regular',
+    fontSize: 15,
+    fontWeight: '500',
     color: '#ffffff',
-    textShadowColor: 'rgba(0, 0, 0, 0.3)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 2,
+   
+    
   },
   microblogOverlay: {
     position: 'absolute',

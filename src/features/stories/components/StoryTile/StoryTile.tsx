@@ -25,10 +25,10 @@ interface StoryTileProps {
 
 const StoryTile = memo(({ story }: StoryTileProps) => {
   const navigation = useNavigation<NativeStackNavigationProp<MainStackParamList>>();
-  const { theme } = useTheme();
+  const { themeMode, theme } = useTheme();
   const { user } = useAuth();
   const { uploadState } = useUpload();
-  const isDark = theme === 'dark';
+  const isDark = themeMode === 'dark';
 
   // Memoize the user ID to prevent unnecessary re-renders
   const storyUserId = useMemo(() => 
@@ -115,7 +115,7 @@ const StoryTile = memo(({ story }: StoryTileProps) => {
           />
           {!profilePictureUrl && (
             <View style={[styles.placeholderContainer, { backgroundColor: isDark ? '#27272a' : '#f3f4f6' }]}>
-              <Text style={[styles.placeholderText, { color: isDark ? '#ffffff' : '#000000' }]}>
+              <Text style={[styles.placeholderText, { color: isDark ? '#ffffff' : '#ffffff' }]}>
                 {story.user.username.charAt(0).toUpperCase()}
               </Text>
             </View>
@@ -127,7 +127,13 @@ const StoryTile = memo(({ story }: StoryTileProps) => {
           style={styles.gradient}
         />
         <Text 
-          style={styles.username}
+          style={[
+            styles.username,
+            { 
+              color: '#FFFFFF', 
+
+            }
+          ]}
           numberOfLines={1}
         >
           {isCurrentUser ? 'Your Story' : story.user.username}
@@ -185,7 +191,6 @@ const styles = StyleSheet.create({
     bottom: 8,
     left: 8,
     right: 8,
-    color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '600',
   }

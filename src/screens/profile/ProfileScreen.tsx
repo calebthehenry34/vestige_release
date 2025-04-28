@@ -16,9 +16,13 @@ import {
   TextStyle,
   ImageStyle,
   LayoutChangeEvent,
+  StatusBar,
+  Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useScroll } from '../../context/ScrollContext';
 import userService from '../../services/userService';
 import postService from '../../services/postService';
 import settingsService from '../../services/settingsService';
@@ -27,7 +31,7 @@ import { api } from '../../services/AxiosService';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Post as PostType, isTextPost, isMediaPost, isMicroblogPost, isMicroblogPreviewPost, MediaItem } from '../../types/post'; // Added MediaItem
 import { NotificationType } from '../../types/notification';
-import { CompositeScreenProps } from '@react-navigation/native';
+import { CompositeScreenProps, useFocusEffect } from '@react-navigation/native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { TabParamList, MainStackParamList } from '../../types/navigation';
@@ -38,20 +42,17 @@ import {
   DEFAULT_AVATAR,
 } from '../../utils/imageUtils';
 import FollowButtonWithOptions from '../../components/Common/FollowButtonWithOptions';
-
 import { Post as PostComponent } from '../../components/Post/Post';
-
 import GridPostPreview from './components/GridPostPreview';
-
 import Skeleton from '../../components/Common/Skeleton';
 
 
-const { width } = Dimensions.get('window');
+const { width, height } = Dimensions.get('window');
 const GRID_SPACING = 8;
 const NUM_COLUMNS = 2;
-const PROFILE_IMAGE_HEIGHT = (width * 14) / 9;
+const PROFILE_IMAGE_HEIGHT = (width * 16) / 9; // 16:9 aspect ratio
 
-const FILTERS = ['photos', 'text', 'videos'] as const;
+const FILTERS = ['posts', 'photos', 'videos'] as const;
 type FilterType = typeof FILTERS[number];
 
 const FilterIcon: React.FC<{
@@ -61,8 +62,8 @@ const FilterIcon: React.FC<{
   isDark: boolean;
 }> = ({ type, selected, onPress, isDark }) => {
   const iconName = {
+    posts: 'grid-outline',
     photos: 'image',
-    text: 'document-text',
     videos: 'videocam',
   }[type];
 
@@ -81,7 +82,7 @@ const FilterIcon: React.FC<{
 };
 
 const GridSkeleton: React.FC = () => {
-  const numItems = 6; // Show 6 skeleton items
+  const numItems = 6; 
   const itemWidth = (width - GRID_SPACING * (NUM_COLUMNS + 1)) / NUM_COLUMNS;
   
   return (
@@ -111,6 +112,8 @@ const createStyles = (isDark: boolean) => StyleSheet.create({
   container: {
     flex: 1, 
     backgroundColor: isDark ? '#000000' : '#FFFFFF',
+    marginTop: Platform.OS === 'ios' ? -62 : -(StatusBar.currentHeight || 0),
+
   },
   profileImageContainer: {
     width: width,
@@ -123,37 +126,90 @@ const createStyles = (isDark: boolean) => StyleSheet.create({
     height: '100%',
     resizeMode: 'cover',
   },
-  overlay: {
+  headerContainer: {
+    padding: 20,
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    height: 200,
-    padding: 20,
-    justifyContent: 'flex-end',
+    minHeight: '30%',
+  },
+  username: {
+    fontFamily: 'Roobert-Regular',
+    fontSize: 30,
+    fontWeight: '800',
+    color: isDark ? '#FFFFFF' : '#ffffff',
+    marginBottom: 4,
+  },
+  bio: {
+    fontFamily: 'Roobert-Regular',
+    fontSize: 14,
+    color: isDark ? '#FFFFFF' : '#ffffff',
+    opacity: 0.95,
+    lineHeight: 20,
+    marginBottom: 18,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    marginBottom: 20,
+  },
+  statContainer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    marginRight: 20,
+  },
+  statValue: {
+    fontFamily: 'Roobert-Regular',
+    fontSize: 22,
+    fontWeight: '800',
+    color: isDark ? '#FFFFFF' : '#ffffff',
+  },
+  statLabel: {
+    fontSize: 14,
+    color: isDark ? '#AAAAAA' : '#f1f1f2',
+    marginLeft: 5,
+    paddingBottom: 2,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    marginBottom: 20,
+  },
+  actionButton: {
+    width: 50,
+    height: 50,
+    borderRadius: 6,
+    backgroundColor: isDark ? '#1DA1F2' : '#1DA1F2',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  messageButton: {
+    width: 50,
+    height: 50,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: isDark ? '#222222' : '#DDDDDD',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  divider: {
+    width: '100%',
+    height: 1,
+    backgroundColor: isDark ? '#222222' : '#EEEEEE',
+    marginBottom: 20,
   },
   userInfoContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
+    paddingBottom: 40,
   },
   userInfo: {
     flex: 1,
     marginRight: 24,
   },
   usernameContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  username: {
-    fontFamily: 'Roobert-Medium',
-    fontSize: 26,
-    fontWeight: '700',
-    color: '#FFFFFF', 
-    textShadowColor: 'rgba(0,0,0,0.3)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 3,
+    marginBottom: 4,
   },
   lockIcon: {
     marginLeft: 8,
@@ -161,28 +217,32 @@ const createStyles = (isDark: boolean) => StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
   },
-  bio: {
-    fontSize: 15,
-    color: '#FFFFFF', 
-    opacity: 0.95,
-    lineHeight: 20,
+  statLine: {
+    color: '#FFFFFF',
     textShadowColor: 'rgba(0,0,0,0.3)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
   },
-  stats: {
-    alignItems: 'flex-end',
-    justifyContent: 'flex-end',
-    height: 80,
+  
+  statGroup: {
+    alignItems: 'center',
+    marginBottom: 16,
   },
-  statText: {
-    fontSize: 14,
-    color: '#FFFFFF', 
-    marginBottom: 8,
-    fontWeight: '500',
-    textShadowColor: 'rgba(0,0,0,0.3)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 3,
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
+  },
+  backButton: {
+    position: 'absolute',
+    top: 44,
+    left: 16,
+    zIndex: 1,
+    padding: 8,
+    backgroundColor: 'rgba(0, 0, 0, 0.27)', 
+    borderRadius: 5,
   },
   centered: {
     justifyContent: 'center',
@@ -204,7 +264,7 @@ const createStyles = (isDark: boolean) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  statsContainer: {
+  followerStatsContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingRight: 12,
@@ -226,15 +286,6 @@ const createStyles = (isDark: boolean) => StyleSheet.create({
     color: isDark ? '#FFFFFF' : '#333333',
     opacity: 0.6,
   },
-  backButton: {
-    position: 'absolute',
-    top: 44,
-    left: 16,
-    zIndex: 1,
-    padding: 8,
-    backgroundColor: 'rgba(0, 0, 0, 0.27)', 
-    borderRadius: 5,
-  },
   topFollowButton: {
     position: 'absolute',
     top: 44,
@@ -243,7 +294,6 @@ const createStyles = (isDark: boolean) => StyleSheet.create({
   },
 });
 
-// Use default export
 export default function ProfileScreen({ navigation, route }: Props) {
   const { user } = useAuth();
   const { isDarkMode } = useTheme(); 
@@ -275,6 +325,13 @@ export default function ProfileScreen({ navigation, route }: Props) {
   const [activeFollowTab, setActiveFollowTab] = useState<'followers' | 'following'>('followers');
   const [canViewFollowers, setCanViewFollowers] = useState(true);
 
+  const formatCount = (count: number): string => {
+    if (count >= 1000) {
+      return `${Math.floor(count / 1000)}K`;
+    }
+    return count.toString();
+  };
+
   const loadPrivacySettings = useCallback(async () => {
     try {
       const settings = await settingsService.getPrivacySettings();
@@ -300,6 +357,10 @@ export default function ProfileScreen({ navigation, route }: Props) {
   const filterPosts = useCallback((posts: PostType[], filter: FilterType) => {
     let filtered = posts;
     switch (filter) {
+      case 'posts':
+        // All posts, no filtering
+        filtered = posts;
+        break;
       case 'photos':
         filtered = posts.filter(post => {
           const hasImages = (post: PostType): boolean => {
@@ -321,15 +382,6 @@ export default function ProfileScreen({ navigation, route }: Props) {
             return false;
           };
           return hasImages(post);
-        });
-        break;
-      case 'text':
-        filtered = posts.filter(post => {
-          if (post.content && isTextPost(post.content)) return true;
-          if (post.content && isMicroblogPost(post.content)) return true;
-          if (post.content && isMicroblogPreviewPost(post.content)) return true;
-          if (post.title || post.body || post.mediaType === 'microblog' || post.mediaType === 'microblog_preview') return true;
-          return false;
         });
         break;
       case 'videos':
@@ -456,49 +508,69 @@ export default function ProfileScreen({ navigation, route }: Props) {
   const renderHeader = () => (
     <View>
       <View style={styles.profileImageContainer}>
+        <Image 
+          source={profileData?.profilePicture ? { uri: getMediaUrl(profileData.profilePicture) } : DEFAULT_AVATAR} 
+          style={styles.profileImage} 
+        />
+        <LinearGradient
+          style={styles.overlay}
+          colors={[
+            'rgba(0,0,0,0.2)',
+            'rgba(0,0,0,0.1)',
+            'rgba(0,0,0,0.9)'
+          ]}
+          locations={[0, 0.5, 1]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0, y: 1 }}
+        />
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Icon name="chevron-back" size={15} color="#FFFFFF" />
+          <Icon name="chevron-back" size={18} color="#FFFFFF" />
         </TouchableOpacity>
-        {!isOwnProfile && (
-          <View style={styles.topFollowButton}>
-            <FollowButtonWithOptions isFollowing={isFollowing} isFollowLoading={isFollowLoading} onPress={handleFollowPress} userId={profileData?._id} username={profileData?.username} />
-          </View>
-        )}
-        <Image source={profileData?.profilePicture ? { uri: getMediaUrl(profileData.profilePicture) } : DEFAULT_AVATAR} style={styles.profileImage} />
-        <LinearGradient colors={['transparent', 'rgba(0,0,0,0.2)', 'rgba(0,0,0,0.4)', 'rgba(0,0,0,0.6)', 'rgba(0,0,0,0.8)']} locations={[0, 0.4, 0.6, 0.8, 1]} style={styles.overlay}>
-          <View style={styles.userInfoContainer}>
-            <View style={styles.userInfo}>
-              <View style={styles.usernameContainer}>
-                <Text style={styles.username}>{profileData?.username ?? ''}</Text>
-                {isPrivate && <Icon name="lock-closed" size={16} color="#FFFFFF" style={styles.lockIcon} />}
-              </View>
-              <Text style={styles.bio} numberOfLines={2}>{profileData?.bio ?? 'No bio yet'}</Text>
-            </View>
-          </View>
-        </LinearGradient>
       </View>
+      
+      <View style={styles.headerContainer}>
+        <Text style={styles.username}>{profileData?.username}</Text>
+        <Text style={styles.bio} numberOfLines={3}>
+          {profileData?.bio || 'No bio available'}
+        </Text>
+        
+        <View style={styles.statsRow}>
+          <TouchableOpacity 
+            style={styles.statContainer} 
+            onPress={() => { setActiveFollowTab('followers'); setFollowersModalVisible(true); }}
+          >
+            <Text style={styles.statValue}>
+              {formatCount(profileData?.followersCount || 0)}
+            </Text>
+            <Text style={styles.statLabel}>Followers</Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
+            style={styles.statContainer}
+            onPress={() => { setActiveFollowTab('following'); setFollowersModalVisible(true); }}
+          >
+            <Text style={styles.statValue}>
+              {formatCount(profileData?.followingCount || 0)}
+            </Text>
+            <Text style={styles.statLabel}>Following</Text>
+          </TouchableOpacity>
+        </View>
+        
+        
+        
+      </View>
+      
       <View style={styles.filterContainer}>
         <View style={styles.filterIcons}>
           {FILTERS.map((filter) => (
-            <FilterIcon key={filter} type={filter} selected={selectedFilter === filter} onPress={() => setSelectedFilter(filter)} isDark={isDarkMode} />
+            <FilterIcon 
+              key={filter} 
+              type={filter} 
+              selected={selectedFilter === filter} 
+              onPress={() => setSelectedFilter(filter)} 
+              isDark={isDarkMode} 
+            />
           ))}
-        </View>
-        <View style={styles.statsContainer}>
-          {canViewFollowers || isOwnProfile ? (
-            <>
-              <TouchableOpacity onPress={() => { setActiveFollowTab('followers'); setFollowersModalVisible(true); }}>
-                <Text style={styles.statsText}>{profileData?.followersCount || 0} followers</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => { setActiveFollowTab('following'); setFollowersModalVisible(true); }}>
-                <Text style={styles.statsText}>{profileData?.followingCount || 0} following</Text>
-              </TouchableOpacity>
-            </>
-          ) : (
-            <>
-              <Text style={[styles.statsText, { opacity: 0.5 }]}>{profileData?.followersCount || 0} followers</Text>
-              <Text style={[styles.statsText, { opacity: 0.5 }]}>{profileData?.followingCount || 0} following</Text>
-            </>
-          )}
         </View>
       </View>
     </View>
@@ -516,7 +588,7 @@ export default function ProfileScreen({ navigation, route }: Props) {
     return (
       <FlatList
         data={filteredPosts}
-        renderItem={({ item }) => { // Removed index as it's not used
+        renderItem={({ item }) => { 
           if (selectedFilter === 'photos') {
             return <GridPostPreview post={item} onPress={() => navigation.navigate('Post', { postId: item._id })} />;
           }
@@ -545,18 +617,34 @@ export default function ProfileScreen({ navigation, route }: Props) {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={isDarkMode ? '#FFFFFF' : '#000000'} />}
         contentContainerStyle={selectedFilter === 'photos' 
           ? { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', paddingBottom: 20, backgroundColor: isDarkMode ? '#000000' : '#FFFFFF' }
-          : { paddingBottom: 0, backgroundColor: isDarkMode ? '#000000' : '#FFFFFF' } // Corrected paddingBottom
+          : { paddingBottom: 0, backgroundColor: isDarkMode ? '#000000' : '#FFFFFF' } 
         }
       />
     );
   };
 
+  // Hide the status bar and navbar for this screen whenever it comes into focus
+  const { setIsNavbarVisible } = useScroll();
+  
+  useFocusEffect(
+    useCallback(() => {
+      // This runs when the screen comes into focus
+      StatusBar.setHidden(true);
+      setIsNavbarVisible(false);
+      
+      // This runs when the screen loses focus
+      return () => {
+        StatusBar.setHidden(false);
+        setIsNavbarVisible(true);
+      };
+    }, [setIsNavbarVisible])
+  );
+
   return (
     <View style={styles.container}>
+      <StatusBar hidden={true} />
       {renderContent()}
       <FollowersModal visible={followersModalVisible} onClose={() => setFollowersModalVisible(false)} initialTab={activeFollowTab} username={profileData?.username || ''} isOwnProfile={isOwnProfile} />
     </View>
   );
 };
-
-

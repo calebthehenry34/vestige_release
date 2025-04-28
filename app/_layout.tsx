@@ -215,7 +215,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar
-        hidden={false}
+        hidden={true}
         translucent={true}
         style={isDarkMode ? 'light' : 'dark'}
         animated={true}

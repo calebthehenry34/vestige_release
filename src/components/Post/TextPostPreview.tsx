@@ -484,13 +484,12 @@ const styles = StyleSheet.create({
   },
   username: {
     fontFamily: 'Roobert-Regular',
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '500',
   },
   timestamp: {
     fontFamily: 'Roobert-Regular',
     fontSize: 12,
-    letterSpacing: 0.2,
     color: '#666',
   },
   content: {

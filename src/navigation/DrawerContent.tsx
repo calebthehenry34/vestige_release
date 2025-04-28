@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   StyleSheet,
   TouchableOpacity,
   ScrollView,
   Animated,
+  StatusBar,
+  Platform,
 } from 'react-native';
 import { Text, Icon } from '@rneui/themed';
 import { DrawerContentScrollView, DrawerContentComponentProps } from '@react-navigation/drawer';
@@ -17,6 +19,17 @@ import { useRouter } from 'expo-router'; // Import useRouter
 import ProfileAvatar from '../components/Common/ProfileAvatar';
 
 const DrawerContent = (props: DrawerContentComponentProps) => {
+  // Hide the status bar when drawer is open
+  useEffect(() => {
+    if (Platform.OS !== 'web') {
+      StatusBar.setHidden(true);
+      
+      // When component unmounts, show the status bar again
+      return () => {
+        StatusBar.setHidden(false);
+      };
+    }
+  }, []);
   const { user, logout } = useAuth();
   const { isDarkMode, toggleTheme } = useTheme(); // Use isDarkMode from context
   const isDark = isDarkMode; // Use the boolean directly
@@ -52,7 +65,7 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
   const settingsSections = [
     {
       id: 'content',
-      label: 'Content',
+      label: 'Manage My Content',
       items: [
         { 
           icon: 'file-document-outline', 
@@ -117,8 +130,7 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
 
   const handleLogout = async () => {
     props.navigation.closeDrawer();
-    await logout(); // Ensure logout completes
-    // Use router to navigate back to the auth flow
+    await logout(); 
     router.replace('/(auth)');
   };
 
@@ -128,10 +140,29 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
       backgroundColor: isDark ? '#121212' : '#FFFFFF',
     },
     header: {
-      padding: 24,
+      paddingVertical: 8,
       borderBottomWidth: 1,
       borderBottomColor: isDark ? '#262626' : '#E5E5E5',
+      flexDirection: 'row',
+      justifyContent: 'space-between',
       alignItems: 'center',
+    },
+    userInfoContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingBottom: 8,
+    },
+    username: {
+      marginLeft: 4,
+      fontFamily: 'Roobert-Medium',
+      fontWeight: '600',
+      fontSize: 17,
+      color: isDark ? '#FFFFFF' : '#000000',
+    },
+    adminIconContainer: {
+      backgroundColor: isDark ? '#2a2a2a' : '#000000',
+      borderRadius: 8,
+      padding: 8,
     },
     editButton: {
       paddingHorizontal: 16,
@@ -152,6 +183,7 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
     section: {
       borderBottomWidth: 1,
       borderBottomColor: isDark ? '#262626' : '#E5E5E5',
+      marginBottom: 8,
     },
     sectionHeader: {
       flexDirection: 'row',
@@ -162,25 +194,25 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
     sectionHeaderText: {
       fontFamily: 'Roobert-Medium',
       fontSize: 16,
-      color: '#4F46E5',
-      letterSpacing: 0.5,
+      color: isDark ? '#A3A3A3' : '#00000',
+      fontWeight: '600',
     },
     itemContainer: {
       flexDirection: 'row',
       alignItems: 'center',
-      padding: 16,
-      paddingLeft: 32,
+      padding: 12,
+      paddingLeft: 24,
     },
     itemText: {
-      marginLeft: 12,
+      marginLeft: 8,
       fontFamily: 'Roobert-Regular',
       fontSize: 14,
-      color: isDark ? '#A3A3A3' : '#525252',
+      color: isDark ? '#A3A3A3' : '#000000',
     },
     adminButton: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'center',
+      justifyContent: 'flex-start',
       padding: 16,
       borderTopWidth: 1,
       borderTopColor: isDark ? '#262626' : '#E5E5E5',
@@ -192,7 +224,7 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
     logoutButton: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'center',
+      justifyContent: 'flex-start',
       padding: 16,
       borderTopWidth: 1,
       borderTopColor: isDark ? '#262626' : '#E5E5E5',
@@ -214,13 +246,30 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
     <View style={styles.container}>
       <DrawerContentScrollView {...props}>
         <View style={styles.header}>
-          <ProfileAvatar
-            username={user?.username || 'user'}
-            profilePicture={user?.profilePicture || null}
-            updatedAt={user?.updatedAt || null}
-            size={96}
-            rounded
-          />
+          <View style={styles.userInfoContainer}>
+            <ProfileAvatar
+              username={user?.username || 'user'}
+              profilePicture={user?.profilePicture || null}
+              updatedAt={user?.updatedAt || null}
+              size={30}
+
+            />
+            <Text style={styles.username}>{user?.username || 'user'}</Text>
+          </View>
+          
+          {(user as any)?.isAdmin && (
+            <TouchableOpacity 
+              style={styles.adminIconContainer}
+              onPress={() => handleNavigation('AdminDashboard')}
+            >
+              <Icon
+                name="shield"
+                type="material-community"
+                size={15}
+                color={isDark ? '#ffffff' : '#fada5e'}
+              />
+            </TouchableOpacity>
+          )}
         </View>
 
         {settingsSections.map((section) => (
@@ -238,7 +287,7 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
                 <Icon
                   name={item.icon}
                   type="material-community"
-                  size={20}
+                  size={18}
                   color={isDark ? '#A3A3A3' : '#525252'}
                 />
                 <Text style={styles.itemText}>{item.label}</Text>
@@ -247,34 +296,6 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
           </View>
         ))}
       </DrawerContentScrollView>
-
-      {(user as any)?.isAdmin && (
-        <TouchableOpacity
-          style={styles.adminButton}
-          onPress={() => handleNavigation('AdminDashboard')} // Use the key 'AdminDashboard'
-        >
-          <Icon
-            name="shield"
-            type="material-community"
-            size={20}
-            color={isDark ? '#A3A3A3' : '#525252'}
-          />
-          <Text style={styles.itemText}>Admin Dashboard</Text>
-        </TouchableOpacity>
-      )}
-
-      <TouchableOpacity
-        style={styles.logoutButton}
-        onPress={handleLogout}
-      >
-        <Icon
-          name="logout"
-          type="material-community"
-          size={20}
-          color="#EF4444"
-        />
-        <Text style={styles.logoutText}>Log Out</Text>
-      </TouchableOpacity>
     </View>
   );
 };

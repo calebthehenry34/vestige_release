@@ -13,7 +13,8 @@ import {
   StatusBar,
   ActivityIndicator,
   NativeSyntheticEvent, 
-  NativeScrollEvent, 
+  NativeScrollEvent,
+  Platform,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect, useRoute, RouteProp } from '@react-navigation/native'; 
@@ -27,7 +28,7 @@ import { Post, isMediaPost, isVideoPost, MediaPost, VideoPost, MediaItem } from 
 import { postService } from '../../services/postService'; 
 import ProfileAvatar from '../Common/ProfileAvatar';
 import WatchVideoSkeleton from './WatchVideoSkeleton';
-import SixesListComponent from '../../features/sixes/components/SixesList'; // Import with alias
+import SixesListComponent from '../../features/sixes/components/SixesList'; 
 
 
 type VideoFeedNavigationProp = MainStackNavigationProp<'Home'>;
@@ -37,9 +38,8 @@ const VideoFeed: React.FC = () => {
   const navigation = useNavigation<VideoFeedNavigationProp>();
   const route = useRoute<VideoFeedRouteProp>(); // Get route object
   const { stories = [], isLoading: storiesLoading, refresh: refreshStories } = useStories();
-  const { theme } = useTheme();
   const { user } = useAuth();
-  const isDark = theme === 'dark';
+   const { theme, isDarkMode } = useTheme();
 
   // State for the "Watch" section (general videos, excluding Sixes) - REMAINS UNCHANGED
   const [watchPosts, setWatchPosts] = useState<Post[]>([]);
@@ -160,6 +160,18 @@ const VideoFeed: React.FC = () => {
 
 
   // Check for refreshSixes param on focus and ensure tab bar is visible
+  // Hide status bar when screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      StatusBar.setHidden(true);
+      
+      return () => {
+        StatusBar.setHidden(false);
+      };
+    }, [])
+  );
+  
+  // Check for refreshSixes param on focus and ensure tab bar is visible
   useFocusEffect(
     useCallback(() => {
       const parent = navigation.getParent<BottomTabNavigationProp<TabParamList>>();
@@ -230,7 +242,7 @@ const VideoFeed: React.FC = () => {
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: isDark ? '#000' : '#fff' }]}
+      style={[styles.container, { backgroundColor: isDarkMode ? '#000' : '#fff' }]}
       showsVerticalScrollIndicator={false}
       onScroll={handleScroll} // Add scroll handler
       scrollEventThrottle={16} // Adjust frequency as needed (16ms = ~60fps)
@@ -238,16 +250,16 @@ const VideoFeed: React.FC = () => {
         <RefreshControl
           refreshing={isRefreshing}
           onRefresh={handleRefresh}
-          tintColor={isDark ? '#fff' : '#000'}
+          tintColor={isDarkMode ? '#fff' : '#000'}
         />
       }
       contentContainerStyle={{ paddingBottom: 0 }} // Ensure no padding at the bottom of scroll content
     >
       {/* Stories Section - REMAINS UNCHANGED */}
       <View style={styles.section}>
-        <View style={[styles.sectionHeader, { borderBottomColor: isDark ? '#333' : '#E5E5E5' }]}>
+        <View style={[styles.sectionHeader, { borderBottomColor: isDarkMode ? '#333' : '#E5E5E5' }]}>
           <View style={styles.titleRow}>
-            <Text style={[styles.sectionTitle, { color: isDark ? '#fff' : '#000' }]}>Shared Moments</Text>
+            <Text style={[styles.sectionTitle, { color: isDarkMode ? '#fff' : '#000' }]}>Today's Moments</Text>
           </View>
         </View>
         {/* Use MemoizedStoryList with stable onError */}
@@ -267,9 +279,9 @@ const VideoFeed: React.FC = () => {
 
       {/* Watch Section - Remove bottom margin and top padding from this last section */}
       <View style={[styles.section, { marginBottom: 0, paddingTop: 0 }]}>
-        <View style={[styles.sectionHeader, { borderBottomColor: isDark ? '#333' : '#E5E5E5' }]}>
+        <View style={[styles.sectionHeader, { borderBottomColor: isDarkMode ? '#333' : '#E5E5E5' }]}>
           <View style={styles.titleRow}>
-            <Text style={[styles.sectionTitle, { color: isDark ? '#fff' : '#000' }]}>Watch Videos</Text>
+            <Text style={[styles.sectionTitle, { color: isDarkMode ? '#fff' : '#000' }]}>Watch Videos</Text>
            
           </View>
           <View style={styles.headerControls}>
@@ -278,7 +290,7 @@ const VideoFeed: React.FC = () => {
               style={[styles.addButton, { zIndex: 1 }]}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
-              <Text style={[styles.seeAllText, { color: isDark ? '#999' : '#666' }]}>See all</Text>
+              <Text style={[styles.seeAllText, { color: isDarkMode ? '#999' : '#666' }]}>See all</Text>
 
             </TouchableOpacity>
           </View>
@@ -290,7 +302,7 @@ const VideoFeed: React.FC = () => {
             ))}
           </ScrollView>
         ) : watchError ? (
-           <Text style={[styles.errorText, { color: isDark ? '#FF6B6B' : '#D32F2F' }]}>{watchError}</Text>
+           <Text style={[styles.errorText, { color: isDarkMode ? '#FF6B6B' : '#D32F2F' }]}>{watchError}</Text>
         ) : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scrollContainer}>
             {watchPosts.map((post) => {
@@ -343,7 +355,7 @@ const VideoFeed: React.FC = () => {
                       updatedAt={post.updatedAt}
                     />
                     {/* Display username instead of video title */}
-                    <Text style={[styles.videoTitle, { color: isDark ? '#fff' : '#000' }]} numberOfLines={1}>
+                    <Text style={[styles.videoTitle, { color: isDarkMode ? '#fff' : '#000' }]} numberOfLines={1}>
                       {post.user?.username || 'Unknown User'}
                     </Text>
                   </View>
@@ -363,29 +375,29 @@ const styles = StyleSheet.create({
     paddingTop: 40,
     flex: 1,
     paddingHorizontal: 8,
-    marginBottom:0, // Explicitly ensure no bottom padding on the ScrollView container
+    marginBottom: 0,
   },
-  actionsContainer: { // Example: Keep if used elsewhere
+  actionsContainer: { 
     position: 'absolute',
     right: 16,
     bottom: 120,
     alignItems: 'center',
     zIndex: 10,
   },
-  actionButton: { // Example: Keep if used elsewhere
+  actionButton: { 
     alignItems: 'center',
     marginBottom: 20,
   },
-  actionText: { // Example: Keep if used elsewhere
+  actionText: { 
     color: '#FFFFFF',
     fontSize: 12,
     marginTop: 4,
   },
-  loadingText: { // Keep for potential general loading
+  loadingText: { 
     fontSize: 16,
     marginTop: 8,
   },
-  videoContainer: { // Keep if used by Watch section or other video display
+  videoContainer: { 
     width: Dimensions.get('window').width,
     height: Dimensions.get('window').height,
     backgroundColor: '#000000',
@@ -393,38 +405,37 @@ const styles = StyleSheet.create({
   },
   section: {
     marginBottom: 24,
-    paddingTop: 24,
+    marginTop: 24,
   },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
+    paddingTop: 12,
     paddingBottom: 12,
-
-    marginHorizontal: -16,
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
   },
   titleRow: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    marginRight: 16,
+
   },
   sectionTitle: {
     paddingBottom: 12,
-    fontSize: 20,
+    fontSize: 16,
     fontWeight: '600',
-    fontFamily: 'Roobert',
-    marginRight: 8,
+    fontFamily: 'Roobert-Regular',
+    marginRight: 16,
   },
   sectionSubtitle: {
     fontSize: 12,
-    fontFamily: 'Roobert',
+    fontFamily: 'Roobert-Regular',
     marginRight: 8,
   },
   seeAllText: {
     fontSize: 14,
-    fontFamily: 'Roobert',
+    fontFamily: 'Roobert-Regular',
     marginRight: 4,
   },
   headerControls: {
@@ -459,7 +470,7 @@ const styles = StyleSheet.create({
   videoTitle: {
     flex: 1,
     fontSize: 14,
-    fontFamily: 'Roobert',
+    fontFamily: 'Roobert-Regular',
    
   },
   // Styles below related to the old Sixes rendering are removed

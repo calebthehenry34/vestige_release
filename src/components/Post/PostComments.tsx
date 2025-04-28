@@ -175,8 +175,10 @@ const styles = StyleSheet.create({
   },
   noCommentsText: {
     fontFamily: 'Roobert-Regular',
+    fontWeight: '600', 
     fontSize: 14,
     textAlign: 'center',
+    paddingTop: 8,
   },
   commentBottom: {
     position: 'absolute',
@@ -1415,7 +1417,7 @@ const PostComments: React.FC<PostCommentsProps> = ({
         <View style={styles.noCommentsContainer}>
           <Ionicons 
             name="chatbubble-ellipses-outline" 
-            size={35} 
+            size={30} 
             color={isDarkMode ? '#ffffff33' : '#00000033'} 
           />
           <Text style={[
@@ -1428,7 +1430,6 @@ const PostComments: React.FC<PostCommentsProps> = ({
             styles.noCommentsSubtext,
             { color: isDarkMode ? '#ffffff66' : '#00000066' }
           ]}>
-            Be the first to share your thoughts
           </Text>
         </View>
       )}

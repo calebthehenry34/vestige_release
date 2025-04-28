@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   likeAvatarWrapper: {
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1.5,
+    borderWidth: 1,
     overflow: 'hidden',
   },
   likeAvatar: {

@@ -162,7 +162,7 @@ const PostActions: React.FC<PostActionsProps> = ({
                   />
                 ) : (
                   <Text style={[styles.noLikesText, { color: isDark ? '#FFFFFF' : '#000000' }]}>
-                    Nobody has liked this yet
+                    No likes yet
                   </Text>
                 )}
               </View>

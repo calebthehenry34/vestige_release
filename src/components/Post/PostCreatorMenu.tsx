@@ -10,7 +10,8 @@ import {
   TouchableWithoutFeedback,
   Easing,
   Platform,
-  Alert
+  Alert,
+  StatusBar
 } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { Feather } from '@expo/vector-icons';
@@ -30,8 +31,8 @@ const SCREEN_HEIGHT = Dimensions.get('window').height;
 // Remove fixed MENU_HEIGHT calculation for full screen
 
 const PostCreatorMenu = ({ onClose, onOptionSelect, isVisible }: PostCreatorMenuProps) => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { isDarkMode } = useTheme();
+  const isDark = isDarkMode;
   // Remove slideAnim as it's less relevant for full screen
   const fadeAnim = React.useRef(new Animated.Value(0)).current;
   const navigation = useNavigation<NativeStackNavigationProp<MainStackParamList, keyof MainStackParamList>>();
@@ -125,6 +126,9 @@ const PostCreatorMenu = ({ onClose, onOptionSelect, isVisible }: PostCreatorMenu
       // Reset animation values
       fadeAnim.setValue(0);
       
+      // Hide status bar when modal opens
+      StatusBar.setHidden(true);
+      
       // Open animation (only fade)
       Animated.timing(fadeAnim, {
         toValue: 1,
@@ -138,6 +142,9 @@ const PostCreatorMenu = ({ onClose, onOptionSelect, isVisible }: PostCreatorMenu
         duration: 200,
         useNativeDriver: true
       }).start();
+      
+      // Show status bar when modal closes
+      StatusBar.setHidden(false);
     }
   }, [isVisible, fadeAnim]); // Removed slideAnim dependency
 
@@ -179,7 +186,7 @@ const PostCreatorMenu = ({ onClose, onOptionSelect, isVisible }: PostCreatorMenu
       label: 'Share Video',
       description: 'Share a video from YouTube/Vimeo',
       iconComponent: Feather,
-      disabled: false // Enable this feature
+      disabled: false, 
     }
   ];
 
@@ -195,15 +202,12 @@ const PostCreatorMenu = ({ onClose, onOptionSelect, isVisible }: PostCreatorMenu
           <TouchableWithoutFeedback>
             <Animated.View 
               style={[
-                styles.menuContainer, // Use updated style for full screen
+                styles.menuContainer, 
                 {
                   backgroundColor: isDark ? '#0d0d0d' : '#FFFFFF',
-                  // Remove transform based on slideAnim
                 }
               ]}
             >
-              {/* Remove handle view */}
-              
               <View style={styles.header}>
                 <Text style={[styles.headerText, { color: isDark ? '#FFFFFF' : '#000000' }]}>
                   Create
@@ -214,13 +218,14 @@ const PostCreatorMenu = ({ onClose, onOptionSelect, isVisible }: PostCreatorMenu
                 >
                   <Feather 
                     name="x" 
-                    size={24} 
+                    size={20} 
                     color={isDark ? '#FFFFFF' : '#000000'} 
                   />
                 </TouchableOpacity>
               </View>
 
-              {menuOptions.map((option) => (
+              <View style={styles.optionsContainer}>
+                {menuOptions.map((option) => (
                 <TouchableOpacity
                   key={option.id}
                   style={[
@@ -239,7 +244,7 @@ const PostCreatorMenu = ({ onClose, onOptionSelect, isVisible }: PostCreatorMenu
                   ]}>
                     <option.iconComponent
                       name={option.icon}
-                      size={24}
+                      size={20}
                       color={isDark ? '#FFFFFF' : '#000000'}
                     />
                   </View>
@@ -264,17 +269,8 @@ const PostCreatorMenu = ({ onClose, onOptionSelect, isVisible }: PostCreatorMenu
                     </Text>
                   </View>
                 </TouchableOpacity>
-              ))}
-
-              {/* Remove the Cancel button as close button is in header */}
-              {/* <TouchableOpacity 
-                style={[styles.cancelButton, { borderTopColor: isDark ? '#1E1E1E' : '#E5E5E5' }]} 
-                onPress={onClose}
-              >
-                <Text style={[styles.cancelText, { color: isDark ? '#FFFFFF' : '#000000' }]}>
-                  Cancel
-                </Text>
-              </TouchableOpacity> */}
+                ))}
+              </View>
             </Animated.View>
           </TouchableWithoutFeedback>
         </Animated.View>
@@ -287,8 +283,8 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center', // Center content vertically for full screen
-    alignItems: 'center', // Center content horizontally
+    justifyContent: 'center', 
+    alignItems: 'center', 
     position: 'absolute',
     top: 0,
     left: 0,
@@ -297,52 +293,55 @@ const styles = StyleSheet.create({
     zIndex: 9999,
   },
   menuContainer: {
-    // Remove border radius for full screen
-    // borderTopLeftRadius: 24,
-    // borderTopRightRadius: 24,
-    paddingBottom: 34, // Keep bottom padding for safe area
-    height: '100%', // Make it full height
-    width: '100%', // Make it full width
+    paddingBottom: 34,
+    height: '100%',
+    width: '100%',
     position: 'relative',
     zIndex: 10000,
-    justifyContent: 'center', // Center items vertically
+    justifyContent: 'center',
   },
-  // Remove handle style
-  // handle: { ... }, 
+
   header: {
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E5E5', // Keep border for separation
+    borderBottomColor: '#E5E5E5', 
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    position: 'absolute', // Position header at the top
+    justifyContent: 'space-between', 
+    position: 'absolute', 
     top: 0,
     left: 0,
     right: 0,
-    paddingTop: Platform.OS === 'ios' ? 50 : 20, // Add top padding for status bar
+    paddingTop: Platform.OS === 'ios' ? 50 : 20, 
   },
   closeButton: {
-    padding: 10, // Increase touch area
-    position: 'absolute',
-    top: Platform.OS === 'ios' ? 50 : 20, // Align with header padding
-    right: 10,
+    padding: 10, 
   },
   headerText: {
-    fontSize: 18,
+    fontSize: 19,
+    fontFamily: 'Roobert-Medium',
     fontWeight: '600',
+  },
+  optionsContainer: {
+    flex: 1,
+    justifyContent: 'space-evenly',
+    marginTop: 100,
+    marginBottom: 20,
   },
   optionButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
+    justifyContent: 'flex-start',
+    paddingHorizontal: 20, 
+    paddingVertical: 16,
     borderBottomWidth: 1,
+    borderBottomColor: 'rgba(150, 150, 150, 0.2)', 
   },
   iconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 100,
+    height: 100,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 16,
@@ -358,9 +357,6 @@ const styles = StyleSheet.create({
   description: {
     fontSize: 14,
   },
-  // Remove Cancel button as close button is in header
-  // cancelButton: { ... },
-  // cancelText: { ... },
   cancelText: {
     fontSize: 16,
     fontWeight: '500',

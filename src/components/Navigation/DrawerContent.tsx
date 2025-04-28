@@ -22,7 +22,6 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
   const { user, logout } = useAuth();
   const { themeMode } = useTheme();
   const isDark = themeMode === 'dark';
-  // Removed accordion state
   const rootNavigation = useNavigation<RootStackNavProp<'DrawerNavigator'>>();
 
   const handleNavigation = (screen: string, params?: any) => {
@@ -53,11 +52,11 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
   const settingsSections = [
     {
       id: 'content',
-      label: 'Content',
+      label: 'Manage Your Content',
       items: [
         {
           icon: 'file-document-outline',
-          label: 'My Drafts',
+          label: 'Draft Posts',
           action: () => handleNavigation('Drafts'),
         },
         {
@@ -74,7 +73,7 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
     },
     {
       id: 'account',
-      label: 'Account',
+      label: 'My Account',
       items: [
         {
           icon: 'account-edit',
@@ -167,6 +166,8 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
       borderBottomColor: isDark ? '#262626' : '#E5E5E5',
     },
     sectionHeader: {
+      fontFamily: 'Roobert-Medium',
+      fontSize: 16,
       flexDirection: 'row',
       alignItems: 'center',
       padding: 16,
@@ -176,7 +177,6 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
       fontFamily: 'Roobert-Medium',
       fontSize: 16,
       color: '#4F46E5',
-      letterSpacing: 0.5,
     },
     itemContainer: {
       flexDirection: 'row',
@@ -192,7 +192,7 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
     },
     adminButton: {
       flexDirection: 'row',
-      alignItems: 'center',
+      alignItems: 'flex-start',
       justifyContent: 'center',
       padding: 16,
       borderTopWidth: 1,
@@ -204,7 +204,7 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
     },
     logoutButton: {
       flexDirection: 'row',
-      alignItems: 'center',
+      alignItems: 'flex-start',
       justifyContent: 'center',
       padding: 16,
       borderTopWidth: 1,
@@ -231,7 +231,7 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
             username={user?.username || 'user'}
             profilePicture={user?.profilePicture || null}
             updatedAt={user?.updatedAt || null}
-            size={96}
+            size={128}
             rounded
           />
         </View>
@@ -269,7 +269,7 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
           <Icon
             name="shield"
             type="material-community"
-            size={20}
+            size={11}
             color={isDark ? '#A3A3A3' : '#525252'}
           />
           <Text style={styles.itemText}>Admin Dashboard</Text>

@@ -116,15 +116,15 @@ const ProfileAvatar = React.memo(({
  const styles = StyleSheet.create({
    avatarContainer: {
      overflow: 'hidden',
-     // aspectRatio: 1, // Removed fixed aspect ratio
-     backgroundColor: '#e0e0e0', // Background for placeholder
+     aspectRatio: 1, 
+     backgroundColor: '#e0e0e0', 
    },
   avatarImage: {
     resizeMode: 'cover',
     width: '100%',
     height: '100%',
   },
-  loadingContainer: { // Style for the placeholder View if needed separately
+  loadingContainer: { 
     justifyContent: 'center',
     alignItems: 'center',
   }

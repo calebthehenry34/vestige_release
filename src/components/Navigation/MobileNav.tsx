@@ -12,10 +12,8 @@ import { useTheme } from "../../context/ThemeContext";
 import { useNotifications } from "../../context/NotificationContext";
 import { usePostCreator } from "../../context/PostCreatorContext";
 import { useScroll } from "../../context/ScrollContext";
-import { Ionicons, Feather } from "@expo/vector-icons"; // Removed MaterialCommunityIcons as it's replaced
-
+import { Ionicons, Feather } from "@expo/vector-icons"; 
 import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
-// Removed unused TabParamList import
 
 interface MobileNavProps extends BottomTabBarProps {
   isHidden?: boolean;
@@ -29,7 +27,7 @@ const MobileNav = ({
 }: MobileNavProps) => {
   const translateY = React.useRef(new Animated.Value(0)).current;
   const { isNavbarVisible } = useScroll();
-  const { isDarkMode } = useTheme(); // Use isDarkMode directly
+  const { isDarkMode } = useTheme(); 
   const { unreadCount } = useNotifications();
   const { isMenuVisible, setIsMenuVisible } = usePostCreator();
 
@@ -48,33 +46,32 @@ const MobileNav = ({
 
   if (isHidden) return null;
 
-  // Use isDarkMode from context
   const iconColor = isDarkMode ? "#FFFFFF" : "#000000";
   const backgroundColor = isDarkMode ? "#000000" : "#FFFFFF";
 
   const styles = StyleSheet.create({
     container: {
       position: "absolute",
-      bottom: 0, // Set to 0 to remove margin below the nav bar
+      bottom: 0, 
       backgroundColor,
       zIndex: 1000,
       overflow: "hidden",
       paddingVertical: 8,
       paddingHorizontal: 16,
-      paddingBottom: 16, // Added more padding at the bottom
+      paddingBottom: 24,
       marginBottom: 0,
       ...Platform.select({
         web: {
           width: "100%",
-          maxWidth: 480, // Match the container width in WebContentContainer
+          maxWidth: 480, 
           left: 0,
           right: 0,
           borderBottomLeftRadius: 0,
           borderBottomRightRadius: 0,
           borderTopLeftRadius: 0,
           borderTopRightRadius: 0,
-          boxShadow: "none", // Remove shadow on web
-          zIndex: 2000, // Ensure navbar stays on top
+          boxShadow: "none", 
+          zIndex: 2000, 
         },
         default: {
           left: 8,
@@ -172,10 +169,8 @@ const MobileNav = ({
             console.log("Plus icon pressed");
             try {
               await Haptics.selectionAsync();
-              // Toggle post creator menu visibility
+             
               setIsMenuVisible(true);
-              // Add back navigation to createPost - it's needed for the image editor flow
-              // The app is likely using a mix of Expo Router and React Navigation
               navigation.navigate("createPost");
             } catch (error) {
               console.error("Error handling plus icon press:", error);

@@ -9,12 +9,11 @@ const { width } = Dimensions.get('window');
  * Skeleton loader component for a single post item on the home screen
  */
 const PostItemSkeletonLoader: React.FC = () => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { theme, isDarkMode } = useTheme();
   const imageHeight = width;
 
   return (
-    <View style={[styles.postContainer, { backgroundColor: isDark ? '#1A1A1A' : '#FFFFFF' }]}>
+    <View style={[styles.postContainer, { backgroundColor: isDarkMode ? '#1A1A1A' : '#FFFFFF' }]}>
       {/* Header */}
       <View style={styles.postHeader}>
         <SkeletonLoader width={40} height={40} borderRadius={20} />
@@ -50,29 +49,10 @@ const PostItemSkeletonLoader: React.FC = () => {
  * Skeleton loader for the home screen, showing a story bar and multiple posts
  */
 const HomeSkeletonLoader: React.FC<{ postCount?: number }> = ({ postCount = 3 }) => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { theme, isDarkMode } = useTheme();
 
   return (
     <View style={styles.container}>
-      {/* Stories row */}
-      <View style={styles.storiesContainer}>
-        {/* "Your Story" item */}
-        <View style={styles.storyItem}>
-          <SkeletonLoader width={64} height={64} borderRadius={32} />
-          <SkeletonLoader width={64} height={12} style={styles.storyUsername} />
-        </View>
-        
-        {/* Other stories */}
-        {[...Array(4)].map((_, index) => (
-          <View key={index} style={styles.storyItem}>
-            <SkeletonLoader width={64} height={64} borderRadius={32} />
-            <SkeletonLoader width={64} height={12} style={styles.storyUsername} />
-          </View>
-        ))}
-      </View>
-
-      {/* Posts */}
       {[...Array(postCount)].map((_, index) => (
         <PostItemSkeletonLoader key={index} />
       ))}
@@ -88,7 +68,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     paddingVertical: 12,
     paddingHorizontal: 8,
-    marginTop: 80, // To account for the header height
+    
   },
   storyItem: {
     alignItems: 'center',
