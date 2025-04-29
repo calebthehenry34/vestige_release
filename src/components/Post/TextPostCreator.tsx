@@ -1,10 +1,18 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, Alert } from 'react-native';
-import MicroblogInput from './MicroblogInput';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Image,
+  Alert,
+} from 'react-native';
+// import MicroblogInput from './MicroblogInput';
 import TextPostInput from './TextPostInput';
 import { Post } from '../../types/post';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { postService } from '../../services/postService';
+import MicroblogInput from '@/src/screens/microblog/MicroblogInput';
 
 interface TextPostCreatorProps {
   isDark: boolean;
@@ -14,8 +22,8 @@ interface TextPostCreatorProps {
   onPostCreated: (post: Post) => void;
 }
 
-const TextPostCreator: React.FC<TextPostCreatorProps> = ({ 
-  isDark, 
+const TextPostCreator: React.FC<TextPostCreatorProps> = ({
+  isDark,
   username,
   profileImage,
   onClose,
@@ -36,44 +44,46 @@ const TextPostCreator: React.FC<TextPostCreatorProps> = ({
   return (
     <View style={styles.container}>
       {/* User Profile Header */}
-      <View style={[
-        styles.header,
-        { backgroundColor: isDark ? '#1a1a1a' : '#f5f5f5' }
-      ]}>
+      <View
+        style={[
+          styles.header,
+          { backgroundColor: isDark ? '#1a1a1a' : '#f5f5f5' },
+        ]}
+      >
         <View style={styles.headerContent}>
-          <TouchableOpacity 
-            onPress={onClose}
-            style={styles.backButton}
-          >
-            <MaterialCommunityIcons 
-              name="chevron-left" 
-              size={32} 
-              color={isDark ? '#fff' : '#000'} 
+          <TouchableOpacity onPress={onClose} style={styles.backButton}>
+            <MaterialCommunityIcons
+              name="chevron-left"
+              size={32}
+              color={isDark ? '#fff' : '#000'}
             />
           </TouchableOpacity>
           <View style={styles.profileContainer}>
             {profileImage ? (
-              <Image 
-                source={{ uri: profileImage }} 
+              <Image
+                source={{ uri: profileImage }}
                 style={styles.profileImage}
               />
             ) : (
-              <View style={[
-                styles.profilePlaceholder,
-                { backgroundColor: isDark ? '#333' : '#ddd' }
-              ]}>
-                <Text style={[
-                  styles.profileInitial,
-                  { color: isDark ? '#fff' : '#000' }
-                ]}>
+              <View
+                style={[
+                  styles.profilePlaceholder,
+                  { backgroundColor: isDark ? '#333' : '#ddd' },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.profileInitial,
+                    { color: isDark ? '#fff' : '#000' },
+                  ]}
+                >
                   {initial}
                 </Text>
               </View>
             )}
-            <Text style={[
-              styles.username,
-              { color: isDark ? '#fff' : '#000' }
-            ]}>
+            <Text
+              style={[styles.username, { color: isDark ? '#fff' : '#000' }]}
+            >
               {username || 'Anonymous'}
             </Text>
           </View>
@@ -81,55 +91,60 @@ const TextPostCreator: React.FC<TextPostCreatorProps> = ({
       </View>
 
       {/* Tab Selector */}
-      <View style={[
-        styles.tabContainer,
-        { backgroundColor: isDark ? '#1a1a1a' : '#f5f5f5' }
-      ]}>
-        <TouchableOpacity 
+      <View
+        style={[
+          styles.tabContainer,
+          { backgroundColor: isDark ? '#1a1a1a' : '#f5f5f5' },
+        ]}
+      >
+        <TouchableOpacity
           style={[
             styles.tab,
             activeTab === 'text' && [
               styles.activeTab,
-              { borderBottomColor: isDark ? '#fff' : '#000' }
-            ]
+              { borderBottomColor: isDark ? '#fff' : '#000' },
+            ],
           ]}
           onPress={() => setActiveTab('text')}
         >
-          <Text style={[
-            styles.tabText,
-            { color: isDark ? '#fff' : '#000' },
-            activeTab === 'text' && styles.activeTabText
-          ]}>
+          <Text
+            style={[
+              styles.tabText,
+              { color: isDark ? '#fff' : '#000' },
+              activeTab === 'text' && styles.activeTabText,
+            ]}
+          >
             Text Post
           </Text>
         </TouchableOpacity>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={[
             styles.tab,
             activeTab === 'microblog' && [
               styles.activeTab,
-              { borderBottomColor: isDark ? '#fff' : '#000' }
-            ]
+              { borderBottomColor: isDark ? '#fff' : '#000' },
+            ],
           ]}
           onPress={() => setActiveTab('microblog')}
         >
-          <Text style={[
-            styles.tabText,
-            { color: isDark ? '#fff' : '#000' },
-            activeTab === 'microblog' && styles.activeTabText
-          ]}>
+          <Text
+            style={[
+              styles.tabText,
+              { color: isDark ? '#fff' : '#000' },
+              activeTab === 'microblog' && styles.activeTabText,
+            ]}
+          >
             Microblog
           </Text>
         </TouchableOpacity>
       </View>
 
       {/* Content */}
-      <View style={[
-        styles.content,
-        { backgroundColor: isDark ? '#000' : '#fff' }
-      ]}>
+      <View
+        style={[styles.content, { backgroundColor: isDark ? '#000' : '#fff' }]}
+      >
         {activeTab === 'text' ? (
-          <TextPostInput 
+          <TextPostInput
             isDark={isDark}
             onShare={async (text) => {
               try {
@@ -143,7 +158,7 @@ const TextPostCreator: React.FC<TextPostCreatorProps> = ({
                   body: trimmedText,
                   attachments: [],
                   hashtags: [], // Extract hashtags from text if needed
-                  mentions: []  // Extract mentions from text if needed
+                  mentions: [], // Extract mentions from text if needed
                 });
 
                 // Normalize the response before passing to parent
@@ -158,23 +173,26 @@ const TextPostCreator: React.FC<TextPostCreatorProps> = ({
                   user: {
                     _id: post.user?._id || '',
                     username: post.user?.username || 'Unknown User',
-                    profilePicture: post.user?.profilePicture
+                    profilePicture: post.user?.profilePicture,
                   },
                   content: {
                     type: 'text' as const,
-                    body: trimmedText
-                  }
+                    body: trimmedText,
+                  },
                 };
                 onPostCreated(post);
                 onClose();
               } catch (error) {
                 console.error('Error creating post:', error);
-                Alert.alert('Error', 'Failed to create post. Please try again.');
+                Alert.alert(
+                  'Error',
+                  'Failed to create post. Please try again.'
+                );
               }
             }}
           />
         ) : (
-          <MicroblogInput 
+          <MicroblogInput
             isDark={isDark}
             username={username}
             profileImage={profileImage}

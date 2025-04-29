@@ -1224,7 +1224,10 @@ const HomeScreen = () => {
   // }, []);
 
   // return (
-  //   <Button title="Open Drawer" onPress={() => router.push('/createPost')} />
+  //   <Button
+  //     title="Open Drawer"
+  //     onPress={() => router.navigate('/create-post')}
+  //   />
   // );
 
   return (
@@ -1301,9 +1304,6 @@ const HomeScreen = () => {
               <TouchableOpacity
                 style={styles.profileButton}
                 onPress={() => {
-                  console.log(
-                    'Menu icon pressed, dispatching DrawerActions.openDrawer()'
-                  );
                   // navigation.getParent('drawer')?.openDrawer();
 
                   navigation.dispatch(DrawerActions.openDrawer());
@@ -1384,7 +1384,7 @@ const HomeScreen = () => {
               </Text>
               <TouchableOpacity
                 style={styles.exploreButton}
-                onPress={() => router.push('/(app)/(tabs)/explore')}
+                onPress={() => router.push('/explore')}
               >
                 <Text style={styles.exploreButtonText}>Go to Explore</Text>
               </TouchableOpacity>

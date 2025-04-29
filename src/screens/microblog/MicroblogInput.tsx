@@ -15,7 +15,11 @@ import {
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { RichEditor, RichToolbar, actions } from 'react-native-pell-rich-editor';
+import {
+  RichEditor,
+  RichToolbar,
+  actions,
+} from 'react-native-pell-rich-editor';
 import * as ImagePicker from 'expo-image-picker';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -32,14 +36,15 @@ interface MicroblogInputProps {
   onPostCreated?: (post: Post) => void;
 }
 
-const MicroblogInput: React.FC<MicroblogInputProps> = ({ 
+const MicroblogInput: React.FC<MicroblogInputProps> = ({
   isDark,
   username,
   profileImage,
   onClose,
   onPostCreated,
 }) => {
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [title, setTitle] = useState('');
   const [location, setLocation] = useState('');
   const [body, setBody] = useState('');
@@ -54,7 +59,10 @@ const MicroblogInput: React.FC<MicroblogInputProps> = ({
   const richText = useRef<RichEditor>(null);
 
   const countWords = (text: string) => {
-    return text.trim().split(/\s+/).filter(word => word.length > 0).length;
+    return text
+      .trim()
+      .split(/\s+/)
+      .filter((word) => word.length > 0).length;
   };
 
   const maxWords = 2000;
@@ -63,9 +71,13 @@ const MicroblogInput: React.FC<MicroblogInputProps> = ({
 
   const handleCoverPhotoSelect = async (): Promise<string | null> => {
     try {
-      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const { status } =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Permission Required', 'Please allow access to your photo library to select a cover photo.');
+        Alert.alert(
+          'Permission Required',
+          'Please allow access to your photo library to select a cover photo.'
+        );
         return null;
       }
 
@@ -77,7 +89,7 @@ const MicroblogInput: React.FC<MicroblogInputProps> = ({
         base64: false,
         exif: false,
         selectionLimit: 1,
-        allowsMultipleSelection: false
+        allowsMultipleSelection: false,
       });
 
       if (!result.canceled && result.assets[0].uri) {
@@ -104,7 +116,10 @@ const MicroblogInput: React.FC<MicroblogInputProps> = ({
 
   const handlePost = async () => {
     if (!title.trim() || !body.trim() || !coverPhoto) {
-      Alert.alert('Missing Content', 'Please add a title, content, and cover photo before posting.');
+      Alert.alert(
+        'Missing Content',
+        'Please add a title, content, and cover photo before posting.'
+      );
       return;
     }
 
@@ -113,37 +128,41 @@ const MicroblogInput: React.FC<MicroblogInputProps> = ({
 
       // Create form data with both image and post data
       const formData = new FormData();
-      
+
       // Add the image file
-      const imageUri = Platform.OS === 'ios' ? coverPhoto.replace('file://', '') : coverPhoto;
+      const imageUri =
+        Platform.OS === 'ios' ? coverPhoto.replace('file://', '') : coverPhoto;
       console.log('Image URI:', imageUri);
-      
+
       // Create image file object
       const timestamp = Date.now();
       const imageFile = {
         uri: imageUri,
         type: 'image/jpeg',
-        name: `cover-${timestamp}.jpg`
+        name: `cover-${timestamp}.jpg`,
       };
       console.log('Image file:', imageFile);
-      
+
       // Append image to form data with proper iOS path handling
       formData.append('image', {
         ...imageFile,
-        uri: Platform.OS === 'ios' ? imageUri.replace('file://', '') : imageUri
+        uri: Platform.OS === 'ios' ? imageUri.replace('file://', '') : imageUri,
       } as any);
 
       // Extract formatting and clean text from HTML
       const { text, formatting } = extractFormattingFromHTML(body);
 
       // Add post metadata
-      formData.append('content', JSON.stringify({
-        type: 'microblog',
-        title: titleCase(title.trim()),
-        body: text.trim(),
-        formatting,
-        location: location.trim() || undefined
-      }));
+      formData.append(
+        'content',
+        JSON.stringify({
+          type: 'microblog',
+          title: titleCase(title.trim()),
+          body: text.trim(),
+          formatting,
+          location: location.trim() || undefined,
+        })
+      );
 
       console.log('Creating microblog post:', {
         url: `${config.API_URL}/posts`,
@@ -151,13 +170,15 @@ const MicroblogInput: React.FC<MicroblogInputProps> = ({
           type: 'microblog',
           title: title.trim(),
           body: body.trim(),
-          location: location.trim() || undefined
+          location: location.trim() || undefined,
         },
-        imageFile
+        imageFile,
       });
 
       // Create post with image using postService
-      const result = await postService.createMicroblogPreviewPost({ content: formData });
+      const result = await postService.createMicroblogPreviewPost({
+        content: formData,
+      });
       console.log('Post created successfully:', result);
 
       // Normalize the response before passing to parent
@@ -172,22 +193,29 @@ const MicroblogInput: React.FC<MicroblogInputProps> = ({
         user: {
           _id: result.user?._id || '',
           username: result.user?.username || 'Unknown User',
-          profilePicture: result.user?.profilePicture
-        }
+          profilePicture: result.user?.profilePicture,
+        },
       };
 
       if (onClose) {
         onClose();
       }
-      
+
       if (onPostCreated) {
         onPostCreated(normalizedPost);
       }
     } catch (error) {
       console.error('Failed to create post:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Failed to create post';
-      if (errorMessage.includes('Session expired') || errorMessage.includes('Please log in')) {
-        Alert.alert('Session Expired', 'Your session has expired. Please log in again.');
+      const errorMessage =
+        error instanceof Error ? error.message : 'Failed to create post';
+      if (
+        errorMessage.includes('Session expired') ||
+        errorMessage.includes('Please log in')
+      ) {
+        Alert.alert(
+          'Session Expired',
+          'Your session has expired. Please log in again.'
+        );
         // Let the parent component handle navigation to login
         if (onClose) {
           onClose();
@@ -201,27 +229,29 @@ const MicroblogInput: React.FC<MicroblogInputProps> = ({
   };
 
   return (
-    <ScrollView 
+    <ScrollView
       ref={scrollViewRef}
       style={styles.container}
       keyboardShouldPersistTaps="always"
     >
       {/* Title Section */}
-      <TouchableOpacity 
+      <TouchableOpacity
         style={[
           styles.section,
-          { backgroundColor: isDark ? '#222' : '#f0f0f0' }
+          { backgroundColor: isDark ? '#222' : '#f0f0f0' },
         ]}
         onPress={() => setIsTitleExpanded(!isTitleExpanded)}
         activeOpacity={0.7}
       >
         <View style={styles.sectionHeader}>
-          <MaterialCommunityIcons 
-            name={isTitleExpanded ? 'chevron-up' : 'chevron-down'} 
-            size={24} 
-            color={isDark ? '#fff' : '#000'} 
+          <MaterialCommunityIcons
+            name={isTitleExpanded ? 'chevron-up' : 'chevron-down'}
+            size={24}
+            color={isDark ? '#fff' : '#000'}
           />
-          <Text style={[styles.sectionTitle, { color: isDark ? '#fff' : '#000' }]}>
+          <Text
+            style={[styles.sectionTitle, { color: isDark ? '#fff' : '#000' }]}
+          >
             Title
           </Text>
         </View>
@@ -229,10 +259,7 @@ const MicroblogInput: React.FC<MicroblogInputProps> = ({
           <View style={styles.titleContainer}>
             <View style={styles.titleInputContainer}>
               <TextInput
-                style={[
-                  styles.titleInput,
-                  { color: isDark ? '#fff' : '#000' }
-                ]}
+                style={[styles.titleInput, { color: isDark ? '#fff' : '#000' }]}
                 placeholder="Add a title..."
                 placeholderTextColor={isDark ? '#666' : '#999'}
                 value={title}
@@ -240,23 +267,25 @@ const MicroblogInput: React.FC<MicroblogInputProps> = ({
                 multiline
                 maxLength={100}
               />
-              <Text style={[
-                styles.wordCounter,
-                { color: isDark ? '#666' : '#999' }
-              ]}>
+              <Text
+                style={[
+                  styles.wordCounter,
+                  { color: isDark ? '#666' : '#999' },
+                ]}
+              >
                 {titleWordCount}/{maxTitleWords}
               </Text>
             </View>
             <View style={styles.locationContainer}>
-              <MaterialCommunityIcons 
-                name="map-marker" 
-                size={24} 
-                color={isDark ? '#fff' : '#000'} 
+              <MaterialCommunityIcons
+                name="map-marker"
+                size={24}
+                color={isDark ? '#fff' : '#000'}
               />
               <TextInput
                 style={[
                   styles.locationInput,
-                  { color: isDark ? '#fff' : '#000' }
+                  { color: isDark ? '#fff' : '#000' },
                 ]}
                 placeholder="Add location"
                 placeholderTextColor={isDark ? '#666' : '#999'}
@@ -269,21 +298,25 @@ const MicroblogInput: React.FC<MicroblogInputProps> = ({
       </TouchableOpacity>
 
       {/* Rich Text Editor Section */}
-      <View style={[
-        styles.section,
-        { backgroundColor: isDark ? '#222' : '#f0f0f0' }
-      ]}>
-        <TouchableOpacity 
+      <View
+        style={[
+          styles.section,
+          { backgroundColor: isDark ? '#222' : '#f0f0f0' },
+        ]}
+      >
+        <TouchableOpacity
           onPress={() => setIsEditorExpanded(!isEditorExpanded)}
           activeOpacity={0.7}
         >
           <View style={styles.sectionHeader}>
-            <MaterialCommunityIcons 
-              name={isEditorExpanded ? 'chevron-up' : 'chevron-down'} 
-              size={24} 
-              color={isDark ? '#fff' : '#000'} 
+            <MaterialCommunityIcons
+              name={isEditorExpanded ? 'chevron-up' : 'chevron-down'}
+              size={24}
+              color={isDark ? '#fff' : '#000'}
             />
-            <Text style={[styles.sectionTitle, { color: isDark ? '#fff' : '#000' }]}>
+            <Text
+              style={[styles.sectionTitle, { color: isDark ? '#fff' : '#000' }]}
+            >
               Content
             </Text>
           </View>
@@ -309,21 +342,25 @@ const MicroblogInput: React.FC<MicroblogInputProps> = ({
               ]}
               iconMap={{
                 [actions.heading1]: ({ tintColor }: { tintColor: string }) => (
-                  <Text style={[styles.toolbarButton, { color: tintColor }]}>H1</Text>
+                  <Text style={[styles.toolbarButton, { color: tintColor }]}>
+                    H1
+                  </Text>
                 ),
                 [actions.heading2]: ({ tintColor }: { tintColor: string }) => (
-                  <Text style={[styles.toolbarButton, { color: tintColor }]}>H2</Text>
+                  <Text style={[styles.toolbarButton, { color: tintColor }]}>
+                    H2
+                  </Text>
                 ),
               }}
               style={[
                 styles.richToolbar,
-                { backgroundColor: isDark ? '#222' : '#f0f0f0' }
+                { backgroundColor: isDark ? '#222' : '#f0f0f0' },
               ]}
             />
-            
+
             <RichEditor
               ref={richText}
-              onChange={text => {
+              onChange={(text) => {
                 try {
                   // Store raw text for word count
                   const textOnly = text.replace(/<[^>]*>/g, ' ').trim();
@@ -334,7 +371,9 @@ const MicroblogInput: React.FC<MicroblogInputProps> = ({
                 } catch (error) {
                   console.error('Error processing rich text:', error);
                   setBody(text);
-                  setCurrentWordCount(countWords(text.replace(/<[^>]*>/g, ' ')));
+                  setCurrentWordCount(
+                    countWords(text.replace(/<[^>]*>/g, ' '))
+                  );
                 }
               }}
               initialContentHTML={`<div style="font-family: Roobert !important;"><p style="font-family: Roobert !important;">${body || '<br>'}</p></div>`}
@@ -405,10 +444,10 @@ const MicroblogInput: React.FC<MicroblogInputProps> = ({
                   if (richText.current) {
                     // Convert pasted content to plain text
                     const plainText = data.replace(/<[^>]*>/g, ' ').trim();
-                    
+
                     // Insert at cursor position
                     richText.current.insertText(plainText);
-                    
+
                     return false; // Prevent default paste behavior
                   }
                 } catch (error) {
@@ -419,25 +458,31 @@ const MicroblogInput: React.FC<MicroblogInputProps> = ({
             />
 
             <View style={styles.editorOverlay}>
-              <Text style={[
-                styles.editorWordCounter,
-                { color: isDark ? '#fff' : '#000' },
-                currentWordCount > maxWords && styles.wordCounterError
-              ]}>
+              <Text
+                style={[
+                  styles.editorWordCounter,
+                  { color: isDark ? '#fff' : '#000' },
+                  currentWordCount > maxWords && styles.wordCounterError,
+                ]}
+              >
                 {currentWordCount}/{maxWords}
               </Text>
               {showScrollTop && (
-                <TouchableOpacity 
+                <TouchableOpacity
                   style={[
                     styles.scrollTopButton,
-                    { backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)' }
+                    {
+                      backgroundColor: isDark
+                        ? 'rgba(255,255,255,0.1)'
+                        : 'rgba(0,0,0,0.1)',
+                    },
                   ]}
                   onPress={scrollToTop}
                 >
-                  <MaterialCommunityIcons 
-                    name="chevron-up" 
-                    size={24} 
-                    color={isDark ? '#fff' : '#000'} 
+                  <MaterialCommunityIcons
+                    name="chevron-up"
+                    size={24}
+                    color={isDark ? '#fff' : '#000'}
                   />
                 </TouchableOpacity>
               )}
@@ -447,27 +492,29 @@ const MicroblogInput: React.FC<MicroblogInputProps> = ({
       </View>
 
       {/* Preview Section */}
-      <TouchableOpacity 
+      <TouchableOpacity
         style={[
           styles.section,
-          { backgroundColor: isDark ? '#222' : '#f0f0f0' }
+          { backgroundColor: isDark ? '#222' : '#f0f0f0' },
         ]}
         onPress={() => setIsPreviewExpanded(!isPreviewExpanded)}
         activeOpacity={0.7}
       >
         <View style={styles.sectionHeader}>
-          <MaterialCommunityIcons 
-            name={isPreviewExpanded ? 'chevron-up' : 'chevron-down'} 
-            size={24} 
-            color={isDark ? '#fff' : '#000'} 
+          <MaterialCommunityIcons
+            name={isPreviewExpanded ? 'chevron-up' : 'chevron-down'}
+            size={24}
+            color={isDark ? '#fff' : '#000'}
           />
-          <Text style={[styles.sectionTitle, { color: isDark ? '#fff' : '#000' }]}>
+          <Text
+            style={[styles.sectionTitle, { color: isDark ? '#fff' : '#000' }]}
+          >
             Preview
           </Text>
         </View>
         {isPreviewExpanded && (
           <View style={styles.previewContainer}>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.previewImageContainer}
               onPress={async () => {
                 try {
@@ -483,7 +530,7 @@ const MicroblogInput: React.FC<MicroblogInputProps> = ({
             >
               {coverPhoto ? (
                 <>
-                  <Image 
+                  <Image
                     source={{ uri: coverPhoto }}
                     style={styles.previewImage}
                     resizeMode="cover"
@@ -499,17 +546,19 @@ const MicroblogInput: React.FC<MicroblogInputProps> = ({
                       <View style={styles.previewMetadata}>
                         <View style={styles.previewUser}>
                           {profileImage ? (
-                            <Image 
+                            <Image
                               source={{ uri: profileImage }}
                               style={styles.previewAvatar}
                             />
                           ) : (
-                            <View style={[
-                              styles.previewAvatarPlaceholder,
-                              { backgroundColor: isDark ? '#333' : '#ddd' }
-                            ]}>
+                            <View
+                              style={[
+                                styles.previewAvatarPlaceholder,
+                                { backgroundColor: isDark ? '#333' : '#ddd' },
+                              ]}
+                            >
                               <Text style={styles.previewAvatarInitial}>
-                                {username.charAt(0).toUpperCase()}
+                                {username?.charAt(0)?.toUpperCase()}
                               </Text>
                             </View>
                           )}
@@ -523,8 +572,12 @@ const MicroblogInput: React.FC<MicroblogInputProps> = ({
                           <>
                             <Text style={styles.previewDot}>•</Text>
                             <Text style={styles.previewLocation}>
-                              <MaterialCommunityIcons name="map-marker" size={14} color="#fff" />
-                              {' '}{location}
+                              <MaterialCommunityIcons
+                                name="map-marker"
+                                size={14}
+                                color="#fff"
+                              />{' '}
+                              {location}
                             </Text>
                           </>
                         )}
@@ -534,30 +587,40 @@ const MicroblogInput: React.FC<MicroblogInputProps> = ({
                 </>
               ) : (
                 <View style={styles.previewPlaceholder}>
-                  <MaterialCommunityIcons 
-                    name="image-plus" 
-                    size={32} 
-                    color={isDark ? '#666' : '#999'} 
+                  <MaterialCommunityIcons
+                    name="image-plus"
+                    size={32}
+                    color={isDark ? '#666' : '#999'}
                   />
-                  <Text style={[styles.previewPlaceholderText, { color: isDark ? '#666' : '#999' }]}>
+                  <Text
+                    style={[
+                      styles.previewPlaceholderText,
+                      { color: isDark ? '#666' : '#999' },
+                    ]}
+                  >
                     Add Cover Photo (4:5)
                   </Text>
                 </View>
               )}
             </TouchableOpacity>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={[
                 styles.postButton,
                 { backgroundColor: isDark ? '#fff' : '#000' },
-                (!title.trim() || !body.trim() || !coverPhoto || isPosting) && styles.postButtonDisabled
+                (!title.trim() || !body.trim() || !coverPhoto || isPosting) &&
+                  styles.postButtonDisabled,
               ]}
               onPress={handlePost}
-              disabled={!title.trim() || !body.trim() || !coverPhoto || isPosting}
+              disabled={
+                !title.trim() || !body.trim() || !coverPhoto || isPosting
+              }
             >
-              <Text style={[
-                styles.postButtonText,
-                { color: isDark ? '#000' : '#fff' }
-              ]}>
+              <Text
+                style={[
+                  styles.postButtonText,
+                  { color: isDark ? '#000' : '#fff' },
+                ]}
+              >
                 {isPosting ? 'Posting...' : 'Post'}
               </Text>
             </TouchableOpacity>
@@ -678,7 +741,7 @@ const styles = StyleSheet.create({
   },
   previewImageContainer: {
     width: '100%',
-    aspectRatio: 4/5,
+    aspectRatio: 4 / 5,
     borderRadius: 8,
     overflow: 'hidden',
     marginBottom: 16,
@@ -761,7 +824,7 @@ const styles = StyleSheet.create({
   },
   previewPlaceholder: {
     width: '100%',
-    aspectRatio: 4/5,
+    aspectRatio: 4 / 5,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: 'rgba(0,0,0,0.1)',

@@ -15,14 +15,12 @@ import {
   ScrollView, // Import ScrollView
 } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
-import { getMediaUrl } from '../utils/imageUtils';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useUploadManager } from '../hooks/useUploadManager';
 import { useUpload } from '../context/UploadContext';
-import storyService from '../services/storyService';
-import { StoryGroup } from '../types/story';
-import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+
+import { Feather } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MainStackParamList } from '../types/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -30,10 +28,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import AdvancedTextEditor from '../features/mediaEditor/components/AdvancedTextEditor'; // Import new editor
 import StickerPicker from '../features/mediaEditor/components/VideoEditor/StickerPicker';
 import VideoEditor from '../features/mediaEditor/components/VideoEditor/VideoEditor';
-import LikeAvatarGroup from '../components/Common/LikeAvatarGroup';
-import { LinearGradient } from 'expo-linear-gradient';
-import PostCommentsDrawer from '../components/Post/PostCommentsDrawer';
 import * as Haptics from 'expo-haptics';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 
 type Props = NativeStackScreenProps<MainStackParamList, 'StoryCreator'>;
 
@@ -75,26 +71,27 @@ type StoryEngagement = {
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
-const StoryCreator = ({ route, navigation }: Props) => {
+const StoryCreator = () => {
   // Context hooks
   const { user } = useAuth();
   const { uploadStory } = useUploadManager();
   const { uploadState } = useUpload();
-
+  const params = useLocalSearchParams();
+  const navigation = useNavigation();
   // Extract params with safe defaults and better naming
-  const mediaUri = route.params.videoUri || '';
-  const isImage = route.params.isImage || false;
-  const isStory = route.params.isStory || false;
+  const mediaUri = params.videoUri || '';
+  const isImage = params.isImage || false;
+  const isStory = params.isStory || false;
 
   // Ensure we always have a valid userId - prefer route param but fall back to current user
-  const routeUserId = route.params.userId || '';
-  const userId = routeUserId || (user?.id || '');
+  const routeUserId = params.userId || '';
+  const userId = routeUserId || user?.id || '';
 
   // Debug logs for troubleshooting
   console.log('[StoryCreator] User ID sources:', {
     routeUserId,
     contextUserId: user?.id || 'no user in context',
-    finalUserId: userId
+    finalUserId: userId,
   });
 
   // Theme setup
@@ -120,7 +117,9 @@ const StoryCreator = ({ route, navigation }: Props) => {
   const [showControls, setShowControls] = useState(true);
   const [showComments, setShowComments] = useState(false);
   const [showFullscreenPreview, setShowFullscreenPreview] = useState(false);
-  const [activeToolTab, setActiveToolTab] = useState<'text' | 'emoji' | 'trim' | 'tag' | null>(null); // Add 'tag'
+  const [activeToolTab, setActiveToolTab] = useState<
+    'text' | 'emoji' | 'trim' | 'tag' | null
+  >(null); // Add 'tag'
 
   // Animation values
   const controlsOpacity = useRef(new Animated.Value(1)).current;
@@ -131,7 +130,7 @@ const StoryCreator = ({ route, navigation }: Props) => {
     likes: [],
     viewCount: 0,
     commentCount: 0,
-    isLiked: false
+    isLiked: false,
   });
 
   // Enhanced refs
@@ -146,53 +145,93 @@ const StoryCreator = ({ route, navigation }: Props) => {
     user: {
       _id: user?.id || 'anonymous',
       username: user?.username || 'Anonymous',
-      profilePicture: user?.profilePicture
+      profilePicture: user?.profilePicture,
     },
     content: {
       type: 'media' as const,
       mediaItems: [],
       mediaType: 'image' as const,
-      location: undefined
+      location: undefined,
     },
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     comments: [],
     likes: storyEngagement.likes,
     commentsCount: 0,
-    likesCount: storyEngagement.likes.length
+    likesCount: storyEngagement.likes.length,
   };
 
   // Process URI safely with better naming
-  const processedUri = Platform.OS === 'ios' && mediaUri ? mediaUri.replace('file://', '') : mediaUri;
+  const processedUri =
+    Platform.OS === 'ios' && mediaUri
+      ? mediaUri.replace('file://', '')
+      : mediaUri;
 
   // Initialize player unconditionally to satisfy Rules of Hooks
   const playerInstance = useVideoPlayer(processedUri || '');
-  const player = !isImage && isVideoMounted && processedUri ? playerInstance : null;
+  const player =
+    !isImage && isVideoMounted && processedUri ? playerInstance : null;
 
   // Enhanced tool button handlers
-  const handleToolSelect = useCallback((tool: 'text' | 'emoji' | 'trim' | 'tag' | null) => { // Add 'tag'
-    if (tool === activeToolTab) {
-      setActiveToolTab(null);
-      setShowTextEditor(false);
-      setShowEmojiPicker(false);
-      setShowTrimmer(false);
-      setShowUserTagging(false); // Close tagging UI
-      return;
-    }
-    setActiveToolTab(tool);
-    switch (tool) {
-      case 'text': setShowTextEditor(true); setShowEmojiPicker(false); setShowTrimmer(false); setShowUserTagging(false); break;
-      case 'emoji': setShowTextEditor(false); setShowEmojiPicker(true); setShowTrimmer(false); setShowUserTagging(false); break;
-      case 'trim': if (isImage) return; setShowTextEditor(false); setShowEmojiPicker(false); setShowTrimmer(true); setShowUserTagging(false); break;
-      case 'tag': setShowTextEditor(false); setShowEmojiPicker(false); setShowTrimmer(false); setShowUserTagging(true); break; // Handle tagging
-    }
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  }, [activeToolTab, isImage]);
+  const handleToolSelect = useCallback(
+    (tool: 'text' | 'emoji' | 'trim' | 'tag' | null) => {
+      // Add 'tag'
+      if (tool === activeToolTab) {
+        setActiveToolTab(null);
+        setShowTextEditor(false);
+        setShowEmojiPicker(false);
+        setShowTrimmer(false);
+        setShowUserTagging(false); // Close tagging UI
+        return;
+      }
+      setActiveToolTab(tool);
+      switch (tool) {
+        case 'text':
+          setShowTextEditor(true);
+          setShowEmojiPicker(false);
+          setShowTrimmer(false);
+          setShowUserTagging(false);
+          break;
+        case 'emoji':
+          setShowTextEditor(false);
+          setShowEmojiPicker(true);
+          setShowTrimmer(false);
+          setShowUserTagging(false);
+          break;
+        case 'trim':
+          if (isImage) return;
+          setShowTextEditor(false);
+          setShowEmojiPicker(false);
+          setShowTrimmer(true);
+          setShowUserTagging(false);
+          break;
+        case 'tag':
+          setShowTextEditor(false);
+          setShowEmojiPicker(false);
+          setShowTrimmer(false);
+          setShowUserTagging(true);
+          break; // Handle tagging
+      }
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    },
+    [activeToolTab, isImage]
+  );
 
-  const handleTextPress = useCallback(() => handleToolSelect('text'), [handleToolSelect]);
-  const handleEmojiPress = useCallback(() => handleToolSelect('emoji'), [handleToolSelect]);
-  const handleTrimPress = useCallback(() => { if (!isImage) handleToolSelect('trim'); }, [handleToolSelect, isImage]);
-  const handleTagPress = useCallback(() => handleToolSelect('tag'), [handleToolSelect]); // Handler for tag button
+  const handleTextPress = useCallback(
+    () => handleToolSelect('text'),
+    [handleToolSelect]
+  );
+  const handleEmojiPress = useCallback(
+    () => handleToolSelect('emoji'),
+    [handleToolSelect]
+  );
+  const handleTrimPress = useCallback(() => {
+    if (!isImage) handleToolSelect('trim');
+  }, [handleToolSelect, isImage]);
+  const handleTagPress = useCallback(
+    () => handleToolSelect('tag'),
+    [handleToolSelect]
+  ); // Handler for tag button
 
   // Toggle UI controls (currently always visible)
   const toggleControls = useCallback(() => {
@@ -202,21 +241,40 @@ const StoryCreator = ({ route, navigation }: Props) => {
   // Like interaction handler
   const handleLike = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setStoryEngagement(prev => {
+    setStoryEngagement((prev) => {
       const isCurrentlyLiked = prev.isLiked;
       let newLikes = [...prev.likes];
-      if (isCurrentlyLiked && user) newLikes = newLikes.filter(like => like._id !== user.id);
-      else if (!isCurrentlyLiked && user) newLikes.push({ _id: user.id, username: user.username || 'User', profilePicture: user.profilePicture });
+      if (isCurrentlyLiked && user)
+        newLikes = newLikes.filter((like) => like._id !== user.id);
+      else if (!isCurrentlyLiked && user)
+        newLikes.push({
+          _id: user.id,
+          username: user.username || 'User',
+          profilePicture: user.profilePicture,
+        });
       return { ...prev, likes: newLikes, isLiked: !isCurrentlyLiked };
     });
   }, [user]);
 
   // Effect for initial setup and cleanup
   useEffect(() => {
-    if (mediaUri) console.log('[StoryCreator] Mounted with params:', { mediaUri: mediaUri.split('/').pop(), isImage, isStory, userId });
+    if (mediaUri)
+      console.log('[StoryCreator] Mounted with params:', {
+        mediaUri: mediaUri.split('/').pop(),
+        isImage,
+        isStory,
+        userId,
+      });
     setShowControls(true);
-    Animated.timing(controlsOpacity, { toValue: 1, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-    return () => { if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current); };
+    Animated.timing(controlsOpacity, {
+      toValue: 1,
+      duration: 300,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+    return () => {
+      if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
+    };
   }, [mediaUri, isImage, isStory, userId, controlsOpacity]);
 
   // Video cleanup logic
@@ -225,19 +283,27 @@ const StoryCreator = ({ route, navigation }: Props) => {
     cleanupInProgress.current = true;
     try {
       if (subscriptionRef.current) {
-        try { subscriptionRef.current.remove(); } catch (error) { console.log('Subscription removal error (non-critical):', error); }
+        try {
+          subscriptionRef.current.remove();
+        } catch (error) {
+          console.log('Subscription removal error (non-critical):', error);
+        }
         subscriptionRef.current = null;
       }
       playerRef.current = null;
       setIsVideoMounted(false);
-    } catch (error) { console.log('Video cleanup error (non-critical):', error); }
-    finally { cleanupInProgress.current = false; }
+    } catch (error) {
+      console.log('Video cleanup error (non-critical):', error);
+    } finally {
+      cleanupInProgress.current = false;
+    }
   }, [isImage]);
 
   // Navigation cleanup logic
   const handleNavigationCleanup = useCallback(async () => {
-    setIsLoading(true); setIsMediaReady(false);
-    await new Promise<void>(resolve => setTimeout(resolve, 10));
+    setIsLoading(true);
+    setIsMediaReady(false);
+    await new Promise<void>((resolve) => setTimeout(resolve, 10));
     if (!isImage) await cleanupVideo();
   }, [cleanupVideo, isImage]);
 
@@ -247,95 +313,186 @@ const StoryCreator = ({ route, navigation }: Props) => {
     let isMounted = true;
     const initializePlayer = async () => {
       try {
-        playerRef.current = player; player.loop = true; player.muted = false;
+        playerRef.current = player;
+        player.loop = true;
+        player.muted = false;
         const sub = player.addListener('statusChange', (event) => {
           if (!isMounted || !isVideoMounted) return;
           if (event.status === 'readyToPlay') {
-            setIsLoading(false); setIsMediaReady(true);
+            setIsLoading(false);
+            setIsMediaReady(true);
             if (isVideoMounted) player.play();
           } else if (event.status === 'error') {
-            setIsLoading(false); console.error('Error loading video:', event.error);
-            Alert.alert('Media Error', 'Failed to load video.', [{ text: 'OK', onPress: () => { cleanupVideo(); navigation.goBack(); }}]);
+            setIsLoading(false);
+            console.error('Error loading video:', event.error);
+            Alert.alert('Media Error', 'Failed to load video.', [
+              {
+                text: 'OK',
+                onPress: () => {
+                  cleanupVideo();
+                  router.back();
+                },
+              },
+            ]);
           }
         });
         subscriptionRef.current = sub;
       } catch (error) {
         console.warn('Video setup error:', error);
-        if (isMounted) Alert.alert('Setup Error', 'Could not set up video player.', [{ text: 'OK', onPress: () => { cleanupVideo(); navigation.goBack(); }}]);
+        if (isMounted)
+          Alert.alert('Setup Error', 'Could not set up video player.', [
+            {
+              text: 'OK',
+              onPress: () => {
+                cleanupVideo();
+                router.back();
+              },
+            },
+          ]);
       }
     };
     initializePlayer();
-    return () => { isMounted = false; cleanupVideo().catch(error => console.warn('Effect cleanup error:', error)); };
-  }, [player, navigation, isVideoMounted, cleanupVideo, isImage, processedUri]);
+    return () => {
+      isMounted = false;
+      cleanupVideo().catch((error) =>
+        console.warn('Effect cleanup error:', error)
+      );
+    };
+  }, [player, isVideoMounted, cleanupVideo, isImage, processedUri]);
 
   // Navigation listener for cleanup and discard confirmation
   useEffect(() => {
     const unsubscribe = navigation.addListener('beforeRemove', async (e) => {
       e.preventDefault();
-      if (textOverlays.length > 0 || stickers.length > 0 || taggedUsers.length > 0) { // Include taggedUsers in check
+      if (
+        textOverlays.length > 0 ||
+        stickers.length > 0 ||
+        taggedUsers.length > 0
+      ) {
+        // Include taggedUsers in check
         Alert.alert('Discard Changes?', 'You have unsaved changes. Discard?', [
           { text: 'Stay', style: 'cancel', onPress: () => {} },
-          { text: 'Discard', style: 'destructive', onPress: async () => { await handleNavigationCleanup(); navigation.dispatch(e.data.action); }}
+          {
+            text: 'Discard',
+            style: 'destructive',
+            onPress: async () => {
+              await handleNavigationCleanup();
+              navigation.dispatch(e.data.action);
+            },
+          },
         ]);
       } else {
-        await handleNavigationCleanup(); navigation.dispatch(e.data.action);
+        await handleNavigationCleanup();
+        navigation.dispatch(e.data.action);
       }
     });
-    return () => { unsubscribe(); handleNavigationCleanup().catch(error => console.warn('Cleanup error during unmount:', error)); };
-  }, [navigation, handleNavigationCleanup, textOverlays, stickers, taggedUsers]); // Add taggedUsers dependency
+    return () => {
+      unsubscribe();
+      handleNavigationCleanup().catch((error) =>
+        console.warn('Cleanup error during unmount:', error)
+      );
+    };
+  }, [handleNavigationCleanup, textOverlays, stickers, taggedUsers]); // Add taggedUsers dependency
 
   // Post handler
   const handlePost = async () => {
     console.log('[StoryCreator] handlePost triggered.');
-    if (!processedUri) { Alert.alert('Error', 'Media file not available'); return; }
+    if (!processedUri) {
+      Alert.alert('Error', 'Media file not available');
+      return;
+    }
     try {
-      setIsPosting(true); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      if (!isImage && !isMediaReady) { Alert.alert('Error', 'Media not ready.'); setIsPosting(false); return; }
-      if (!isStory || !userId) { Alert.alert('Error', 'Cannot upload story.'); setIsPosting(false); return; }
+      setIsPosting(true);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      if (!isImage && !isMediaReady) {
+        Alert.alert('Error', 'Media not ready.');
+        setIsPosting(false);
+        return;
+      }
+      if (!isStory || !userId) {
+        Alert.alert('Error', 'Cannot upload story.');
+        setIsPosting(false);
+        return;
+      }
       try {
-        console.log('[StoryCreator] Starting story upload call:', { isImage, uri: processedUri.split('/').pop(), userId, options: { trimStart: isImage ? undefined : trimStart, trimEnd: isImage ? undefined : trimEnd, hasText: textOverlays.length > 0, hasStickers: stickers.length > 0, hasTaggedUsers: taggedUsers.length > 0 } });
+        console.log('[StoryCreator] Starting story upload call:', {
+          isImage,
+          uri: processedUri.split('/').pop(),
+          userId,
+          options: {
+            trimStart: isImage ? undefined : trimStart,
+            trimEnd: isImage ? undefined : trimEnd,
+            hasText: textOverlays.length > 0,
+            hasStickers: stickers.length > 0,
+            hasTaggedUsers: taggedUsers.length > 0,
+          },
+        });
         const uploadPromise = uploadStory(processedUri, {
           trimStart: isImage ? undefined : trimStart,
           trimEnd: isImage ? undefined : trimEnd,
-          text: textOverlays?.map(overlay => ({
+          text: textOverlays?.map((overlay) => ({
             content: overlay.content,
             position: overlay.position,
             scale: overlay.scale,
             style: overlay.style,
-            mentions: overlay.mentions // Pass mentions if implemented
+            mentions: overlay.mentions, // Pass mentions if implemented
           })),
           stickers,
           taggedUsers, // Pass tagged users
-          userId
+          userId,
         });
         console.log('[StoryCreator] Initiating background story upload...');
 
         // Initiate upload but don't await it
-        uploadPromise.catch(uploadError => {
+        uploadPromise.catch((uploadError) => {
           // Log errors, but don't block navigation or show immediate alert
-          console.error('[StoryCreator] Background story upload FAILED:', uploadError);
+          console.error(
+            '[StoryCreator] Background story upload FAILED:',
+            uploadError
+          );
           // Optionally, use a global notification system to inform the user later
         });
 
         // Navigate away immediately
         console.log('[StoryCreator] Navigating away after initiating upload.');
         await handleNavigationCleanup();
-        navigation.navigate('Home', { refresh: true });
-
+        router.replace('/(app)/(stacks)/(tabs)?refresh=true');
+        // navigation.navigate('Home', { refresh: true });
       } catch (error: any) {
         // Handle errors *before* initiating the upload (e.g., validation)
-        if (error.message?.includes('413') || error.message?.toLowerCase().includes('too large')) Alert.alert('File Too Large', isImage ? 'Image too large.' : 'Video too large.');
-        else Alert.alert('Setup Error', error instanceof Error ? `Failed: ${error.message}` : 'Failed to prepare upload.');
+        if (
+          error.message?.includes('413') ||
+          error.message?.toLowerCase().includes('too large')
+        )
+          Alert.alert(
+            'File Too Large',
+            isImage ? 'Image too large.' : 'Video too large.'
+          );
+        else
+          Alert.alert(
+            'Setup Error',
+            error instanceof Error
+              ? `Failed: ${error.message}`
+              : 'Failed to prepare upload.'
+          );
         console.error('[StoryCreator] Pre-upload error:', error);
       }
-    } catch (error) { console.error('[StoryCreator] Error in handlePost:', error); }
-    finally { setIsPosting(false); }
+    } catch (error) {
+      console.error('[StoryCreator] Error in handlePost:', error);
+    } finally {
+      setIsPosting(false);
+    }
   };
 
   // Close handler
   const handleClose = async () => {
-    try { await handleNavigationCleanup(); navigation.goBack(); }
-    catch (error) { console.warn('Close cleanup error:', error); navigation.goBack(); }
+    try {
+      await handleNavigationCleanup();
+    } catch (error) {
+      console.warn('Close cleanup error:', error);
+    } finally {
+      router.back();
+    }
   };
 
   return (
@@ -351,14 +508,24 @@ const StoryCreator = ({ route, navigation }: Props) => {
         {/* Tagged Users Pill Container */}
         <View style={styles.taggedUsersContainer}>
           {taggedUsers.length > 0 && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.taggedUsersScroll}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.taggedUsersScroll}
+            >
               {taggedUsers.map((tagUserId, index) => (
                 <View key={index} style={styles.taggedUserPill}>
                   {/* Ideally fetch username, for now display ID */}
-                  <Text style={styles.taggedUserText}>@{tagUserId.substring(tagUserId.length - 6)}</Text>
+                  <Text style={styles.taggedUserText}>
+                    @{tagUserId.substring(tagUserId.length - 6)}
+                  </Text>
                   <TouchableOpacity
                     style={styles.removeTagButton}
-                    onPress={() => setTaggedUsers(taggedUsers.filter(id => id !== tagUserId))}
+                    onPress={() =>
+                      setTaggedUsers(
+                        taggedUsers.filter((id) => id !== tagUserId)
+                      )
+                    }
                   >
                     <Feather name="x" size={12} color="#FFFFFF" />
                   </TouchableOpacity>
@@ -368,29 +535,68 @@ const StoryCreator = ({ route, navigation }: Props) => {
           )}
         </View>
 
-        <TouchableOpacity style={[styles.postButton, isPosting && styles.postButtonDisabled]} onPress={handlePost} disabled={isPosting || (!isImage && !isMediaReady) || !processedUri}>
+        <TouchableOpacity
+          style={[styles.postButton, isPosting && styles.postButtonDisabled]}
+          onPress={handlePost}
+          disabled={isPosting || (!isImage && !isMediaReady) || !processedUri}
+        >
           {isPosting ? (
             <View style={styles.postingContainer}>
               <ActivityIndicator size="small" color="#FFFFFF" />
               <Text style={styles.postButtonText}>Uploading</Text>
               {uploadState?.progress > 0 && (
-                 <View style={styles.progressContainer}>
-                   <View style={[styles.progressBar, { width: `${uploadState.progress}%` }]} />
-                   <Text style={styles.progressText}>{Math.round(uploadState.progress)}%</Text>
-                 </View>
-               )}
+                <View style={styles.progressContainer}>
+                  <View
+                    style={[
+                      styles.progressBar,
+                      { width: `${uploadState.progress}%` },
+                    ]}
+                  />
+                  <Text style={styles.progressText}>
+                    {Math.round(uploadState.progress)}%
+                  </Text>
+                </View>
+              )}
             </View>
-          ) : ( <Text style={styles.postButtonText}>Post Story</Text> )}
+          ) : (
+            <Text style={styles.postButtonText}>Post Story</Text>
+          )}
         </TouchableOpacity>
       </View>
 
       {/* Media Container */}
       <View style={styles.mediaContainer}>
-        {isLoading && <View style={styles.loadingContainer}><ActivityIndicator size="large" color="#FFFFFF" /></View>}
+        {isLoading && (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color="#FFFFFF" />
+          </View>
+        )}
         <View style={{ flex: 1 }}>
           {isImage && mediaUri ? (
-            <Image source={{ uri: mediaUri }} style={styles.mediaContent} resizeMode="cover" onLoad={() => { setIsLoading(false); setIsMediaReady(true); }} onError={() => { console.error('Error loading image'); Alert.alert('Error', 'Failed to load image.'); navigation.goBack(); }} />
-          ) : ( isVideoMounted && player && <VideoView player={player} style={styles.mediaContent} contentFit="cover" /> )}
+            <Image
+              source={{ uri: mediaUri }}
+              style={styles.mediaContent}
+              resizeMode="cover"
+              onLoad={() => {
+                setIsLoading(false);
+                setIsMediaReady(true);
+              }}
+              onError={() => {
+                console.error('Error loading image');
+                Alert.alert('Error', 'Failed to load image.');
+                router.back();
+              }}
+            />
+          ) : (
+            isVideoMounted &&
+            player && (
+              <VideoView
+                player={player}
+                style={styles.mediaContent}
+                contentFit="cover"
+              />
+            )
+          )}
         </View>
 
         {/* Render Text Overlays */}
@@ -421,7 +627,21 @@ const StoryCreator = ({ route, navigation }: Props) => {
         ))}
         {/* Render Sticker Overlays */}
         {stickers?.map((sticker, index) => (
-          <View key={`sticker-${index}`} style={[ styles.overlay, { top: sticker.position.y, left: sticker.position.x, transform: [ { translateX: -25 * (sticker.scale || 1) }, { translateY: -25 * (sticker.scale || 1) }, { scale: sticker.scale || 1 } ] } ]}>
+          <View
+            key={`sticker-${index}`}
+            style={[
+              styles.overlay,
+              {
+                top: sticker.position.y,
+                left: sticker.position.x,
+                transform: [
+                  { translateX: -25 * (sticker.scale || 1) },
+                  { translateY: -25 * (sticker.scale || 1) },
+                  { scale: sticker.scale || 1 },
+                ],
+              },
+            ]}
+          >
             <Text style={styles.overlayEmoji}>{sticker.code}</Text>
           </View>
         ))}
@@ -430,22 +650,46 @@ const StoryCreator = ({ route, navigation }: Props) => {
       {/* Editing Tools */}
       <View style={styles.bottomControls}>
         <View style={styles.controlsRow}>
-          <TouchableOpacity style={[styles.controlButton, activeToolTab === 'text' && styles.controlButtonActive]} onPress={handleTextPress}>
+          <TouchableOpacity
+            style={[
+              styles.controlButton,
+              activeToolTab === 'text' && styles.controlButtonActive,
+            ]}
+            onPress={handleTextPress}
+          >
             <Feather name="type" size={24} color="#FFFFFF" />
             <Text style={styles.controlText}>Text</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.controlButton, activeToolTab === 'emoji' && styles.controlButtonActive]} onPress={handleEmojiPress}>
+          <TouchableOpacity
+            style={[
+              styles.controlButton,
+              activeToolTab === 'emoji' && styles.controlButtonActive,
+            ]}
+            onPress={handleEmojiPress}
+          >
             <Feather name="smile" size={24} color="#FFFFFF" />
             <Text style={styles.controlText}>Emoji</Text>
           </TouchableOpacity>
           {!isImage && (
-            <TouchableOpacity style={[styles.controlButton, activeToolTab === 'trim' && styles.controlButtonActive]} onPress={handleTrimPress}>
+            <TouchableOpacity
+              style={[
+                styles.controlButton,
+                activeToolTab === 'trim' && styles.controlButtonActive,
+              ]}
+              onPress={handleTrimPress}
+            >
               <Feather name="scissors" size={24} color="#FFFFFF" />
               <Text style={styles.controlText}>Trim</Text>
             </TouchableOpacity>
           )}
           {/* Tagging Button */}
-          <TouchableOpacity style={[styles.controlButton, activeToolTab === 'tag' && styles.controlButtonActive]} onPress={handleTagPress}>
+          <TouchableOpacity
+            style={[
+              styles.controlButton,
+              activeToolTab === 'tag' && styles.controlButtonActive,
+            ]}
+            onPress={handleTagPress}
+          >
             <Feather name="at-sign" size={24} color="#FFFFFF" />
             <Text style={styles.controlText}>Tag</Text>
           </TouchableOpacity>
@@ -457,43 +701,73 @@ const StoryCreator = ({ route, navigation }: Props) => {
         <View style={styles.editorOverlay}>
           <AdvancedTextEditor
             onAdd={(textData) => {
-              setTextOverlays([...textOverlays, {
-                content: textData.content,
-                position: textData.position,
-                style: { fontFamily: textData.style.fontFamily, color: textData.style.color },
-                scale: textData.scale,
-                mentions: []
-              }]);
-              setShowTextEditor(false); setActiveToolTab(null);
+              setTextOverlays([
+                ...textOverlays,
+                {
+                  content: textData.content,
+                  position: textData.position,
+                  style: {
+                    fontFamily: textData.style.fontFamily,
+                    color: textData.style.color,
+                  },
+                  scale: textData.scale,
+                  mentions: [],
+                },
+              ]);
+              setShowTextEditor(false);
+              setActiveToolTab(null);
             }}
-            onCancel={() => { setShowTextEditor(false); setActiveToolTab(null); }}
+            onCancel={() => {
+              setShowTextEditor(false);
+              setActiveToolTab(null);
+            }}
           />
         </View>
       )}
       {/* Placeholder for User Tagging Interface */}
       {showUserTagging && (
-         <View style={styles.editorOverlay}>
-            {/* Replace with actual User Tagging component later */}
-            <View style={{ padding: 20, backgroundColor: 'grey', borderRadius: 10 }}>
-              <Text style={{ color: 'white', marginBottom: 10 }}>User Tagging UI Placeholder</Text>
-              <TouchableOpacity onPress={() => {
-                  // Mock adding a tagged user (replace with actual user selection)
-                  setTaggedUsers([...taggedUsers, `user_${Date.now()}`]);
-                  setShowUserTagging(false); setActiveToolTab(null);
-              }}>
-                  <Text style={{ color: 'lightblue' }}>Add Mock Tag</Text>
-              </TouchableOpacity>
-               <TouchableOpacity onPress={() => { setShowUserTagging(false); setActiveToolTab(null); }} style={{ marginTop: 10 }}>
-                  <Text style={{ color: 'pink' }}>Cancel</Text>
-              </TouchableOpacity>
-            </View>
-         </View>
+        <View style={styles.editorOverlay}>
+          {/* Replace with actual User Tagging component later */}
+          <View
+            style={{ padding: 20, backgroundColor: 'grey', borderRadius: 10 }}
+          >
+            <Text style={{ color: 'white', marginBottom: 10 }}>
+              User Tagging UI Placeholder
+            </Text>
+            <TouchableOpacity
+              onPress={() => {
+                // Mock adding a tagged user (replace with actual user selection)
+                setTaggedUsers([...taggedUsers, `user_${Date.now()}`]);
+                setShowUserTagging(false);
+                setActiveToolTab(null);
+              }}
+            >
+              <Text style={{ color: 'lightblue' }}>Add Mock Tag</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => {
+                setShowUserTagging(false);
+                setActiveToolTab(null);
+              }}
+              style={{ marginTop: 10 }}
+            >
+              <Text style={{ color: 'pink' }}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
       )}
       {showEmojiPicker && (
         <View style={styles.editorOverlay}>
           <StickerPicker
-            onAdd={(sticker) => { setStickers([...stickers, sticker]); setShowEmojiPicker(false); setActiveToolTab(null); }}
-            onCancel={() => { setShowEmojiPicker(false); setActiveToolTab(null); }}
+            onAdd={(sticker) => {
+              setStickers([...stickers, sticker]);
+              setShowEmojiPicker(false);
+              setActiveToolTab(null);
+            }}
+            onCancel={() => {
+              setShowEmojiPicker(false);
+              setActiveToolTab(null);
+            }}
           />
         </View>
       )}
@@ -502,17 +776,24 @@ const StoryCreator = ({ route, navigation }: Props) => {
           <VideoEditor
             uri={processedUri}
             onSave={(options) => {
-              setTrimStart(options.trimStart); setTrimEnd(options.trimEnd);
-              const updatedTextOverlays = (options.text || []).map(t => ({ ...t, scale: 1 }));
+              setTrimStart(options.trimStart);
+              setTrimEnd(options.trimEnd);
+              const updatedTextOverlays = (options.text || []).map((t) => ({
+                ...t,
+                scale: 1,
+              }));
               setTextOverlays(updatedTextOverlays);
               setStickers(options.stickers || []);
-              setShowTrimmer(false); setActiveToolTab(null);
+              setShowTrimmer(false);
+              setActiveToolTab(null);
             }}
-            onCancel={() => { setShowTrimmer(false); setActiveToolTab(null); }}
+            onCancel={() => {
+              setShowTrimmer(false);
+              setActiveToolTab(null);
+            }}
           />
         </View>
       )}
-
     </SafeAreaView>
   );
 };
@@ -520,7 +801,18 @@ const StoryCreator = ({ route, navigation }: Props) => {
 // Styles
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#000000' },
-  header: { position: 'absolute', top: Platform.OS === 'android' ? StatusBar.currentHeight : 0, left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, zIndex: 10 },
+  header: {
+    position: 'absolute',
+    top: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    zIndex: 10,
+  },
   closeButton: { padding: 8 },
   // Tagged Users Pill Styles
   taggedUsersContainer: {
@@ -553,25 +845,117 @@ const styles = StyleSheet.create({
     marginLeft: 'auto', // Push 'x' to the right
   },
   // End Tagged Users Pill Styles
-  postButton: { backgroundColor: '#ae25e3', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 24, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.25, shadowRadius: 3.84, elevation: 5 },
+  postButton: {
+    backgroundColor: '#ae25e3',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
   postButtonDisabled: { opacity: 0.5 },
   postButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
-  postingContainer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  mediaContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#000000' },
+  postingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  mediaContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#000000',
+  },
   mediaContent: { width: SCREEN_WIDTH, height: SCREEN_HEIGHT },
-  loadingContainer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(0, 0, 0, 0.5)', zIndex: 1 },
-  bottomControls: { position: 'absolute', bottom: 0, left: 0, right: 0, paddingBottom: Platform.OS === 'ios' ? 34 : 16, backgroundColor: 'rgba(0, 0, 0, 0.7)', borderTopLeftRadius: 20, borderTopRightRadius: 20, zIndex: 10 },
-  controlsRow: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingVertical: 16 },
-  controlButton: { alignItems: 'center', justifyContent: 'center', padding: 12, borderRadius: 12, backgroundColor: 'rgba(255, 255, 255, 0.1)', marginHorizontal: 8 },
-  controlText: { color: '#FFFFFF', fontSize: 12, marginTop: 4, fontWeight: '500' },
-  controlButtonActive: { backgroundColor: 'rgba(174, 37, 227, 0.3)', borderRadius: 12 },
+  loadingContainer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    zIndex: 1,
+  },
+  bottomControls: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingBottom: Platform.OS === 'ios' ? 34 : 16,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    zIndex: 10,
+  },
+  controlsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+    paddingVertical: 16,
+  },
+  controlButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    marginHorizontal: 8,
+  },
+  controlText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    marginTop: 4,
+    fontWeight: '500',
+  },
+  controlButtonActive: {
+    backgroundColor: 'rgba(174, 37, 227, 0.3)',
+    borderRadius: 12,
+  },
   overlay: { position: 'absolute', zIndex: 5 },
-  overlayText: { textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 1, height: 1 }, textShadowRadius: 3, fontSize: 28, fontWeight: 'bold' },
+  overlayText: {
+    textAlign: 'center',
+    textShadowColor: 'rgba(0,0,0,0.75)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 3,
+    fontSize: 28,
+    fontWeight: 'bold',
+  },
   overlayEmoji: { fontSize: 40 },
-  editorOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.8)', justifyContent: 'center', alignItems: 'center', zIndex: 20 },
-  progressContainer: { width: 80, height: 6, backgroundColor: 'rgba(255, 255, 255, 0.3)', borderRadius: 3, marginLeft: 8, overflow: 'hidden', position: 'relative' },
+  editorOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 20,
+  },
+  progressContainer: {
+    width: 80,
+    height: 6,
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    borderRadius: 3,
+    marginLeft: 8,
+    overflow: 'hidden',
+    position: 'relative',
+  },
   progressBar: { height: '100%', backgroundColor: '#FFFFFF', borderRadius: 3 },
-  progressText: { position: 'absolute', right: 5, top: -8, color: '#FFFFFF', fontSize: 10, fontWeight: 'bold' },
+  progressText: {
+    position: 'absolute',
+    right: 5,
+    top: -8,
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: 'bold',
+  },
 });
 
 export default StoryCreator;
