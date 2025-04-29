@@ -1,19 +1,16 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, ActivityIndicator, Alert } from 'react-native';
-import { RouteProp } from '@react-navigation/native';
-import { MainStackNavigationProp, MainStackParamList } from '../types/navigation';
+import { View, StyleSheet, Alert } from 'react-native';
 import { useUploadManager } from '../hooks/useUploadManager';
 import VideoEditor from '../features/mediaEditor/components/VideoEditor/VideoEditor';
+import { router, useLocalSearchParams } from 'expo-router';
 
-interface Props {
-  route: RouteProp<MainStackParamList, 'ShortFormVideoReview'>;
-  navigation: MainStackNavigationProp<'ShortFormVideoReview'>;
-}
+interface Props {}
 
-const ShortFormVideoReviewScreen: React.FC<Props> = ({ navigation, route }) => {
+const ShortFormVideoReviewScreen: React.FC<Props> = () => {
   const [uploading, setUploading] = useState(false);
   const { uploadStory } = useUploadManager();
-  const { videoUri } = route.params || {};
+  const params = useLocalSearchParams();
+  const { videoUri } = params || {};
 
   const handleSave = async (options: {
     uri: string;
@@ -43,7 +40,7 @@ const ShortFormVideoReviewScreen: React.FC<Props> = ({ navigation, route }) => {
       const response = await fetch(options.uri);
       const blob = await response.blob();
       const fileSize = blob.size;
-      
+
       // Check file size (100MB limit)
       const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB in bytes
       if (fileSize > MAX_FILE_SIZE) {
@@ -67,8 +64,10 @@ const ShortFormVideoReviewScreen: React.FC<Props> = ({ navigation, route }) => {
           stickers: options.stickers,
         }),
         // Wait for upload to start (give it 2 seconds)
-        new Promise((_, reject) => setTimeout(() => reject(new Error('Upload timeout')), 2000))
-      ]).catch(error => {
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('Upload timeout')), 2000)
+        ),
+      ]).catch((error) => {
         if (error.message === 'Upload timeout') {
           // Upload started successfully, we can proceed
           return;
@@ -77,19 +76,21 @@ const ShortFormVideoReviewScreen: React.FC<Props> = ({ navigation, route }) => {
       });
 
       // Navigate back to home immediately so upload can continue in background
-      navigation.navigate('Home', { refresh: true });
+      router.replace('/(app)/(stacks)/(tabs)?refresh=true');
     } catch (error) {
       console.error('Error uploading story:', error);
       let errorMessage = 'Failed to upload story. Please try again.';
-      
+
       if (error instanceof Error) {
         if (error.message.includes('timeout')) {
-          errorMessage = 'Upload timed out. Please check your connection and try again.';
+          errorMessage =
+            'Upload timed out. Please check your connection and try again.';
         } else if (error.message.includes('Network')) {
-          errorMessage = 'Network error. Please check your connection and try again.';
+          errorMessage =
+            'Network error. Please check your connection and try again.';
         }
       }
-      
+
       Alert.alert('Error', errorMessage);
     } finally {
       setUploading(false);
@@ -97,7 +98,7 @@ const ShortFormVideoReviewScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   if (!videoUri) {
-    navigation.goBack();
+    router.back();
     return null;
   }
 
@@ -107,7 +108,7 @@ const ShortFormVideoReviewScreen: React.FC<Props> = ({ navigation, route }) => {
         <VideoEditor
           uri={videoUri}
           onSave={handleSave}
-          onCancel={() => navigation.goBack()}
+          onCancel={router.back}
         />
       )}
     </View>

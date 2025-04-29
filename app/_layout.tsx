@@ -139,9 +139,9 @@ function RootLayoutNav() {
               web: {
                 animation: 'none',
               },
-              default: {
-                // animation: 'fade',
-              },
+              // default: {
+              //   animation: 'fade',
+              // },
             }),
           }}
         >
