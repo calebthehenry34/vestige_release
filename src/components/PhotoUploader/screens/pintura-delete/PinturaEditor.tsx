@@ -1,31 +1,44 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, StyleSheet, Platform, useColorScheme, ActivityIndicator, Text } from 'react-native';
+import {
+  View,
+  StyleSheet,
+  Platform,
+  useColorScheme,
+  ActivityIndicator,
+  Text,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MainStackParamList } from '../../../types/navigation';
 import * as FileSystem from 'expo-file-system';
 import PinturaEditor from '@pqina/react-native-pintura';
-import { createMarkupEditorToolStyle, createMarkupEditorToolStyles } from '@pqina/pintura';
+import {
+  createMarkupEditorToolStyle,
+  createMarkupEditorToolStyles,
+} from '@pqina/pintura';
 import { DraftImage } from '../../../types/draft';
 
-type PhotoEditorProps = NativeStackScreenProps<MainStackParamList, 'PhotoEditor'>;
+type PhotoEditorProps = NativeStackScreenProps<
+  MainStackParamList,
+  'PhotoEditor'
+>;
 
 const ASPECT_RATIOS = {
-  PORTRAIT: 4/5,
-  LANDSCAPE: 16/9,
-  STORY: 9/16
+  PORTRAIT: 4 / 5,
+  LANDSCAPE: 16 / 9,
+  STORY: 9 / 16,
 };
 
 export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
   const insets = useSafeAreaInsets();
-  const { 
-    uri, 
-    theme: propTheme, 
-    utils: customUtils, 
-    quickMode, 
-    presetStyle, 
+  const {
+    uri,
+    theme: propTheme,
+    utils: customUtils,
+    quickMode,
+    presetStyle,
     AIenhanced,
-    editorFailedCallback
+    editorFailedCallback,
   } = route.params;
   const systemTheme = useColorScheme();
   const theme = propTheme || systemTheme || 'light';
@@ -34,22 +47,24 @@ export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
   const [error, setError] = useState<string | null>(null);
   const [editorReady, setEditorReady] = useState(false);
   const [editorMounted, setEditorMounted] = useState(false);
-  
+
   // Don't use refs for the container to avoid null reference issues
   const [containerHeight, setContainerHeight] = useState<number>(0);
   const [containerWidth, setContainerWidth] = useState<number>(0);
-  
+
   // Set default tools based on mode
-  const editorUtils = customUtils || (quickMode 
-    ? ['crop', 'filter'] 
-    : ['crop', 'filter', 'finetune', 'redact', 'decorate', 'sticker']);
+  const editorUtils =
+    customUtils ||
+    (quickMode
+      ? ['crop', 'filter']
+      : ['crop', 'filter', 'finetune', 'redact', 'decorate', 'sticker']);
 
   // Handle initialization of the editor
   useEffect(() => {
     // Set a flag that will render the editor only when everything is ready
     setEditorReady(false);
     let isMounted = true;
-    
+
     const loadImage = async () => {
       if (!uri) {
         setError('No image URI provided');
@@ -60,22 +75,22 @@ export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
       try {
         setIsLoading(true);
         console.log('[PhotoEditor] Loading image from URI:', uri);
-        
+
         // Check if file exists before trying to read it
         const fileInfo = await FileSystem.getInfoAsync(uri);
         if (!fileInfo.exists) {
           throw new Error('Image file not found');
         }
-        
+
         try {
           const base64 = await FileSystem.readAsStringAsync(uri, {
-            encoding: FileSystem.EncodingType.Base64
+            encoding: FileSystem.EncodingType.Base64,
           });
-          
+
           if (!base64 || base64.length === 0) {
             throw new Error('Failed to read image data - empty result');
           }
-          
+
           if (isMounted) {
             setImageData(`data:image/jpeg;base64,${base64}`);
             console.log('[PhotoEditor] Image loaded successfully');
@@ -98,7 +113,7 @@ export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
     };
 
     loadImage();
-    
+
     // Clean up function
     return () => {
       isMounted = false;
@@ -106,22 +121,24 @@ export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
       if (imageData && imageData.startsWith('data:')) {
         setImageData(undefined);
       }
-      
+
       console.log('[PhotoEditor] Component unmounting, cleaning up resources');
     };
   }, [uri]); // Removed imageData dependency to avoid circular dependencies
-  
+
   // Setup error handling with a timeout safety net
   useEffect(() => {
     // Error safety timeout - if component doesn't fully initialize in a reasonable time
     const safetyTimeout = setTimeout(() => {
-      console.warn('[PhotoEditor] Safety timeout triggered - editor might be hung');
+      console.warn(
+        '[PhotoEditor] Safety timeout triggered - editor might be hung'
+      );
       if (editorFailedCallback && !editorMounted) {
         console.log('[PhotoEditor] Calling error callback due to timeout');
         editorFailedCallback();
       }
     }, 15000); // 15 seconds should be more than enough
-    
+
     return () => {
       console.log('[PhotoEditor] Component unmounting, cleaning up resources');
       // Clear image data on unmount
@@ -137,15 +154,15 @@ export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
   // Use a more predictable approach for editor mounting
   useEffect(() => {
     let isActive = true;
-    
+
     // Two-step initialization with proper cleanup
     const initStep1 = setTimeout(() => {
       if (!isActive) return;
-      
+
       if (imageData && !isLoading && !error) {
         console.log('[PhotoEditor] Setting editor ready to true');
         setEditorReady(true);
-        
+
         // Ensure container has dimensions before proceeding
         if (containerWidth > 0 && containerHeight > 0) {
           const initStep2 = setTimeout(() => {
@@ -153,18 +170,18 @@ export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
             console.log('[PhotoEditor] Setting editor mounted to true');
             setEditorMounted(true);
           }, 500);
-          
+
           return () => clearTimeout(initStep2);
         }
       }
     }, 700);
-    
+
     return () => {
       isActive = false;
       clearTimeout(initStep1);
     };
   }, [imageData, isLoading, error, containerWidth, containerHeight]);
-  
+
   // Use a callback function to capture layout dimensions reliably
   const handleEditorLayout = useCallback((event: any) => {
     const { width, height } = event.nativeEvent.layout;
@@ -177,11 +194,13 @@ export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
   const renderEditor = () => {
     try {
       return (
-        <View style={[styles.container, { backgroundColor: theme === 'dark' ? '#111' : '#fff' }]}>
-          <View 
-            style={styles.editor}
-            onLayout={handleEditorLayout}
-          >
+        <View
+          style={[
+            styles.container,
+            { backgroundColor: themeMode === 'dark' ? '#111' : '#fff' },
+          ]}
+        >
+          <View style={styles.editor} onLayout={handleEditorLayout}>
             <PinturaEditor
               // Don't use style on PinturaEditor to avoid style-related crashes
               styleRules={`
@@ -194,10 +213,10 @@ export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
                 }
                 .pintura-editor {
                   fontFamily: 'Roobert-Medium', sans-serif;
-                  --color-background: ${theme === 'dark' ? '17, 17, 17' : '255, 255, 255'};
-                  --color-foreground: ${theme === 'dark' ? '255, 255, 255' : '0, 0, 0'};
+                  --color-background: ${themeMode === 'dark' ? '17, 17, 17' : '255, 255, 255'};
+                  --color-foreground: ${themeMode === 'dark' ? '255, 255, 255' : '0, 0, 0'};
                   --color-primary: 236, 72, 153;
-                  --color-secondary: ${theme === 'dark' ? '75, 85, 99' : '156, 163, 175'};
+                  --color-secondary: ${themeMode === 'dark' ? '75, 85, 99' : '156, 163, 175'};
                   --editor-position: fixed;
                   --editor-top: ${Platform.OS === 'ios' ? insets.top : 0}px;
                   --editor-button-cancel-label: 'Cancel';
@@ -219,7 +238,7 @@ export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
                   bottom: 0 !important;
                   width: 100% !important;
                   z-index: 999 !important;
-                  background: ${theme === 'dark' ? 'rgb(17, 17, 17)' : 'rgb(255, 255, 255)'} !important;
+                  background: ${themeMode === 'dark' ? 'rgb(17, 17, 17)' : 'rgb(255, 255, 255)'} !important;
                 }
 
                 /* Navigation */
@@ -234,7 +253,7 @@ export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
                   align-items: center !important;
                   padding: 16px !important;
                   z-index: 1000 !important;
-                  background: ${theme === 'dark' ? 'rgba(17, 17, 17, 0.95)' : 'rgba(255, 255, 255, 0.95)'} !important;
+                  background: ${themeMode === 'dark' ? 'rgba(17, 17, 17, 0.95)' : 'rgba(255, 255, 255, 0.95)'} !important;
                   backdrop-filter: blur(10px) !important;
                 }
 
@@ -252,8 +271,8 @@ export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
 
                 /* Cancel button */
                 .pintura-editor .pintura-editor-navigation button:first-child {
-                  color: ${theme === 'dark' ? 'white' : 'black'} !important;
-                  background: ${theme === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)'} !important;
+                  color: ${themeMode === 'dark' ? 'white' : 'black'} !important;
+                  background: ${themeMode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)'} !important;
                   display: flex !important;
                   align-items: center !important;
                   justify-content: center !important;
@@ -263,7 +282,7 @@ export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
 
                 /* Cancel button hover state */
                 .pintura-editor .pintura-editor-navigation button:first-child:hover {
-                  background: ${theme === 'dark' ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.1)'} !important;
+                  background: ${themeMode === 'dark' ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.1)'} !important;
                 }
 
                 /* Next button */
@@ -280,12 +299,12 @@ export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
 
                 /* Tool button styles */
                 .pintura-editor button {
-                  color: ${theme === 'dark' ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)'} !important;
-                  background: ${theme === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)'} !important;
+                  color: ${themeMode === 'dark' ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)'} !important;
+                  background: ${themeMode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)'} !important;
                 }
 
                 .pintura-editor button:hover {
-                  background: ${theme === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.1)'} !important;
+                  background: ${themeMode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.1)'} !important;
                 }
 
                 /* Active tool state */
@@ -340,12 +359,24 @@ export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
                 }),
               })}
               utils={editorUtils}
-              stickers={['🎉', '😄', '👍', '❤️', '🔥', '⭐', '🌟', '✨', '💫', '🎨', '📸']}
+              stickers={[
+                '🎉',
+                '😄',
+                '👍',
+                '❤️',
+                '🔥',
+                '⭐',
+                '🌟',
+                '✨',
+                '💫',
+                '🎨',
+                '📸',
+              ]}
               imageCropAspectRatio={ASPECT_RATIOS.PORTRAIT}
               cropSelectPresetOptions={[
                 [ASPECT_RATIOS.PORTRAIT, 'Portrait'],
                 [ASPECT_RATIOS.LANDSCAPE, 'Landscape'],
-                [ASPECT_RATIOS.STORY, 'Story']
+                [ASPECT_RATIOS.STORY, 'Story'],
               ]}
               src={imageData}
               onLoaderror={(err: Error) => {
@@ -355,49 +386,76 @@ export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
                   editorFailedCallback();
                 }
               }}
-              onLoad={({ size }: { size: { width: number; height: number } }) => {
+              onLoad={({
+                size,
+              }: {
+                size: { width: number; height: number };
+              }) => {
                 console.log('[PhotoEditor] Editor loaded, image size:', size);
               }}
               onClose={() => {
                 console.log('[PhotoEditor] Editor closed');
                 navigation.goBack();
               }}
-              onProcess={async ({ dest, imageState }: { dest: string; imageState: any }) => {
+              onProcess={async ({
+                dest,
+                imageState,
+              }: {
+                dest: string;
+                imageState: any;
+              }) => {
                 // Prevent potential null references during processing
                 if (!dest) {
-                  console.error('[PhotoEditor] Missing destination in process callback');
+                  console.error(
+                    '[PhotoEditor] Missing destination in process callback'
+                  );
                   setError('Processing error: Missing output file path');
                   return;
                 }
                 try {
-                  console.log('[PhotoEditor] Processing with image state:', JSON.stringify(imageState, null, 2));
-                  
+                  console.log(
+                    '[PhotoEditor] Processing with image state:',
+                    JSON.stringify(imageState, null, 2)
+                  );
+
                   // Extract aspect ratio from crop data
                   const cropAspectRatio = imageState?.crop?.aspectRatio;
                   const cropRect = imageState?.crop?.rect;
-                  
+
                   // Store full crop data for better accuracy
                   let aspectRatioString = '4:5'; // Default
-                  if (cropAspectRatio === ASPECT_RATIOS.LANDSCAPE) aspectRatioString = '16:9';
-                  else if (cropAspectRatio === ASPECT_RATIOS.STORY) aspectRatioString = '9:16';
-                  
+                  if (cropAspectRatio === ASPECT_RATIOS.LANDSCAPE)
+                    aspectRatioString = '16:9';
+                  else if (cropAspectRatio === ASPECT_RATIOS.STORY)
+                    aspectRatioString = '9:16';
+
                   // Store original dimensions from the crop rect if available
-                  let originalDimensions: { width: number; height: number; x: number; y: number } | undefined = undefined;
-                  if (cropRect && typeof cropRect.width === 'number' && typeof cropRect.height === 'number') {
+                  let originalDimensions:
+                    | { width: number; height: number; x: number; y: number }
+                    | undefined = undefined;
+                  if (
+                    cropRect &&
+                    typeof cropRect.width === 'number' &&
+                    typeof cropRect.height === 'number'
+                  ) {
                     originalDimensions = {
                       width: cropRect.width,
                       height: cropRect.height,
-                      x: cropRect.x || 0, 
-                      y: cropRect.y || 0
+                      x: cropRect.x || 0,
+                      y: cropRect.y || 0,
                     };
                   }
-                  
+
                   // Try to process the image for higher quality
                   try {
-                    const { preprocessImage } = await import('../../../utils/enhancedImageUtils');
+                    const { preprocessImage } = await import(
+                      '../../../utils/enhancedImageUtils'
+                    );
                     const processedImage = await preprocessImage(dest);
-                    console.log('[PhotoEditor] Successfully preprocessed image for higher quality');
-                    
+                    console.log(
+                      '[PhotoEditor] Successfully preprocessed image for higher quality'
+                    );
+
                     // Create a DraftImage with the current state and enhanced quality
                     const draftImage: DraftImage = {
                       uri: processedImage,
@@ -415,23 +473,26 @@ export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
                         fade: imageState?.finetune?.fade || 0,
                         highlights: imageState?.finetune?.highlights || 0,
                         shadows: imageState?.finetune?.shadows || 0,
-                        vignette: imageState?.finetune?.vignette || 0
-                      }
+                        vignette: imageState?.finetune?.vignette || 0,
+                      },
                     };
-                    
+
                     // Check if we have location data from previous screen
                     const location = route.params.location || '';
                     const taggedUsers = route.params.taggedUsers || '';
-                    
+
                     navigation.navigate('PostReview', {
                       images: [draftImage],
                       caption: '',
                       location: location,
-                      taggedUsers: taggedUsers
+                      taggedUsers: taggedUsers,
                     });
                   } catch (processingError) {
-                    console.error('[PhotoEditor] Image preprocessing failed:', processingError);
-                    
+                    console.error(
+                      '[PhotoEditor] Image preprocessing failed:',
+                      processingError
+                    );
+
                     // Fall back to using the original image
                     const draftImage: DraftImage = {
                       uri: dest,
@@ -448,19 +509,19 @@ export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
                         fade: imageState?.finetune?.fade || 0,
                         highlights: imageState?.finetune?.highlights || 0,
                         shadows: imageState?.finetune?.shadows || 0,
-                        vignette: imageState?.finetune?.vignette || 0
-                      }
+                        vignette: imageState?.finetune?.vignette || 0,
+                      },
                     };
-                    
+
                     // Check if we have location data from previous screen
                     const location = route.params.location || '';
                     const taggedUsers = route.params.taggedUsers || '';
-                    
+
                     navigation.navigate('PostReview', {
                       images: [draftImage],
                       caption: '',
                       location: location,
-                      taggedUsers: taggedUsers
+                      taggedUsers: taggedUsers,
                     });
                   }
 
@@ -469,7 +530,9 @@ export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
                   }
                 } catch (error) {
                   console.error('[PhotoEditor] Error processing image:', error);
-                  setError(`Error processing image: ${error instanceof Error ? error.message : String(error)}`);
+                  setError(
+                    `Error processing image: ${error instanceof Error ? error.message : String(error)}`
+                  );
                   if (editorFailedCallback) {
                     editorFailedCallback();
                   }
@@ -484,15 +547,25 @@ export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
       if (editorFailedCallback) {
         editorFailedCallback();
       }
-      
+
       // Return error UI on render failure
       return (
-        <View style={[styles.container, styles.centerContent, { backgroundColor: theme === 'dark' ? '#111' : '#fff' }]}>
+        <View
+          style={[
+            styles.container,
+            styles.centerContent,
+            { backgroundColor: themeMode === 'dark' ? '#111' : '#fff' },
+          ]}
+        >
           <Text style={{ color: 'red', textAlign: 'center' }}>
             {`Editor rendering error: ${error instanceof Error ? error.message : 'Unknown error'}`}
           </Text>
-          <Text 
-            style={{ color: theme === 'dark' ? '#fff' : '#000', marginTop: 16, textDecorationLine: 'underline' }}
+          <Text
+            style={{
+              color: themeMode === 'dark' ? '#fff' : '#000',
+              marginTop: 16,
+              textDecorationLine: 'underline',
+            }}
             onPress={() => navigation.goBack()}
           >
             Go Back
@@ -504,19 +577,42 @@ export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
 
   if (isLoading) {
     return (
-      <View style={[styles.container, styles.centerContent, { backgroundColor: theme === 'dark' ? '#111' : '#fff' }]}>
+      <View
+        style={[
+          styles.container,
+          styles.centerContent,
+          { backgroundColor: themeMode === 'dark' ? '#111' : '#fff' },
+        ]}
+      >
         <ActivityIndicator size="large" color="#ae52e4" />
-        <Text style={{ color: theme === 'dark' ? '#fff' : '#000', marginTop: 16 }}>Loading editor...</Text>
+        <Text
+          style={{
+            color: themeMode === 'dark' ? '#fff' : '#000',
+            marginTop: 16,
+          }}
+        >
+          Loading editor...
+        </Text>
       </View>
     );
   }
 
   if (error) {
     return (
-      <View style={[styles.container, styles.centerContent, { backgroundColor: theme === 'dark' ? '#111' : '#fff' }]}>
+      <View
+        style={[
+          styles.container,
+          styles.centerContent,
+          { backgroundColor: themeMode === 'dark' ? '#111' : '#fff' },
+        ]}
+      >
         <Text style={{ color: 'red', textAlign: 'center' }}>{error}</Text>
-        <Text 
-          style={{ color: theme === 'dark' ? '#fff' : '#000', marginTop: 16, textDecorationLine: 'underline' }}
+        <Text
+          style={{
+            color: themeMode === 'dark' ? '#fff' : '#000',
+            marginTop: 16,
+            textDecorationLine: 'underline',
+          }}
           onPress={() => navigation.goBack()}
         >
           Go Back
@@ -528,15 +624,30 @@ export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
   // Handle loading, error, and initialization states
   if (isLoading || !imageData || !editorReady || !editorMounted) {
     return (
-      <View style={[styles.container, styles.centerContent, { backgroundColor: theme === 'dark' ? '#111' : '#fff' }]}>
+      <View
+        style={[
+          styles.container,
+          styles.centerContent,
+          { backgroundColor: themeMode === 'dark' ? '#111' : '#fff' },
+        ]}
+      >
         <ActivityIndicator size="large" color="#ae52e4" />
-        <Text style={{ color: theme === 'dark' ? '#fff' : '#000', marginTop: 16 }}>
-          {isLoading ? 'Loading image...' : !editorReady ? 'Initializing editor...' : 'Preparing editor...'}
+        <Text
+          style={{
+            color: themeMode === 'dark' ? '#fff' : '#000',
+            marginTop: 16,
+          }}
+        >
+          {isLoading
+            ? 'Loading image...'
+            : !editorReady
+              ? 'Initializing editor...'
+              : 'Preparing editor...'}
         </Text>
       </View>
     );
   }
-  
+
   return renderEditor();
 };
 
@@ -561,7 +672,7 @@ export const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-  }
+  },
 });
 
 // Export both as named export and default export

@@ -10,8 +10,8 @@ interface WaveRefreshAnimationProps {
 const WaveRefreshAnimation: React.FC<WaveRefreshAnimationProps> = ({
   refreshing,
 }) => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   const waveAnimation = useRef(new Animated.Value(0)).current;
   const AnimatedSvg = Animated.createAnimatedComponent(Svg);
 
@@ -20,7 +20,7 @@ const WaveRefreshAnimation: React.FC<WaveRefreshAnimationProps> = ({
     if (refreshing) {
       // Reset to starting position
       waveAnimation.setValue(0);
-      
+
       // Start the continuous animation
       Animated.loop(
         Animated.timing(waveAnimation, {
@@ -46,13 +46,18 @@ const WaveRefreshAnimation: React.FC<WaveRefreshAnimationProps> = ({
 
   return (
     <View style={styles.container}>
-      <View style={[styles.waveContainer, { backgroundColor: isDark ? '#1A1A1A' : '#F5F5F5' }]}>
-        <AnimatedSvg 
-          height="40" 
-          width="200%" 
+      <View
+        style={[
+          styles.waveContainer,
+          { backgroundColor: isDark ? '#1A1A1A' : '#F5F5F5' },
+        ]}
+      >
+        <AnimatedSvg
+          height="40"
+          width="200%"
           viewBox="0 0 200 40"
           style={{
-            transform: [{ translateX }]
+            transform: [{ translateX }],
           }}
         >
           <Path

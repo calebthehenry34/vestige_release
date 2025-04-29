@@ -32,8 +32,8 @@ const PostCreatorMenu = ({
   onOptionSelect,
   isVisible,
 }: PostCreatorMenuProps) => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   // Remove slideAnim as it's less relevant for full screen
   const fadeAnim = React.useRef(new Animated.Value(0)).current;
 

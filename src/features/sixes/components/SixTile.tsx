@@ -25,8 +25,8 @@ interface SixTileProps {
 }
 
 const SixTile: React.FC<SixTileProps> = ({ six, onPress, style }) => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
 
   // Handle press event
   const handlePress = () => {
@@ -38,12 +38,14 @@ const SixTile: React.FC<SixTileProps> = ({ six, onPress, style }) => {
       onPress={handlePress}
       style={[styles.tileContainer, style]}
     >
-      <View style={[
-        styles.tileWrapper,
-        {
-          borderColor: six.isViewed ? '#f1f1f2' : '#0d0d0d',
-        }
-      ]}>
+      <View
+        style={[
+          styles.tileWrapper,
+          {
+            borderColor: six.isViewed ? '#f1f1f2' : '#0d0d0d',
+          },
+        ]}
+      >
         <View style={styles.imageContainer}>
           {/* Thumbnail image */}
           <Image
@@ -53,7 +55,6 @@ const SixTile: React.FC<SixTileProps> = ({ six, onPress, style }) => {
           />
 
           {/* Removed Stopwatch Icon Overlay */}
-
         </View>
 
         {/* Gradient overlay at the bottom for text legibility */}
@@ -68,7 +69,6 @@ const SixTile: React.FC<SixTileProps> = ({ six, onPress, style }) => {
             username={six.user.username}
             profilePicture={six.user.profilePicture}
             size={20} // Slightly larger avatar for the bigger tile
-
           />
         </View>
       </View>
@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    height: 25, 
+    height: 25,
   },
   avatarContainer: {
     position: 'absolute',

@@ -1,5 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity, FlatList, RefreshControl, TextInput, Alert } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ActivityIndicator,
+  TouchableOpacity,
+  FlatList,
+  RefreshControl,
+  TextInput,
+  Alert,
+} from 'react-native';
 import { useTheme } from '../../../context/ThemeContext';
 import adminService from '../../../services/adminService';
 import { Menu, IconButton } from 'react-native-paper';
@@ -21,8 +31,8 @@ const AdminUsers: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'username' | 'date'>('username');
   const [menuVisible, setMenuVisible] = useState<string | null>(null);
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
 
   const fetchUsers = async (showRefreshing = false) => {
     if (showRefreshing) {
@@ -46,8 +56,12 @@ const AdminUsers: React.FC = () => {
     fetchUsers();
   }, []);
 
-  const filterAndSortUsers = (userList: User[], query: string, sort: string) => {
-    let filtered = userList.filter(user => {
+  const filterAndSortUsers = (
+    userList: User[],
+    query: string,
+    sort: string
+  ) => {
+    let filtered = userList.filter((user) => {
       const username = user.username?.toLowerCase() || '';
       const email = user.email?.toLowerCase() || '';
       const searchTerm = query.toLowerCase();
@@ -57,7 +71,10 @@ const AdminUsers: React.FC = () => {
     if (sort === 'username') {
       filtered.sort((a, b) => a.username.localeCompare(b.username));
     } else if (sort === 'date') {
-      filtered.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      filtered.sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
     }
 
     setFilteredUsers(filtered);
@@ -71,7 +88,10 @@ const AdminUsers: React.FC = () => {
     fetchUsers(true);
   };
 
-  const handleUserAction = async (userId: string, action: 'ban' | 'makeAdmin' | 'removeAdmin' | 'delete') => {
+  const handleUserAction = async (
+    userId: string,
+    action: 'ban' | 'makeAdmin' | 'removeAdmin' | 'delete'
+  ) => {
     try {
       let message = '';
       switch (action) {
@@ -94,7 +114,7 @@ const AdminUsers: React.FC = () => {
             [
               {
                 text: 'Cancel',
-                style: 'cancel'
+                style: 'cancel',
               },
               {
                 text: 'Delete',
@@ -103,8 +123,8 @@ const AdminUsers: React.FC = () => {
                   await adminService.deleteUser(userId);
                   Alert.alert('Success', 'User has been deleted');
                   fetchUsers();
-                }
-              }
+                },
+              },
             ]
           );
           return;
@@ -119,9 +139,16 @@ const AdminUsers: React.FC = () => {
   };
 
   const renderUser = ({ item: user }: { item: User }) => (
-    <View style={[styles.userCard, { backgroundColor: isDark ? '#1E1E1E' : '#FFFFFF' }]}>
+    <View
+      style={[
+        styles.userCard,
+        { backgroundColor: isDark ? '#1E1E1E' : '#FFFFFF' },
+      ]}
+    >
       <View style={styles.userInfo}>
-        <Text style={[styles.username, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+        <Text
+          style={[styles.username, { color: isDark ? '#FFFFFF' : '#000000' }]}
+        >
           {user.username}
         </Text>
         <Text style={[styles.email, { color: isDark ? '#A1A1AA' : '#71717A' }]}>
@@ -131,14 +158,14 @@ const AdminUsers: React.FC = () => {
           Joined: {new Date(user.createdAt).toLocaleDateString()}
         </Text>
       </View>
-      
+
       <View style={styles.rightContent}>
         {user.isAdmin && (
           <View style={styles.adminBadge}>
             <Text style={styles.adminText}>Admin</Text>
           </View>
         )}
-        
+
         <Menu
           visible={menuVisible === user._id}
           onDismiss={() => setMenuVisible(null)}
@@ -151,16 +178,21 @@ const AdminUsers: React.FC = () => {
             />
           }
         >
-          <Menu.Item 
-            onPress={() => handleUserAction(user._id, 'ban')} 
-            title="Ban User" 
+          <Menu.Item
+            onPress={() => handleUserAction(user._id, 'ban')}
+            title="Ban User"
           />
-          <Menu.Item 
-            onPress={() => handleUserAction(user._id, user.isAdmin ? 'removeAdmin' : 'makeAdmin')} 
-            title={user.isAdmin ? "Remove Admin" : "Make Admin"} 
+          <Menu.Item
+            onPress={() =>
+              handleUserAction(
+                user._id,
+                user.isAdmin ? 'removeAdmin' : 'makeAdmin'
+              )
+            }
+            title={user.isAdmin ? 'Remove Admin' : 'Make Admin'}
           />
-          <Menu.Item 
-            onPress={() => handleUserAction(user._id, 'delete')} 
+          <Menu.Item
+            onPress={() => handleUserAction(user._id, 'delete')}
             title="Delete User"
             titleStyle={{ color: '#FF4444' }}
           />
@@ -174,10 +206,10 @@ const AdminUsers: React.FC = () => {
       <TextInput
         style={[
           styles.searchInput,
-          { 
+          {
             backgroundColor: isDark ? '#2A2A2A' : '#F5F5F5',
             color: isDark ? '#FFFFFF' : '#000000',
-          }
+          },
         ]}
         placeholder="Search users..."
         placeholderTextColor={isDark ? '#A1A1AA' : '#71717A'}
@@ -196,19 +228,19 @@ const AdminUsers: React.FC = () => {
           />
         }
       >
-        <Menu.Item 
+        <Menu.Item
           onPress={() => {
             setSortBy('username');
             setMenuVisible(null);
-          }} 
-          title="Sort by Username" 
+          }}
+          title="Sort by Username"
         />
-        <Menu.Item 
+        <Menu.Item
           onPress={() => {
             setSortBy('date');
             setMenuVisible(null);
-          }} 
-          title="Sort by Date" 
+          }}
+          title="Sort by Date"
         />
       </Menu>
     </View>
@@ -216,17 +248,32 @@ const AdminUsers: React.FC = () => {
 
   if (loading) {
     return (
-      <View style={[styles.container, styles.centerContent, { backgroundColor: isDark ? '#121212' : '#FFFFFF' }]}>
-        <ActivityIndicator size="large" color={isDark ? '#FFFFFF' : '#000000'} />
+      <View
+        style={[
+          styles.container,
+          styles.centerContent,
+          { backgroundColor: isDark ? '#121212' : '#FFFFFF' },
+        ]}
+      >
+        <ActivityIndicator
+          size="large"
+          color={isDark ? '#FFFFFF' : '#000000'}
+        />
       </View>
     );
   }
 
   if (error) {
     return (
-      <View style={[styles.container, styles.centerContent, { backgroundColor: isDark ? '#121212' : '#FFFFFF' }]}>
+      <View
+        style={[
+          styles.container,
+          styles.centerContent,
+          { backgroundColor: isDark ? '#121212' : '#FFFFFF' },
+        ]}
+      >
         <Text style={[styles.errorText, { color: '#FF4444' }]}>{error}</Text>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.retryButton}
           onPress={() => {
             setLoading(true);
@@ -240,7 +287,12 @@ const AdminUsers: React.FC = () => {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: isDark ? '#121212' : '#FFFFFF' }]}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: isDark ? '#121212' : '#FFFFFF' },
+      ]}
+    >
       {renderHeader()}
       <FlatList
         data={filteredUsers}
@@ -256,7 +308,12 @@ const AdminUsers: React.FC = () => {
         }
         ListEmptyComponent={
           <View style={styles.centerContent}>
-            <Text style={[styles.emptyText, { color: isDark ? '#A1A1AA' : '#71717A' }]}>
+            <Text
+              style={[
+                styles.emptyText,
+                { color: isDark ? '#A1A1AA' : '#71717A' },
+              ]}
+            >
               No users found
             </Text>
           </View>

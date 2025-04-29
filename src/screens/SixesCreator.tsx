@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+} from 'react';
 import {
   View,
   StyleSheet,
@@ -60,10 +66,11 @@ const SixesCreator = ({ route, navigation }: Props) => {
   // const userId = route.params.userId || ''; // userId not directly needed here, comes from auth context
 
   // Theme setup
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   const { user } = useAuth(); // Get user context for profile pic fallback
-  const { uploadState, startUpload, updateProgress, completeUpload } = useUpload(); // Use UploadContext hooks
+  const { uploadState, startUpload, updateProgress, completeUpload } =
+    useUpload(); // Use UploadContext hooks
 
   // State declarations
   const [taggedUsers, setTaggedUsers] = useState<string[]>([]); // Keep if tagging is desired for Sixes
@@ -108,10 +115,16 @@ const SixesCreator = ({ route, navigation }: Props) => {
   }, [isImage]);
 
   // Process URI safely
-  const processedUri = Platform.OS === 'ios' && videoUri ? videoUri.replace('file://', '') : videoUri;
+  const processedUri =
+    Platform.OS === 'ios' && videoUri
+      ? videoUri.replace('file://', '')
+      : videoUri;
 
   // Initialize player only if we have a URI and should be showing video
-  const player = !isImage && isVideoMounted && processedUri ? useVideoPlayer(processedUri) : null;
+  const player =
+    !isImage && isVideoMounted && processedUri
+      ? useVideoPlayer(processedUri)
+      : null;
 
   // Log params effect
   useEffect(() => {
@@ -154,7 +167,7 @@ const SixesCreator = ({ route, navigation }: Props) => {
     setIsLoading(true);
     setIsVideoReady(false);
 
-    await new Promise<void>(resolve => setTimeout(resolve, 0));
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
 
     if (!isImage) {
       await cleanupVideo();
@@ -216,7 +229,7 @@ const SixesCreator = ({ route, navigation }: Props) => {
 
     return () => {
       isMounted = false;
-      cleanupVideo().catch(error => {
+      cleanupVideo().catch((error) => {
         console.warn('Effect cleanup error:', error);
       });
     };
@@ -232,30 +245,33 @@ const SixesCreator = ({ route, navigation }: Props) => {
 
     return () => {
       unsubscribe();
-      handleNavigationCleanup().catch(error => {
+      handleNavigationCleanup().catch((error) => {
         console.warn('Cleanup error during unmount:', error);
       });
     };
   }, [navigation, handleNavigationCleanup]);
 
   // Thumbnail Generation Function
-  const generateAndSetThumbnail = useCallback(async (timeMs: number = 0) => {
-    if (!processedUri || isImage || isGeneratingThumbnail) return;
-    setIsGeneratingThumbnail(true);
-    try {
-      const { uri } = await VideoThumbnails.getThumbnailAsync(
-        processedUri,
-        { time: timeMs, quality: 0.8 } // Generate thumbnail at specified time (default 0ms)
-      );
-      setThumbnailUri(uri);
-      console.log('[SixesCreator] Thumbnail generated:', uri);
-    } catch (e) {
-      console.error('Error generating thumbnail', e);
-      // Optionally set a default or show an error
-    } finally {
-      setIsGeneratingThumbnail(false);
-    }
-  }, [processedUri, isImage, isGeneratingThumbnail]);
+  const generateAndSetThumbnail = useCallback(
+    async (timeMs: number = 0) => {
+      if (!processedUri || isImage || isGeneratingThumbnail) return;
+      setIsGeneratingThumbnail(true);
+      try {
+        const { uri } = await VideoThumbnails.getThumbnailAsync(
+          processedUri,
+          { time: timeMs, quality: 0.8 } // Generate thumbnail at specified time (default 0ms)
+        );
+        setThumbnailUri(uri);
+        console.log('[SixesCreator] Thumbnail generated:', uri);
+      } catch (e) {
+        console.error('Error generating thumbnail', e);
+        // Optionally set a default or show an error
+      } finally {
+        setIsGeneratingThumbnail(false);
+      }
+    },
+    [processedUri, isImage, isGeneratingThumbnail]
+  );
 
   // Generate initial thumbnail when video is ready
   useEffect(() => {
@@ -263,7 +279,6 @@ const SixesCreator = ({ route, navigation }: Props) => {
       generateAndSetThumbnail(0); // Generate thumbnail from the start
     }
   }, [isVideoReady, thumbnailUri, isImage, generateAndSetThumbnail]);
-
 
   const handlePost = async () => {
     if (!processedUri) {
@@ -276,32 +291,44 @@ const SixesCreator = ({ route, navigation }: Props) => {
     if (!finalThumbnailUri && !isImage) {
       // If still no thumbnail, try generating one now or use default
       if (!isGeneratingThumbnail) {
-         await generateAndSetThumbnail(0); // Try generating again
-         // Need to re-read state after await, or use default immediately
-         finalThumbnailUri = thumbnailUri || user?.profilePicture || ''; // Use generated if available, else profile pic
-         if (!finalThumbnailUri) {
-             console.warn("[SixesCreator] Thumbnail not generated, and no profile picture available.");
-             Alert.alert('Thumbnail Missing', 'Could not determine a thumbnail for the Six. Please try again or set a profile picture.');
-             return; // Prevent posting without a thumbnail
-         }
+        await generateAndSetThumbnail(0); // Try generating again
+        // Need to re-read state after await, or use default immediately
+        finalThumbnailUri = thumbnailUri || user?.profilePicture || ''; // Use generated if available, else profile pic
+        if (!finalThumbnailUri) {
+          console.warn(
+            '[SixesCreator] Thumbnail not generated, and no profile picture available.'
+          );
+          Alert.alert(
+            'Thumbnail Missing',
+            'Could not determine a thumbnail for the Six. Please try again or set a profile picture.'
+          );
+          return; // Prevent posting without a thumbnail
+        }
       } else {
-         finalThumbnailUri = user?.profilePicture || ''; // Use default while generating
-         if (!finalThumbnailUri) {
-             console.warn("[SixesCreator] Thumbnail generation in progress, and no profile picture available.");
-             Alert.alert('Thumbnail Missing', 'Thumbnail is generating, but no profile picture available as fallback. Please wait or set a profile picture.');
-             return; // Prevent posting without a thumbnail
-         }
+        finalThumbnailUri = user?.profilePicture || ''; // Use default while generating
+        if (!finalThumbnailUri) {
+          console.warn(
+            '[SixesCreator] Thumbnail generation in progress, and no profile picture available.'
+          );
+          Alert.alert(
+            'Thumbnail Missing',
+            'Thumbnail is generating, but no profile picture available as fallback. Please wait or set a profile picture.'
+          );
+          return; // Prevent posting without a thumbnail
+        }
       }
     } else if (isImage) {
-        // This case shouldn't happen for Sixes, but handle defensively
-        finalThumbnailUri = processedUri;
+      // This case shouldn't happen for Sixes, but handle defensively
+      finalThumbnailUri = processedUri;
     }
 
     if (!finalThumbnailUri) {
-       Alert.alert('Thumbnail Missing', 'Could not determine a thumbnail for the Six.');
-       return;
+      Alert.alert(
+        'Thumbnail Missing',
+        'Could not determine a thumbnail for the Six.'
+      );
+      return;
     }
-
 
     try {
       setIsPosting(true); // Indicate API call is starting
@@ -311,7 +338,8 @@ const SixesCreator = ({ route, navigation }: Props) => {
 
       // Verify if video is within the 6-second limit (using trimmed duration)
       const effectiveDuration = trimEnd - trimStart;
-      if (!isImage && effectiveDuration > MAX_VIDEO_DURATION + 0.1) { // Add small tolerance
+      if (!isImage && effectiveDuration > MAX_VIDEO_DURATION + 0.1) {
+        // Add small tolerance
         Alert.alert(
           'Video Too Long',
           `Sixes videos must be 6 seconds or less. Please trim your video to ${MAX_VIDEO_DURATION} seconds.`
@@ -327,12 +355,14 @@ const SixesCreator = ({ route, navigation }: Props) => {
       startUpload();
 
       // Call the updated sixes service, passing local URIs and the progress callback
-      console.log('[SixesCreator] Calling sixesService.createSix with local URIs and progress callback');
+      console.log(
+        '[SixesCreator] Calling sixesService.createSix with local URIs and progress callback'
+      );
       const createdSix = await sixesService.createSix(
-        processedUri,        // Pass local video URI
-        finalThumbnailUri,   // Pass local thumbnail URI
-        title,               // Pass optional title
-        updateProgress       // Pass the progress update function from context
+        processedUri, // Pass local video URI
+        finalThumbnailUri, // Pass local thumbnail URI
+        title, // Pass optional title
+        updateProgress // Pass the progress update function from context
       );
 
       // Mark upload as complete in the context
@@ -351,7 +381,10 @@ const SixesCreator = ({ route, navigation }: Props) => {
       // Mark upload as failed in the context if an error occurs
       completeUpload(false);
       console.error('Error posting six:', error);
-      Alert.alert('Error', `Failed to post Six: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      Alert.alert(
+        'Error',
+        `Failed to post Six: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
     } finally {
       setIsPosting(false); // Indicate API call finished
     }
@@ -371,10 +404,7 @@ const SixesCreator = ({ route, navigation }: Props) => {
     <SafeAreaView style={styles.container} edges={['top']}>
       <StatusBar barStyle="light-content" />
       <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.closeButton}
-          onPress={handleClose}
-        >
+        <TouchableOpacity style={styles.closeButton} onPress={handleClose}>
           <Feather name="x" size={24} color="#FFFFFF" />
         </TouchableOpacity>
 
@@ -382,7 +412,9 @@ const SixesCreator = ({ route, navigation }: Props) => {
         {/* {taggedUsers && taggedUsers.length > 0 && ( ... )} */}
 
         {/* Warning if video needs trimming */}
-        {!isImage && videoDuration > MAX_VIDEO_DURATION && (!trimStart || trimEnd > MAX_VIDEO_DURATION) ? (
+        {!isImage &&
+        videoDuration > MAX_VIDEO_DURATION &&
+        (!trimStart || trimEnd > MAX_VIDEO_DURATION) ? (
           <View style={styles.warningContainer}>
             <Feather name="alert-triangle" size={16} color="#FFCC00" />
             <Text style={styles.warningText}>
@@ -394,18 +426,24 @@ const SixesCreator = ({ route, navigation }: Props) => {
         <TouchableOpacity
           style={[
             styles.postButton,
-            (isPosting || uploadState.isUploading || // Disable if posting or uploading (use context state)
-             (!isImage && !isVideoReady) ||
-             !processedUri ||
-             (!isImage && videoDuration > MAX_VIDEO_DURATION && (!trimStart || trimEnd > MAX_VIDEO_DURATION))
-            ) && styles.postButtonDisabled
+            (isPosting ||
+              uploadState.isUploading || // Disable if posting or uploading (use context state)
+              (!isImage && !isVideoReady) ||
+              !processedUri ||
+              (!isImage &&
+                videoDuration > MAX_VIDEO_DURATION &&
+                (!trimStart || trimEnd > MAX_VIDEO_DURATION))) &&
+              styles.postButtonDisabled,
           ]}
           onPress={handlePost}
           disabled={
-            isPosting || uploadState.isUploading || // Disable if posting or uploading (use context state)
+            isPosting ||
+            uploadState.isUploading || // Disable if posting or uploading (use context state)
             (!isImage && !isVideoReady) ||
             !processedUri ||
-            (!isImage && videoDuration > MAX_VIDEO_DURATION && (!trimStart || trimEnd > MAX_VIDEO_DURATION))
+            (!isImage &&
+              videoDuration > MAX_VIDEO_DURATION &&
+              (!trimStart || trimEnd > MAX_VIDEO_DURATION))
           }
         >
           {isPosting ? ( // Show 'Posting' during the API call phase after upload
@@ -424,24 +462,34 @@ const SixesCreator = ({ route, navigation }: Props) => {
         {uploadState.isUploading && (
           <View style={styles.uploadingOverlay}>
             <ActivityIndicator size="large" color="#FFFFFF" />
-            <Text style={styles.uploadingText}>Uploading: {Math.round(uploadState.progress * 100)}%</Text>
+            <Text style={styles.uploadingText}>
+              Uploading: {Math.round(uploadState.progress * 100)}%
+            </Text>
           </View>
         )}
 
-        {isLoading && !uploadState.isUploading && ( // Hide loading indicator if uploading (use context state)
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#FFFFFF" />
-          </View>
-        )}
+        {isLoading &&
+          !uploadState.isUploading && ( // Hide loading indicator if uploading (use context state)
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color="#FFFFFF" />
+            </View>
+          )}
         {/* Display Thumbnail Preview if available */}
-         {thumbnailUri && !showTrimmer && (
-           <Image source={{ uri: thumbnailUri }} style={styles.thumbnailPreview} resizeMode="cover" />
-         )}
+        {thumbnailUri && !showTrimmer && (
+          <Image
+            source={{ uri: thumbnailUri }}
+            style={styles.thumbnailPreview}
+            resizeMode="cover"
+          />
+        )}
         {/* Video Player (conditionally rendered or overlaid) */}
         {!isImage && isVideoMounted && player && (
           <VideoView
             player={player}
-            style={[styles.video, thumbnailUri && !showTrimmer ? styles.videoHidden : {}]} // Hide video if showing thumbnail preview
+            style={[
+              styles.video,
+              thumbnailUri && !showTrimmer ? styles.videoHidden : {},
+            ]} // Hide video if showing thumbnail preview
             contentFit="cover"
           />
         )}
@@ -453,13 +501,15 @@ const SixesCreator = ({ route, navigation }: Props) => {
               style={[
                 styles.durationBar,
                 {
-                  backgroundColor: videoDuration > MAX_VIDEO_DURATION ? '#FFCC00' : '#1DB954',
-                  width: `${Math.min(100, (Math.min(videoDuration, trimEnd - trimStart) / MAX_VIDEO_DURATION) * 100)}%`
-                }
+                  backgroundColor:
+                    videoDuration > MAX_VIDEO_DURATION ? '#FFCC00' : '#1DB954',
+                  width: `${Math.min(100, (Math.min(videoDuration, trimEnd - trimStart) / MAX_VIDEO_DURATION) * 100)}%`,
+                },
               ]}
             />
             <Text style={styles.durationText}>
-              {Math.min(videoDuration, trimEnd - trimStart).toFixed(1)}s / {MAX_VIDEO_DURATION}s
+              {Math.min(videoDuration, trimEnd - trimStart).toFixed(1)}s /{' '}
+              {MAX_VIDEO_DURATION}s
             </Text>
           </View>
         )}
@@ -470,7 +520,9 @@ const SixesCreator = ({ route, navigation }: Props) => {
             onAdd={(text) => {
               // If there are mentions in the text, add them to the taggedUsers state
               if (text.mentions && text.mentions.length > 0) {
-                setTaggedUsers([...new Set([...taggedUsers, ...text.mentions])]);
+                setTaggedUsers([
+                  ...new Set([...taggedUsers, ...text.mentions]),
+                ]);
               }
               setTextOverlays([...textOverlays, text]);
               setShowTextEditor(false);
@@ -515,63 +567,71 @@ const SixesCreator = ({ route, navigation }: Props) => {
         )}
 
         {/* Overlays */}
-        {textOverlays && textOverlays.map((overlay, index) => (
-          <View
-            key={`text-${index}`}
-            style={[
-              styles.overlay,
-              {
-                top: overlay.position.y,
-                left: overlay.position.x,
-              },
-            ]}
-          >
-            <Text
+        {textOverlays &&
+          textOverlays.map((overlay, index) => (
+            <View
+              key={`text-${index}`}
               style={[
-                styles.overlayText,
+                styles.overlay,
                 {
-                  fontSize: overlay.style?.fontSize || 32,
-                  color: overlay.style?.color || '#FFFFFF',
+                  top: overlay.position.y,
+                  left: overlay.position.x,
                 },
               ]}
             >
-              {overlay.content}
-            </Text>
-          </View>
-        ))}
+              <Text
+                style={[
+                  styles.overlayText,
+                  {
+                    fontSize: overlay.style?.fontSize || 32,
+                    color: overlay.style?.color || '#FFFFFF',
+                  },
+                ]}
+              >
+                {overlay.content}
+              </Text>
+            </View>
+          ))}
 
-        {stickers && stickers.map((sticker, index) => (
-          <View
-            key={`sticker-${index}`}
-            style={[
-              styles.overlay,
-              {
-                top: sticker.position.y,
-                left: sticker.position.x,
-                transform: [
-                  { translateX: -25 * (sticker.scale || 1) },
-                  { translateY: -25 * (sticker.scale || 1) },
-                  { scale: sticker.scale || 1 },
-                ],
-              },
-            ]}
-          >
-            <Text style={styles.overlayEmoji}>{sticker.code}</Text>
-          </View>
-        ))}
+        {stickers &&
+          stickers.map((sticker, index) => (
+            <View
+              key={`sticker-${index}`}
+              style={[
+                styles.overlay,
+                {
+                  top: sticker.position.y,
+                  left: sticker.position.x,
+                  transform: [
+                    { translateX: -25 * (sticker.scale || 1) },
+                    { translateY: -25 * (sticker.scale || 1) },
+                    { scale: sticker.scale || 1 },
+                  ],
+                },
+              ]}
+            >
+              <Text style={styles.overlayEmoji}>{sticker.code}</Text>
+            </View>
+          ))}
 
         {/* Bottom Controls */}
         <View style={styles.bottomControls}>
           <View style={styles.controlsRow}>
             <TouchableOpacity
-              style={[styles.controlButton, showTextEditor && styles.controlButtonActive]}
+              style={[
+                styles.controlButton,
+                showTextEditor && styles.controlButtonActive,
+              ]}
               onPress={handleTextPress}
             >
               <Feather name="type" size={24} color="#FFFFFF" />
               <Text style={styles.controlText}>Text</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.controlButton, showEmojiPicker && styles.controlButtonActive]}
+              style={[
+                styles.controlButton,
+                showEmojiPicker && styles.controlButtonActive,
+              ]}
               onPress={handleEmojiPress}
             >
               <Feather name="smile" size={24} color="#FFFFFF" />
@@ -582,7 +642,8 @@ const SixesCreator = ({ route, navigation }: Props) => {
                 style={[
                   styles.controlButton,
                   showTrimmer && styles.controlButtonActive,
-                  videoDuration > MAX_VIDEO_DURATION && styles.controlButtonHighlight
+                  videoDuration > MAX_VIDEO_DURATION &&
+                    styles.controlButtonHighlight,
                 ]}
                 onPress={handleTrimPress}
               >
@@ -681,12 +742,12 @@ const styles = StyleSheet.create({
     height: SCREEN_HEIGHT, // Ensure it covers the screen area if needed
   },
   videoHidden: {
-     opacity: 0, // Hide video when thumbnail is shown
+    opacity: 0, // Hide video when thumbnail is shown
   },
   thumbnailPreview: {
-     width: SCREEN_WIDTH,
-     height: SCREEN_HEIGHT * 0.8, // Adjust height as needed
-     // Ensure it's not absolutely positioned so it sits in the layout flow
+    width: SCREEN_WIDTH,
+    height: SCREEN_HEIGHT * 0.8, // Adjust height as needed
+    // Ensure it's not absolutely positioned so it sits in the layout flow
   },
   loadingContainer: {
     position: 'absolute',

@@ -40,8 +40,8 @@ interface AnalyticsData {
 }
 
 const AnalyticsScreen = () => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   const [loading, setLoading] = useState(true);
   const [timeframe, setTimeframe] = useState<'week' | 'month' | 'year'>('week');
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
@@ -148,7 +148,13 @@ const AnalyticsScreen = () => {
     },
   });
 
-  const TimeframeButton = ({ value, label }: { value: typeof timeframe; label: string }) => (
+  const TimeframeButton = ({
+    value,
+    label,
+  }: {
+    value: typeof timeframe;
+    label: string;
+  }) => (
     <TouchableOpacity
       style={[
         styles.timeframeButton,
@@ -185,7 +191,9 @@ const AnalyticsScreen = () => {
               <Text style={styles.cardTitle}>Followers</Text>
               <View style={styles.statsRow}>
                 <View style={styles.statItem}>
-                  <Text style={styles.statValue}>{analytics.followers.total}</Text>
+                  <Text style={styles.statValue}>
+                    {analytics.followers.total}
+                  </Text>
                   <Text style={styles.statLabel}>Total</Text>
                 </View>
                 <View style={styles.statItem}>
@@ -214,7 +222,7 @@ const AnalyticsScreen = () => {
                   <VictoryAxis
                     style={{
                       axis: { stroke: isDark ? '#404040' : '#E5E5E5' },
-                      tickLabels: { 
+                      tickLabels: {
                         fill: isDark ? '#A3A3A3' : '#525252',
                         fontSize: 10,
                       },
@@ -224,7 +232,7 @@ const AnalyticsScreen = () => {
                     dependentAxis
                     style={{
                       axis: { stroke: isDark ? '#404040' : '#E5E5E5' },
-                      tickLabels: { 
+                      tickLabels: {
                         fill: isDark ? '#A3A3A3' : '#525252',
                         fontSize: 10,
                       },
@@ -242,7 +250,9 @@ const AnalyticsScreen = () => {
                   <Text style={styles.statLabel}>Total Posts</Text>
                 </View>
                 <View style={styles.statItem}>
-                  <Text style={styles.statValue}>{analytics.posts.engagement}%</Text>
+                  <Text style={styles.statValue}>
+                    {analytics.posts.engagement}%
+                  </Text>
                   <Text style={styles.statLabel}>Engagement Rate</Text>
                 </View>
               </View>
@@ -268,15 +278,21 @@ const AnalyticsScreen = () => {
               <Text style={styles.cardTitle}>Engagement</Text>
               <View style={styles.statsRow}>
                 <View style={styles.statItem}>
-                  <Text style={styles.statValue}>{analytics.engagement.likes}</Text>
+                  <Text style={styles.statValue}>
+                    {analytics.engagement.likes}
+                  </Text>
                   <Text style={styles.statLabel}>Likes</Text>
                 </View>
                 <View style={styles.statItem}>
-                  <Text style={styles.statValue}>{analytics.engagement.comments}</Text>
+                  <Text style={styles.statValue}>
+                    {analytics.engagement.comments}
+                  </Text>
                   <Text style={styles.statLabel}>Comments</Text>
                 </View>
                 <View style={styles.statItem}>
-                  <Text style={styles.statValue}>{analytics.engagement.shares}</Text>
+                  <Text style={styles.statValue}>
+                    {analytics.engagement.shares}
+                  </Text>
                   <Text style={styles.statLabel}>Shares</Text>
                 </View>
               </View>
@@ -306,7 +322,7 @@ const AnalyticsScreen = () => {
                   <VictoryAxis
                     style={{
                       axis: { stroke: isDark ? '#404040' : '#E5E5E5' },
-                      tickLabels: { 
+                      tickLabels: {
                         fill: isDark ? '#A3A3A3' : '#525252',
                         fontSize: 10,
                       },
@@ -316,7 +332,7 @@ const AnalyticsScreen = () => {
                     dependentAxis
                     style={{
                       axis: { stroke: isDark ? '#404040' : '#E5E5E5' },
-                      tickLabels: { 
+                      tickLabels: {
                         fill: isDark ? '#A3A3A3' : '#525252',
                         fontSize: 10,
                       },

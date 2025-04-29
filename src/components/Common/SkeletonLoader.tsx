@@ -1,5 +1,11 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Animated, StyleSheet, ViewStyle, DimensionValue } from 'react-native';
+import {
+  View,
+  Animated,
+  StyleSheet,
+  ViewStyle,
+  DimensionValue,
+} from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 
 interface SkeletonProps {
@@ -20,9 +26,9 @@ const SkeletonLoader: React.FC<SkeletonProps> = ({
   height = 20,
   borderRadius = 4,
 }) => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
-  
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
+
   // Create animated values for the shimmer effect
   const shimmerAnim = useRef(new Animated.Value(0)).current;
 
@@ -61,17 +67,17 @@ const SkeletonLoader: React.FC<SkeletonProps> = ({
     <View style={[styles.container, baseStyle, style]}>
       {/* Base skeleton */}
       <View style={[StyleSheet.absoluteFill, { backgroundColor: baseColor }]} />
-      
+
       {/* Shimmer effect overlay */}
-      <Animated.View 
+      <Animated.View
         style={[
           StyleSheet.absoluteFill,
           styles.shimmer,
           {
             transform: [{ translateX }],
             backgroundColor: highlightColor,
-          }
-        ]} 
+          },
+        ]}
       />
     </View>
   );
@@ -87,7 +93,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
     // Create a diagonal effect
     transform: [{ skewX: '-20deg' }],
-  }
+  },
 });
 
 export default SkeletonLoader;

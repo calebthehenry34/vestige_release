@@ -1,5 +1,11 @@
 import React from 'react';
-import { View, Text, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+} from 'react-native';
 import { Card } from 'react-native-paper';
 import { AdminTabParamList } from '../../../types/adminNavigation';
 import { useTheme } from '../../../context/ThemeContext';
@@ -9,71 +15,137 @@ type Props = {
 };
 
 const AdminOverview = ({ analytics }: Props) => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   const { width } = useWindowDimensions();
   const cardWidth = (width - 48) / 2;
 
   if (!analytics) {
     return (
-      <View style={[styles.container, { backgroundColor: isDark ? '#121212' : '#f5f5f5' }]}>
-        <Text style={{ color: isDark ? '#fff' : '#000' }}>No analytics data available</Text>
+      <View
+        style={[
+          styles.container,
+          { backgroundColor: isDark ? '#121212' : '#f5f5f5' },
+        ]}
+      >
+        <Text style={{ color: isDark ? '#fff' : '#000' }}>
+          No analytics data available
+        </Text>
       </View>
     );
   }
 
   return (
-    <ScrollView 
-      style={[styles.container, { backgroundColor: isDark ? '#121212' : '#f5f5f5' }]}
+    <ScrollView
+      style={[
+        styles.container,
+        { backgroundColor: isDark ? '#121212' : '#f5f5f5' },
+      ]}
       contentContainerStyle={styles.scrollContent}
     >
       <View style={styles.statsContainer}>
-        <Card 
-          style={[styles.statsCard, { backgroundColor: isDark ? '#1E1E1E' : '#fff', width: cardWidth }]}
+        <Card
+          style={[
+            styles.statsCard,
+            { backgroundColor: isDark ? '#1E1E1E' : '#fff', width: cardWidth },
+          ]}
           mode="elevated"
         >
           <Card.Content>
-            <Text style={[styles.cardTitle, { color: isDark ? '#fff' : '#666' }]}>Total Users</Text>
-            <Text style={[styles.cardValue, { color: isDark ? '#fff' : '#000' }]}>{analytics.totalUsers}</Text>
+            <Text
+              style={[styles.cardTitle, { color: isDark ? '#fff' : '#666' }]}
+            >
+              Total Users
+            </Text>
+            <Text
+              style={[styles.cardValue, { color: isDark ? '#fff' : '#000' }]}
+            >
+              {analytics.totalUsers}
+            </Text>
           </Card.Content>
         </Card>
 
-        <Card 
-          style={[styles.statsCard, { backgroundColor: isDark ? '#1E1E1E' : '#fff', width: cardWidth }]}
+        <Card
+          style={[
+            styles.statsCard,
+            { backgroundColor: isDark ? '#1E1E1E' : '#fff', width: cardWidth },
+          ]}
           mode="elevated"
         >
           <Card.Content>
-            <Text style={[styles.cardTitle, { color: isDark ? '#fff' : '#666' }]}>Total Posts</Text>
-            <Text style={[styles.cardValue, { color: isDark ? '#fff' : '#000' }]}>{analytics.totalPosts}</Text>
+            <Text
+              style={[styles.cardTitle, { color: isDark ? '#fff' : '#666' }]}
+            >
+              Total Posts
+            </Text>
+            <Text
+              style={[styles.cardValue, { color: isDark ? '#fff' : '#000' }]}
+            >
+              {analytics.totalPosts}
+            </Text>
           </Card.Content>
         </Card>
 
-        <Card 
-          style={[styles.statsCard, { backgroundColor: isDark ? '#1E1E1E' : '#fff', width: cardWidth }]}
+        <Card
+          style={[
+            styles.statsCard,
+            { backgroundColor: isDark ? '#1E1E1E' : '#fff', width: cardWidth },
+          ]}
           mode="elevated"
         >
           <Card.Content>
-            <Text style={[styles.cardTitle, { color: isDark ? '#fff' : '#666' }]}>New Users Today</Text>
-            <Text style={[styles.cardValue, { color: isDark ? '#fff' : '#000' }]}>{analytics.newUsersToday}</Text>
+            <Text
+              style={[styles.cardTitle, { color: isDark ? '#fff' : '#666' }]}
+            >
+              New Users Today
+            </Text>
+            <Text
+              style={[styles.cardValue, { color: isDark ? '#fff' : '#000' }]}
+            >
+              {analytics.newUsersToday}
+            </Text>
           </Card.Content>
         </Card>
       </View>
 
-      <Card 
-        style={[styles.locationCard, { backgroundColor: isDark ? '#1E1E1E' : '#fff' }]}
+      <Card
+        style={[
+          styles.locationCard,
+          { backgroundColor: isDark ? '#1E1E1E' : '#fff' },
+        ]}
         mode="elevated"
       >
-        <Card.Title 
-          title="Users by Location" 
-          titleStyle={{ color: isDark ? '#fff' : '#000', fontSize: 18, fontWeight: '600' }}
+        <Card.Title
+          title="Users by Location"
+          titleStyle={{
+            color: isDark ? '#fff' : '#000',
+            fontSize: 18,
+            fontWeight: '600',
+          }}
         />
         <Card.Content>
           {analytics.usersByLocation.map((location) => (
-            <View key={location._id} style={[styles.locationItem, { borderBottomColor: isDark ? '#333' : '#eee' }]}>
-              <Text style={[styles.locationName, { color: isDark ? '#fff' : '#333' }]}>
+            <View
+              key={location._id}
+              style={[
+                styles.locationItem,
+                { borderBottomColor: isDark ? '#333' : '#eee' },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.locationName,
+                  { color: isDark ? '#fff' : '#333' },
+                ]}
+              >
                 {location._id || 'Unknown'}
               </Text>
-              <Text style={[styles.locationCount, { color: isDark ? '#A1A1AA' : '#666' }]}>
+              <Text
+                style={[
+                  styles.locationCount,
+                  { color: isDark ? '#A1A1AA' : '#666' },
+                ]}
+              >
                 {location.count}
               </Text>
             </View>
@@ -82,23 +154,33 @@ const AdminOverview = ({ analytics }: Props) => {
       </Card>
 
       {analytics.userGrowthData && (
-        <Card 
-          style={[styles.growthCard, { backgroundColor: isDark ? '#1E1E1E' : '#fff' }]}
+        <Card
+          style={[
+            styles.growthCard,
+            { backgroundColor: isDark ? '#1E1E1E' : '#fff' },
+          ]}
           mode="elevated"
         >
-          <Card.Title 
-            title="User Growth" 
-            titleStyle={{ color: isDark ? '#fff' : '#000', fontSize: 18, fontWeight: '600' }}
+          <Card.Title
+            title="User Growth"
+            titleStyle={{
+              color: isDark ? '#fff' : '#000',
+              fontSize: 18,
+              fontWeight: '600',
+            }}
           />
           <Card.Content>
             {analytics.userGrowthData.map((data) => (
               <View key={data.date} style={styles.growthItem}>
-                <Text style={[styles.growthDate, { color: isDark ? '#A1A1AA' : '#666' }]}>
+                <Text
+                  style={[
+                    styles.growthDate,
+                    { color: isDark ? '#A1A1AA' : '#666' },
+                  ]}
+                >
                   {data.date}
                 </Text>
-                <Text style={styles.growthCount}>
-                  +{data.count}
-                </Text>
+                <Text style={styles.growthCount}>+{data.count}</Text>
               </View>
             ))}
           </Card.Content>

@@ -30,8 +30,8 @@ const ContextMenu: React.FC<ContextMenuProps> = ({
   onClose,
   items,
 }) => {
-  const { theme } = useTheme();
-  const isDarkMode = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDarkMode = themeMode === 'dark';
   const slideAnim = React.useRef(new Animated.Value(0)).current;
 
   React.useEffect(() => {
@@ -95,13 +95,23 @@ const ContextMenu: React.FC<ContextMenuProps> = ({
                   <MaterialCommunityIcons
                     name={item.icon}
                     size={24}
-                    color={item.destructive ? '#ff3b30' : (isDarkMode ? '#ffffff' : '#000000')}
+                    color={
+                      item.destructive
+                        ? '#ff3b30'
+                        : isDarkMode
+                          ? '#ffffff'
+                          : '#000000'
+                    }
                   />
                   <Text
                     style={[
                       styles.menuText,
                       {
-                        color: item.destructive ? '#ff3b30' : (isDarkMode ? '#ffffff' : '#000000'),
+                        color: item.destructive
+                          ? '#ff3b30'
+                          : isDarkMode
+                            ? '#ffffff'
+                            : '#000000',
                       },
                     ]}
                   >

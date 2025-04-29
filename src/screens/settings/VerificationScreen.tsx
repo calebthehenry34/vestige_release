@@ -20,12 +20,12 @@ interface VerificationStatus {
 }
 
 const VerificationScreen = () => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState<VerificationStatus>({
-    status: 'unverified'
+    status: 'unverified',
   });
   const [formData, setFormData] = useState({
     fullName: '',
@@ -255,7 +255,9 @@ const VerificationScreen = () => {
             <Input
               placeholder="Full Name"
               value={formData.fullName}
-              onChangeText={(text) => setFormData({ ...formData, fullName: text })}
+              onChangeText={(text) =>
+                setFormData({ ...formData, fullName: text })
+              }
               containerStyle={styles.input}
               inputContainerStyle={styles.inputContainer}
               inputStyle={styles.inputText}
@@ -264,7 +266,9 @@ const VerificationScreen = () => {
             <Input
               placeholder="Category (e.g., Public Figure, Business)"
               value={formData.category}
-              onChangeText={(text) => setFormData({ ...formData, category: text })}
+              onChangeText={(text) =>
+                setFormData({ ...formData, category: text })
+              }
               containerStyle={styles.input}
               inputContainerStyle={styles.inputContainer}
               inputStyle={styles.inputText}
@@ -281,15 +285,14 @@ const VerificationScreen = () => {
                 color={isDark ? '#F4F4F5' : '#262626'}
               />
               <Text style={styles.documentText}>
-                {formData.document ? 'Document Selected' : 'Upload Verification Document'}
+                {formData.document
+                  ? 'Document Selected'
+                  : 'Upload Verification Document'}
               </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[
-                styles.submitButton,
-                submitting && { opacity: 0.7 }
-              ]}
+              style={[styles.submitButton, submitting && { opacity: 0.7 }]}
               onPress={handleSubmit}
               disabled={submitting}
             >

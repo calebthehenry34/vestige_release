@@ -13,7 +13,7 @@ interface Props {
 }
 
 const PasswordRequirements: React.FC<Props> = ({ password }) => {
-  const { theme } = useTheme();
+  const { themeMode } = useTheme();
   const requirements: Requirement[] = [
     {
       label: 'At least 8 characters long',
@@ -45,14 +45,21 @@ const PasswordRequirements: React.FC<Props> = ({ password }) => {
           <Icon
             name={req.test(password) ? 'check-circle' : 'circle-outline'}
             size={16}
-            color={req.test(password) ? theme.colors.success : theme.colors.grey3}
+            color={
+              req.test(password) ? theme.colors.success : theme.colors.grey3
+            }
             style={styles.icon}
           />
           <Text
             style={[
               styles.requirementText,
-              { color: req.test(password) ? theme.colors.grey0 : theme.colors.grey3 },
-            ]}>
+              {
+                color: req.test(password)
+                  ? theme.colors.grey0
+                  : theme.colors.grey3,
+              },
+            ]}
+          >
             {req.label}
           </Text>
         </View>

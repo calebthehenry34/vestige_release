@@ -1,5 +1,11 @@
 import React, { useState } from 'react';
-import { View, TextInput, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import {
+  View,
+  TextInput,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+} from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 
 type CaptionEditorProps = {
@@ -15,10 +21,10 @@ const CaptionEditor: React.FC<CaptionEditorProps> = ({
   tags,
   onCaptionChange,
   onTagsChange,
-  onNext
+  onNext,
 }) => {
-  const { theme } = useTheme();
-  const isDarkMode = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDarkMode = themeMode === 'dark';
   const [inputText, setInputText] = useState(caption);
 
   const handleTextChange = (text: string) => {
@@ -26,18 +32,23 @@ const CaptionEditor: React.FC<CaptionEditorProps> = ({
     onCaptionChange(text);
     // Basic tag extraction (can be enhanced later)
     const extractedTags = text.match(/#\w+/g) || [];
-    onTagsChange(extractedTags.map(tag => tag.slice(1)));
+    onTagsChange(extractedTags.map((tag) => tag.slice(1)));
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: isDarkMode ? '#000' : '#fff' }]}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: isDarkMode ? '#000' : '#fff' },
+      ]}
+    >
       <TextInput
         style={[
           styles.input,
           {
             color: isDarkMode ? '#fff' : '#000',
-            borderColor: isDarkMode ? '#444' : '#ddd'
-          }
+            borderColor: isDarkMode ? '#444' : '#ddd',
+          },
         ]}
         placeholder="Write a caption..."
         placeholderTextColor={isDarkMode ? '#666' : '#999'}
@@ -54,17 +65,22 @@ const CaptionEditor: React.FC<CaptionEditorProps> = ({
               key={index}
               style={[
                 styles.tag,
-                { backgroundColor: isDarkMode ? '#333' : '#eee' }
+                { backgroundColor: isDarkMode ? '#333' : '#eee' },
               ]}
             >
-              <Text style={{ color: isDarkMode ? '#fff' : '#000' }}>#{tag}</Text>
+              <Text style={{ color: isDarkMode ? '#fff' : '#000' }}>
+                #{tag}
+              </Text>
             </View>
           ))}
         </View>
       )}
 
       <TouchableOpacity
-        style={[styles.nextButton, { backgroundColor: isDarkMode ? '#1DA1F2' : '#1DA1F2' }]}
+        style={[
+          styles.nextButton,
+          { backgroundColor: isDarkMode ? '#1DA1F2' : '#1DA1F2' },
+        ]}
         onPress={onNext}
       >
         <Text style={styles.nextButtonText}>Next</Text>

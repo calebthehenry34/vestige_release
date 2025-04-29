@@ -95,8 +95,8 @@ const StoryCreator = () => {
   });
 
   // Theme setup
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
 
   // Enhanced state management
   const [taggedUsers, setTaggedUsers] = useState<string[]>([]); // Store user IDs or usernames

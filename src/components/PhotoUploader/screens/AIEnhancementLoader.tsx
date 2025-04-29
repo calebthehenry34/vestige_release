@@ -8,7 +8,7 @@ import {
   ActivityIndicator,
   SafeAreaView,
   Image,
-  Dimensions
+  Dimensions,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -16,27 +16,33 @@ import { MainStackParamList } from '../../../types/navigation';
 import { useTheme } from '../../../context/ThemeContext';
 import * as ImageManipulator from 'expo-image-manipulator';
 
-type AIEnhancementLoaderProps = NativeStackScreenProps<MainStackParamList, 'AIEnhancementLoader'>;
+type AIEnhancementLoaderProps = NativeStackScreenProps<
+  MainStackParamList,
+  'AIEnhancementLoader'
+>;
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 // AI enhancement tips to display during "processing"
 const AI_TIPS = [
-  "Analyzing image composition...",
-  "Optimizing contrast and saturation...",
-  "Enhancing details and clarity...",
-  "Applying smart color correction...",
-  "Adjusting brightness levels...",
-  "Reducing noise artifacts...",
-  "Detecting optimal crop points...",
-  "Refining image highlights and shadows...",
-  "Finalizing image enhancement..."
+  'Analyzing image composition...',
+  'Optimizing contrast and saturation...',
+  'Enhancing details and clarity...',
+  'Applying smart color correction...',
+  'Adjusting brightness levels...',
+  'Reducing noise artifacts...',
+  'Detecting optimal crop points...',
+  'Refining image highlights and shadows...',
+  'Finalizing image enhancement...',
 ];
 
-const AIEnhancementLoader = ({ route, navigation }: AIEnhancementLoaderProps) => {
+const AIEnhancementLoader = ({
+  route,
+  navigation,
+}: AIEnhancementLoaderProps) => {
   const { uri } = route.params;
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   const [currentTip, setCurrentTip] = useState(0);
   const [progress, setProgress] = useState(0);
   const pulseAnim = useRef(new Animated.Value(0)).current;
@@ -55,8 +61,8 @@ const AIEnhancementLoader = ({ route, navigation }: AIEnhancementLoaderProps) =>
 
     // Update tips and progress during "processing"
     const tipInterval = setInterval(() => {
-      setCurrentTip(prev => (prev + 1) % AI_TIPS.length);
-      setProgress(prev => Math.min(prev + 0.12, 0.95));
+      setCurrentTip((prev) => (prev + 1) % AI_TIPS.length);
+      setProgress((prev) => Math.min(prev + 0.12, 0.95));
     }, 600);
 
     return () => {
@@ -74,14 +80,14 @@ const AIEnhancementLoader = ({ route, navigation }: AIEnhancementLoaderProps) =>
           toValue: 1,
           duration: 1500,
           easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true
+          useNativeDriver: true,
         }),
         Animated.timing(pulseAnim, {
           toValue: 0,
           duration: 1500,
           easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true
-        })
+          useNativeDriver: true,
+        }),
       ])
     ).start();
 
@@ -91,7 +97,7 @@ const AIEnhancementLoader = ({ route, navigation }: AIEnhancementLoaderProps) =>
         toValue: 1,
         duration: 3000,
         easing: Easing.linear,
-        useNativeDriver: true
+        useNativeDriver: true,
       })
     ).start();
 
@@ -102,14 +108,14 @@ const AIEnhancementLoader = ({ route, navigation }: AIEnhancementLoaderProps) =>
           toValue: 1.05,
           duration: 2000,
           easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true
+          useNativeDriver: true,
         }),
         Animated.timing(scaleAnim, {
           toValue: 1,
           duration: 2000,
           easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true
-        })
+          useNativeDriver: true,
+        }),
       ])
     ).start();
   };
@@ -125,25 +131,25 @@ const AIEnhancementLoader = ({ route, navigation }: AIEnhancementLoaderProps) =>
         [
           { resize: { width: 1080 } }, // Ensure consistent size
         ],
-        { 
-          compress: 0.9, 
-          format: ImageManipulator.SaveFormat.JPEG 
+        {
+          compress: 0.9,
+          format: ImageManipulator.SaveFormat.JPEG,
         }
       );
-      
+
       // In a production app, you would use a more advanced library
       // or a backend service to provide real AI enhancements
       console.log('Applied simulated AI enhancements to image');
 
       // Complete the progress bar
       setProgress(1);
-      
+
       // Navigate to the photo editor with the enhanced image
       setTimeout(() => {
         navigation.replace('PhotoEditor', {
           uri: enhancedImage.uri,
           utils: ['crop', 'filter', 'finetune'], // Reduced set of tools for simplified experience
-          AIenhanced: true // Flag to indicate this was AI-enhanced
+          AIenhanced: true, // Flag to indicate this was AI-enhanced
         });
       }, 500);
     } catch (error) {
@@ -156,54 +162,54 @@ const AIEnhancementLoader = ({ route, navigation }: AIEnhancementLoaderProps) =>
   // Interpolate rotation for animation
   const spin = rotateAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: ['0deg', '360deg']
+    outputRange: ['0deg', '360deg'],
   });
 
   // Interpolate glow for animation
   const glow = pulseAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, 5]
+    outputRange: [0, 5],
   });
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: isDark ? '#000' : '#fff' }]}>
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: isDark ? '#000' : '#fff' }]}
+    >
       <View style={styles.contentContainer}>
         {/* Icon */}
         <Animated.View
           style={[
             styles.iconContainer,
-            { 
+            {
               transform: [{ rotate: spin }, { scale: scaleAnim }],
               shadowOpacity: pulseAnim,
-              backgroundColor: isDark ? 'rgba(174, 82, 228, 0.2)' : 'rgba(174, 82, 228, 0.1)'
-            }
+              backgroundColor: isDark
+                ? 'rgba(174, 82, 228, 0.2)'
+                : 'rgba(174, 82, 228, 0.1)',
+            },
           ]}
         >
-          <MaterialCommunityIcons 
-            name="robot" 
-            size={64} 
-            color="#ae52e4" 
-          />
+          <MaterialCommunityIcons name="robot" size={64} color="#ae52e4" />
         </Animated.View>
-        
+
         {/* Title */}
         <Text style={[styles.title, { color: isDark ? '#fff' : '#000' }]}>
           AI Enhancement
         </Text>
-        
+
         {/* Current action tip */}
-        <Animated.Text 
+        <Animated.Text
           style={[
-            styles.tip, 
-            { 
+            styles.tip,
+            {
               color: isDark ? '#ccc' : '#555',
-              transform: [{ scale: scaleAnim }]
-            }
+              transform: [{ scale: scaleAnim }],
+            },
           ]}
         >
           {AI_TIPS[currentTip]}
         </Animated.Text>
-        
+
         {/* Image preview with overlay */}
         <View style={styles.imagePreviewContainer}>
           {uri ? (
@@ -213,49 +219,45 @@ const AIEnhancementLoader = ({ route, navigation }: AIEnhancementLoaderProps) =>
                 style={styles.imagePreview}
                 resizeMode="cover"
               />
-              <Animated.View 
+              <Animated.View
                 style={[
                   styles.imageOverlay,
-                  { 
+                  {
                     opacity: pulseAnim.interpolate({
                       inputRange: [0, 1],
-                      outputRange: [0.2, 0.4]
-                    })
-                  }
+                      outputRange: [0.2, 0.4],
+                    }),
+                  },
                 ]}
               />
             </View>
           ) : (
             <View style={styles.imagePlaceholder}>
-              <MaterialCommunityIcons 
-                name="image-off" 
-                size={40} 
-                color={isDark ? '#555' : '#ddd'} 
+              <MaterialCommunityIcons
+                name="image-off"
+                size={40}
+                color={isDark ? '#555' : '#ddd'}
               />
             </View>
           )}
         </View>
-        
+
         {/* Progress bar */}
         <View style={styles.progressBarContainer}>
-          <View 
+          <View
             style={[
-              styles.progressBar, 
-              { 
+              styles.progressBar,
+              {
                 width: `${progress * 100}%`,
-                backgroundColor: '#ae52e4' 
-              }
-            ]} 
+                backgroundColor: '#ae52e4',
+              },
+            ]}
           />
         </View>
-        
+
         {/* Loading indicator */}
-        <ActivityIndicator 
-          size="small" 
-          color="#ae52e4" 
-          style={styles.loader} 
-        />
-        
+        <ActivityIndicator size="small" color="#ae52e4" style={styles.loader} />
+
         {/* Status text */}
         <Text style={[styles.statusText, { color: isDark ? '#aaa' : '#777' }]}>
           Please wait while we enhance your image...

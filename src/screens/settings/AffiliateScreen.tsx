@@ -24,8 +24,8 @@ interface AffiliateStats {
 }
 
 const AffiliateScreen = () => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [stats, setStats] = useState<AffiliateStats | null>(null);
@@ -52,10 +52,14 @@ const AffiliateScreen = () => {
     try {
       setGenerating(true);
       const response = await settingsService.generateAffiliateLink();
-      setStats(prevStats => prevStats ? {
-        ...prevStats,
-        affiliateLink: response.link,
-      } : null);
+      setStats((prevStats) =>
+        prevStats
+          ? {
+              ...prevStats,
+              affiliateLink: response.link,
+            }
+          : null
+      );
       showMessage({
         message: 'New affiliate link generated',
         type: 'success',
@@ -221,26 +225,32 @@ const AffiliateScreen = () => {
                 <Text style={styles.statValue}>{stats.referrals}</Text>
                 <Text style={styles.statLabel}>Total Referrals</Text>
               </View>
-              
+
               <View style={[styles.statCard, styles.statCard_even]}>
-                <Text style={styles.statValue}>{formatCurrency(stats.earnings)}</Text>
+                <Text style={styles.statValue}>
+                  {formatCurrency(stats.earnings)}
+                </Text>
                 <Text style={styles.statLabel}>Total Earnings</Text>
               </View>
 
               <View style={styles.statCard}>
-                <Text style={styles.statValue}>{formatCurrency(stats.pendingPayouts)}</Text>
+                <Text style={styles.statValue}>
+                  {formatCurrency(stats.pendingPayouts)}
+                </Text>
                 <Text style={styles.statLabel}>Pending Payouts</Text>
               </View>
 
               <View style={[styles.statCard, styles.statCard_even]}>
-                <Text style={styles.statValue}>{formatPercentage(stats.conversionRate)}</Text>
+                <Text style={styles.statValue}>
+                  {formatPercentage(stats.conversionRate)}
+                </Text>
                 <Text style={styles.statLabel}>Conversion Rate</Text>
               </View>
             </View>
 
             <View style={styles.linkSection}>
               <Text style={styles.linkHeader}>Your Affiliate Link</Text>
-              
+
               {stats.affiliateLink ? (
                 <>
                   <View style={styles.linkContainer}>
@@ -259,7 +269,12 @@ const AffiliateScreen = () => {
                       size={20}
                       color={isDark ? '#F4F4F5' : '#262626'}
                     />
-                    <Text style={[styles.actionButtonText, styles.secondaryButtonText]}>
+                    <Text
+                      style={[
+                        styles.actionButtonText,
+                        styles.secondaryButtonText,
+                      ]}
+                    >
                       Copy Link
                     </Text>
                   </TouchableOpacity>

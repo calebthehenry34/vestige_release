@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  Image, 
-  TouchableOpacity, 
-  ActivityIndicator, 
+import {
+  View,
+  Text,
+  StyleSheet,
+  Image,
+  TouchableOpacity,
+  ActivityIndicator,
   SafeAreaView,
-  Alert
+  Alert,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MainStackParamList } from '../../../types/navigation';
@@ -21,13 +21,13 @@ type Props = NativeStackScreenProps<MainStackParamList, 'PhotoEditor'>;
 export default function PinturaFallback({ route, navigation }: Props) {
   const { uri } = route.params;
   const theme = route.params.theme || 'light';
-  const isDark = theme === 'dark';
-  
+  const isDark = themeMode === 'dark';
+
   const [imageData, setImageData] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedFilter, setSelectedFilter] = useState('normal');
-  
+
   // Available filters
   const filters = [
     { id: 'normal', name: 'Normal' },
@@ -35,9 +35,9 @@ export default function PinturaFallback({ route, navigation }: Props) {
     { id: 'gingham', name: 'Gingham' },
     { id: 'moon', name: 'Moon' },
     { id: 'lark', name: 'Lark' },
-    { id: 'reyes', name: 'Reyes' }
+    { id: 'reyes', name: 'Reyes' },
   ];
-  
+
   // Load image
   useEffect(() => {
     const loadImage = async () => {
@@ -46,50 +46,52 @@ export default function PinturaFallback({ route, navigation }: Props) {
         setIsLoading(false);
         return;
       }
-      
+
       try {
         setIsLoading(true);
         console.log('[PinturaFallback] Loading image from URI:', uri);
-        
+
         // Check if file exists
         const fileInfo = await FileSystem.getInfoAsync(uri);
         if (!fileInfo.exists) {
           throw new Error('Image file not found');
         }
-        
+
         // Load the image - no need to convert to base64 for display
         setImageData(uri);
         setIsLoading(false);
       } catch (error) {
         console.error('[PinturaFallback] Failed to load image:', error);
-        setError(`Failed to load image: ${error instanceof Error ? error.message : String(error)}`);
+        setError(
+          `Failed to load image: ${error instanceof Error ? error.message : String(error)}`
+        );
         setIsLoading(false);
       }
     };
-    
+
     loadImage();
   }, [uri]);
-  
+
   const handleCancel = () => {
     navigation.goBack();
   };
-  
+
   const handleNext = async () => {
     if (!imageData) {
       setError('No image data available');
       return;
     }
-    
+
     try {
       setIsLoading(true);
-      
+
       // Apply basic adjustments to the image
       const manipResult = await ImageManipulator.manipulateAsync(
         uri,
         [{ resize: { width: 1080 } }],
         { compress: 0.9, format: ImageManipulator.SaveFormat.JPEG }
       );
-      
+
       // Create a DraftImage with the current state
       const draftImage: DraftImage = {
         uri: manipResult.uri,
@@ -106,64 +108,90 @@ export default function PinturaFallback({ route, navigation }: Props) {
           fade: 0,
           highlights: 0,
           shadows: 0,
-          vignette: 0
-        }
+          vignette: 0,
+        },
       };
-      
+
       // Navigate to post review
       navigation.navigate('PostReview', {
         images: [draftImage],
         caption: '',
         location: '',
-        taggedUsers: ''
+        taggedUsers: '',
       });
-      
+
       // Call onComplete callback if provided
       if (route.params.onComplete) {
         route.params.onComplete(manipResult.uri);
       }
     } catch (error) {
       console.error('[PinturaFallback] Error processing image:', error);
-      setError(`Error processing image: ${error instanceof Error ? error.message : String(error)}`);
+      setError(
+        `Error processing image: ${error instanceof Error ? error.message : String(error)}`
+      );
     } finally {
       setIsLoading(false);
     }
   };
-  
+
   // Display a filter preview
-  const FilterOption = ({ filter }: { filter: { id: string; name: string } }) => (
+  const FilterOption = ({
+    filter,
+  }: {
+    filter: { id: string; name: string };
+  }) => (
     <TouchableOpacity
       style={[
         styles.filterOption,
-        selectedFilter === filter.id && styles.selectedFilter
+        selectedFilter === filter.id && styles.selectedFilter,
       ]}
       onPress={() => setSelectedFilter(filter.id)}
     >
-      <Text style={[
-        styles.filterName,
-        { color: isDark ? '#fff' : '#000' },
-        selectedFilter === filter.id && styles.selectedFilterText
-      ]}>
+      <Text
+        style={[
+          styles.filterName,
+          { color: isDark ? '#fff' : '#000' },
+          selectedFilter === filter.id && styles.selectedFilterText,
+        ]}
+      >
         {filter.name}
       </Text>
     </TouchableOpacity>
   );
-  
+
   if (isLoading) {
     return (
-      <View style={[styles.container, styles.centerContent, { backgroundColor: isDark ? '#111' : '#fff' }]}>
+      <View
+        style={[
+          styles.container,
+          styles.centerContent,
+          { backgroundColor: isDark ? '#111' : '#fff' },
+        ]}
+      >
         <ActivityIndicator size="large" color="#ae52e4" />
-        <Text style={{ color: isDark ? '#fff' : '#000', marginTop: 16 }}>Loading image...</Text>
+        <Text style={{ color: isDark ? '#fff' : '#000', marginTop: 16 }}>
+          Loading image...
+        </Text>
       </View>
     );
   }
-  
+
   if (error) {
     return (
-      <View style={[styles.container, styles.centerContent, { backgroundColor: isDark ? '#111' : '#fff' }]}>
+      <View
+        style={[
+          styles.container,
+          styles.centerContent,
+          { backgroundColor: isDark ? '#111' : '#fff' },
+        ]}
+      >
         <Text style={{ color: 'red', textAlign: 'center' }}>{error}</Text>
-        <Text 
-          style={{ color: isDark ? '#fff' : '#000', marginTop: 16, textDecorationLine: 'underline' }}
+        <Text
+          style={{
+            color: isDark ? '#fff' : '#000',
+            marginTop: 16,
+            textDecorationLine: 'underline',
+          }}
           onPress={() => navigation.goBack()}
         >
           Go Back
@@ -171,21 +199,34 @@ export default function PinturaFallback({ route, navigation }: Props) {
       </View>
     );
   }
-  
+
   if (!imageData) return null;
-  
+
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: isDark ? '#111' : '#fff' }]}>
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: isDark ? '#111' : '#fff' }]}
+    >
       <View style={styles.header}>
         <TouchableOpacity onPress={handleCancel} style={styles.headerButton}>
-          <Text style={[styles.headerButtonText, { color: isDark ? '#fff' : '#000' }]}>Cancel</Text>
+          <Text
+            style={[
+              styles.headerButtonText,
+              { color: isDark ? '#fff' : '#000' },
+            ]}
+          >
+            Cancel
+          </Text>
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: isDark ? '#fff' : '#000' }]}>Simple Editor</Text>
+        <Text style={[styles.headerTitle, { color: isDark ? '#fff' : '#000' }]}>
+          Simple Editor
+        </Text>
         <TouchableOpacity onPress={handleNext} style={styles.headerButton}>
-          <Text style={[styles.headerButtonText, { color: '#ae52e4' }]}>Next</Text>
+          <Text style={[styles.headerButtonText, { color: '#ae52e4' }]}>
+            Next
+          </Text>
         </TouchableOpacity>
       </View>
-      
+
       <View style={styles.imageContainer}>
         <Image
           source={{ uri: imageData }}
@@ -193,19 +234,24 @@ export default function PinturaFallback({ route, navigation }: Props) {
           resizeMode="contain"
         />
       </View>
-      
+
       <View style={styles.filtersContainer}>
-        <Text style={[styles.sectionTitle, { color: isDark ? '#fff' : '#000' }]}>Filters</Text>
+        <Text
+          style={[styles.sectionTitle, { color: isDark ? '#fff' : '#000' }]}
+        >
+          Filters
+        </Text>
         <View style={styles.filterList}>
-          {filters.map(filter => (
+          {filters.map((filter) => (
             <FilterOption key={filter.id} filter={filter} />
           ))}
         </View>
       </View>
-      
+
       <View style={styles.footer}>
         <Text style={[styles.footerText, { color: isDark ? '#aaa' : '#666' }]}>
-          Advanced editor is temporarily unavailable. Using simplified editing mode.
+          Advanced editor is temporarily unavailable. Using simplified editing
+          mode.
         </Text>
       </View>
     </SafeAreaView>

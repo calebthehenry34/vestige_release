@@ -28,8 +28,8 @@ const ITEM_WIDTH = (width - (COLUMN_COUNT + 1) * SPACING) / COLUMN_COUNT;
 
 const VideoGridScreen = () => {
   const navigation = useNavigation<MainStackNavigationProp<'VideoGrid'>>();
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   const [videoPosts, setVideoPosts] = useState<Post[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,20 +41,21 @@ const VideoGridScreen = () => {
       const response = await postService.getFeed();
       // Filter for all video types (uploaded, shared) and sort by date
       const videos = response.posts
-        .filter(post => {
+        .filter((post) => {
           // Include uploaded videos, shared videos, and legacy media videos
           return post.mediaType === 'video' || post.mediaType === 'sharedVideo';
         })
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        .sort(
+          (a, b) =>
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
       setVideoPosts(videos);
     } catch (err) {
       console.error('Failed to load video posts:', err);
       setError('Failed to load videos');
-      Alert.alert(
-        'Error',
-        'Failed to load videos. Please try again.',
-        [{ text: 'Retry', onPress: loadVideoPosts }]
-      );
+      Alert.alert('Error', 'Failed to load videos. Please try again.', [
+        { text: 'Retry', onPress: loadVideoPosts },
+      ]);
     } finally {
       setIsLoading(false);
     }
@@ -71,17 +72,23 @@ const VideoGridScreen = () => {
     let title = 'Untitled Video'; // Default title
 
     // Handle sharedVideo type
-    if (item.mediaType === 'sharedVideo' && item.content?.type === 'sharedVideo') {
+    if (
+      item.mediaType === 'sharedVideo' &&
+      item.content?.type === 'sharedVideo'
+    ) {
       thumbnailUrl = item.content.thumbnailUrl; // Use thumbnailUrl field
       title = item.content.caption || 'Shared Video'; // Use caption or default title
-    } 
+    }
     // Handle uploaded video/six type (mediaType 'video')
-    else if (item.mediaType === 'video' && item.content?.type === 'video') { 
+    else if (item.mediaType === 'video' && item.content?.type === 'video') {
       thumbnailUrl = item.content.thumbnailUri; // Use thumbnailUri field
       title = item.content.title || 'Untitled Video'; // Use title or default
-    } 
+    }
     // Handle legacy media video type
-    else if (item.content?.type === 'media' && item.content.mediaType === 'video') {
+    else if (
+      item.content?.type === 'media' &&
+      item.content.mediaType === 'video'
+    ) {
       const mediaItem = item.content.mediaItems?.[0];
       if (mediaItem?.variants?.thumbnail?.urls?.jpeg) {
         thumbnailUrl = mediaItem.variants.thumbnail.urls.jpeg;
@@ -90,7 +97,9 @@ const VideoGridScreen = () => {
     }
 
     if (!thumbnailUrl) {
-      console.warn(`[VideoGridScreen] Skipping post ${item._id} due to missing thumbnail URL. Type: ${item.mediaType}, ContentType: ${item.content?.type}`);
+      console.warn(
+        `[VideoGridScreen] Skipping post ${item._id} due to missing thumbnail URL. Type: ${item.mediaType}, ContentType: ${item.content?.type}`
+      );
       return null; // Skip posts without thumbnails
     }
 
@@ -99,10 +108,7 @@ const VideoGridScreen = () => {
         style={styles.videoItem}
         onPress={() => navigation.navigate('Post', { postId: item._id })}
       >
-        <Image 
-          source={{ uri: thumbnailUrl }}
-          style={styles.thumbnail}
-        />
+        <Image source={{ uri: thumbnailUrl }} style={styles.thumbnail} />
         <View style={styles.videoInfo}>
           <ProfileAvatar
             username={item.user?.username || ''}
@@ -111,7 +117,10 @@ const VideoGridScreen = () => {
             updatedAt={item.updatedAt}
           />
           {/* Display username instead of video title */}
-          <Text style={[styles.videoTitle, { color: isDark ? '#fff' : '#000' }]} numberOfLines={1}>
+          <Text
+            style={[styles.videoTitle, { color: isDark ? '#fff' : '#000' }]}
+            numberOfLines={1}
+          >
             {item.user?.username || 'Unknown User'}
           </Text>
         </View>
@@ -127,14 +136,20 @@ const VideoGridScreen = () => {
   );
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: isDark ? '#000' : '#fff' }]}>
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: isDark ? '#000' : '#fff' }]}
+    >
       {/* Header remains visible */}
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
-          <Feather name="arrow-left" size={24} color={isDark ? '#fff' : '#000'} />
+          <Feather
+            name="arrow-left"
+            size={24}
+            color={isDark ? '#fff' : '#000'}
+          />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: isDark ? '#fff' : '#000' }]}>
           Videos
@@ -201,7 +216,7 @@ const styles = StyleSheet.create({
   },
   thumbnail: {
     width: '100%',
-    aspectRatio: 16/9,
+    aspectRatio: 16 / 9,
     borderRadius: 8,
     backgroundColor: '#2a2a2a',
   },

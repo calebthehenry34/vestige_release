@@ -9,12 +9,17 @@ const { width } = Dimensions.get('window');
  * Skeleton loader component for a single post item on the home screen
  */
 const PostItemSkeletonLoader: React.FC = () => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   const imageHeight = width;
 
   return (
-    <View style={[styles.postContainer, { backgroundColor: isDark ? '#1A1A1A' : '#FFFFFF' }]}>
+    <View
+      style={[
+        styles.postContainer,
+        { backgroundColor: isDark ? '#1A1A1A' : '#FFFFFF' },
+      ]}
+    >
       {/* Header */}
       <View style={styles.postHeader}>
         <SkeletonLoader width={40} height={40} borderRadius={20} />
@@ -30,9 +35,24 @@ const PostItemSkeletonLoader: React.FC = () => {
       {/* Actions Bar */}
       <View style={styles.postActions}>
         <View style={styles.leftActions}>
-          <SkeletonLoader width={24} height={24} borderRadius={12} style={styles.actionIcon} />
-          <SkeletonLoader width={24} height={24} borderRadius={12} style={styles.actionIcon} />
-          <SkeletonLoader width={24} height={24} borderRadius={12} style={styles.actionIcon} />
+          <SkeletonLoader
+            width={24}
+            height={24}
+            borderRadius={12}
+            style={styles.actionIcon}
+          />
+          <SkeletonLoader
+            width={24}
+            height={24}
+            borderRadius={12}
+            style={styles.actionIcon}
+          />
+          <SkeletonLoader
+            width={24}
+            height={24}
+            borderRadius={12}
+            style={styles.actionIcon}
+          />
         </View>
         <SkeletonLoader width={24} height={24} borderRadius={12} />
       </View>
@@ -49,9 +69,11 @@ const PostItemSkeletonLoader: React.FC = () => {
 /**
  * Skeleton loader for the home screen, showing a story bar and multiple posts
  */
-const HomeSkeletonLoader: React.FC<{ postCount?: number }> = ({ postCount = 3 }) => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+const HomeSkeletonLoader: React.FC<{ postCount?: number }> = ({
+  postCount = 3,
+}) => {
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
 
   return (
     <View style={styles.container}>
@@ -62,12 +84,16 @@ const HomeSkeletonLoader: React.FC<{ postCount?: number }> = ({ postCount = 3 })
           <SkeletonLoader width={64} height={64} borderRadius={32} />
           <SkeletonLoader width={64} height={12} style={styles.storyUsername} />
         </View>
-        
+
         {/* Other stories */}
         {[...Array(4)].map((_, index) => (
           <View key={index} style={styles.storyItem}>
             <SkeletonLoader width={64} height={64} borderRadius={32} />
-            <SkeletonLoader width={64} height={12} style={styles.storyUsername} />
+            <SkeletonLoader
+              width={64}
+              height={12}
+              style={styles.storyUsername}
+            />
           </View>
         ))}
       </View>

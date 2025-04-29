@@ -26,9 +26,9 @@ type Props = MainStackScreenProps<'TextPostCreator'> & {
 const WORD_LIMIT = 500;
 
 const TextPostCreatorScreen = ({ navigation, rootNavigation }: Props) => {
-  const { theme } = useTheme();
+  const { themeMode } = useTheme();
   const { user, isAuthenticated, accessToken } = useAuth();
-  const isDark = theme === 'dark';
+  const isDark = themeMode === 'dark';
   const [body, setBody] = useState('');
   const [isPosting, setIsPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +53,10 @@ const TextPostCreatorScreen = ({ navigation, rootNavigation }: Props) => {
     try {
       const netInfo = await NetInfo.fetch();
       if (!netInfo.isConnected) {
-        Alert.alert('Error', 'No internet connection. Please check your network and try again.');
+        Alert.alert(
+          'Error',
+          'No internet connection. Please check your network and try again.'
+        );
         return;
       }
 
@@ -68,15 +71,15 @@ const TextPostCreatorScreen = ({ navigation, rootNavigation }: Props) => {
             type: 'text',
             body: body.trim(),
             format: 'plain',
-            caption: body.trim()
+            caption: body.trim(),
           },
           hashtags: [],
-          mentions: []
+          mentions: [],
         });
 
         console.log('Post created successfully:', post);
         setError(null);
-        
+
         navigation.navigate('Home', { refresh: true });
       } catch (postError: any) {
         if (postError.response?.status === 401) {
@@ -86,8 +89,8 @@ const TextPostCreatorScreen = ({ navigation, rootNavigation }: Props) => {
             [
               {
                 text: 'OK',
-                onPress: () => rootNavigation?.navigate('Login')
-              }
+                onPress: () => rootNavigation?.navigate('Login'),
+              },
             ]
           );
         } else {
@@ -100,15 +103,24 @@ const TextPostCreatorScreen = ({ navigation, rootNavigation }: Props) => {
       }
     } catch (error: any) {
       console.error('Failed to create post:', error);
-      
+
       if (error.message.includes('Network error')) {
-        Alert.alert('Network Error', 'Unable to connect to the server. Please check your connection and try again.');
+        Alert.alert(
+          'Network Error',
+          'Unable to connect to the server. Please check your connection and try again.'
+        );
       } else if (error.response?.status === 401) {
-        Alert.alert('Authentication Error', 'Your session has expired. Please log in again.');
+        Alert.alert(
+          'Authentication Error',
+          'Your session has expired. Please log in again.'
+        );
       } else {
-        Alert.alert('Error', error.message || 'Failed to create post. Please try again.');
+        Alert.alert(
+          'Error',
+          error.message || 'Failed to create post. Please try again.'
+        );
       }
-      
+
       setError(error.message || 'Failed to create post');
     } finally {
       setIsPosting(false);
@@ -246,13 +258,13 @@ const TextPostCreatorScreen = ({ navigation, rootNavigation }: Props) => {
   });
 
   return (
-    <KeyboardAvoidingView 
+    <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <TouchableOpacity 
+          <TouchableOpacity
             onPress={() => {
               if (body.trim()) {
                 Alert.alert(
@@ -261,13 +273,13 @@ const TextPostCreatorScreen = ({ navigation, rootNavigation }: Props) => {
                   [
                     {
                       text: 'Keep Editing',
-                      style: 'cancel'
+                      style: 'cancel',
                     },
                     {
                       text: 'Discard',
                       style: 'destructive',
-                      onPress: () => navigation.goBack()
-                    }
+                      onPress: () => navigation.goBack(),
+                    },
                   ]
                 );
               } else {
@@ -275,19 +287,20 @@ const TextPostCreatorScreen = ({ navigation, rootNavigation }: Props) => {
               }
             }}
           >
-            <Icon 
-              name="close" 
-              type="material-community" 
-              color={isDark ? '#FFFFFF' : '#000000'} 
-              size={24} 
+            <Icon
+              name="close"
+              type="material-community"
+              color={isDark ? '#FFFFFF' : '#000000'}
+              size={24}
             />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>New Post</Text>
         </View>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={[
             styles.postButton,
-            (!body.trim() || isPosting || wordCount > WORD_LIMIT) && styles.disabledButton
+            (!body.trim() || isPosting || wordCount > WORD_LIMIT) &&
+              styles.disabledButton,
           ]}
           onPress={handlePost}
           disabled={!body.trim() || isPosting || wordCount > WORD_LIMIT}
@@ -312,10 +325,12 @@ const TextPostCreatorScreen = ({ navigation, rootNavigation }: Props) => {
             autoFocus
           />
         </ScrollView>
-        <Text style={[
-          styles.wordCount,
-          wordCount > WORD_LIMIT && { color: '#FF3B30' }
-        ]}>
+        <Text
+          style={[
+            styles.wordCount,
+            wordCount > WORD_LIMIT && { color: '#FF3B30' },
+          ]}
+        >
           {wordCount}/{WORD_LIMIT} words
         </Text>
       </View>
@@ -331,18 +346,20 @@ const TextPostCreatorScreen = ({ navigation, rootNavigation }: Props) => {
           <Text style={styles.footerText}>
             {user?.username} • {format(new Date(), 'MMM d, yyyy')}
           </Text>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.dispatchButton}
-            onPress={() => navigation.navigate('LongFormPostCreator', { 
-              initialContent: body
-            })}
+            onPress={() =>
+              navigation.navigate('LongFormPostCreator', {
+                initialContent: body,
+              })
+            }
           >
             <Text style={styles.dispatchButtonText}>Create a dispatch</Text>
-            <Icon 
-              name="chevron-right" 
-              type="material-community" 
-              color={isDark ? '#FFFFFF' : '#000000'} 
-              size={20} 
+            <Icon
+              name="chevron-right"
+              type="material-community"
+              color={isDark ? '#FFFFFF' : '#000000'}
+              size={20}
             />
           </TouchableOpacity>
         </View>

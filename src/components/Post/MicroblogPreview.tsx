@@ -1,5 +1,11 @@
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity, Image, Dimensions } from 'react-native';
+import {
+  View,
+  StyleSheet,
+  TouchableOpacity,
+  Image,
+  Dimensions,
+} from 'react-native';
 import { Text } from '@rneui/themed';
 import { Post } from '../../types/post';
 import ProfileAvatar from '../Common/ProfileAvatar';
@@ -12,11 +18,14 @@ interface MicroblogPreviewProps {
 
 const { width } = Dimensions.get('window');
 const PADDING = 16;
-const CONTENT_WIDTH = width - (PADDING * 2);
+const CONTENT_WIDTH = width - PADDING * 2;
 
-const MicroblogPreview: React.FC<MicroblogPreviewProps> = ({ post, onPress }) => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+const MicroblogPreview: React.FC<MicroblogPreviewProps> = ({
+  post,
+  onPress,
+}) => {
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
 
   const styles = StyleSheet.create({
     container: {
@@ -70,7 +79,10 @@ const MicroblogPreview: React.FC<MicroblogPreviewProps> = ({ post, onPress }) =>
   });
 
   const getCoverImageUrl = (): string | null => {
-    if (post.content?.type === 'microblog' && post.content.coverImage?.variants?.medium?.urls?.jpeg) {
+    if (
+      post.content?.type === 'microblog' &&
+      post.content.coverImage?.variants?.medium?.urls?.jpeg
+    ) {
       return post.content.coverImage.variants.medium.urls.jpeg;
     }
     return null;
@@ -78,7 +90,7 @@ const MicroblogPreview: React.FC<MicroblogPreviewProps> = ({ post, onPress }) =>
 
   const getPreviewText = (): string => {
     if (post.content?.type === 'microblog') {
-      return post.content.body.length > 120 
+      return post.content.body.length > 120
         ? post.content.body.substring(0, 120) + '...'
         : post.content.body;
     }

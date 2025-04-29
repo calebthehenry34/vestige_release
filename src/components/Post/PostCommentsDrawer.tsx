@@ -20,9 +20,9 @@ const PostCommentsDrawer: React.FC<PostCommentsDrawerProps> = ({
   onClose,
   onComment,
 }) => {
-  const { theme } = useTheme();
+  const { themeMode } = useTheme();
   const { user } = useAuth();
-  const isDarkMode = theme === 'dark';
+  const isDarkMode = themeMode === 'dark';
   const bottomSheetRef = useRef<BottomSheet>(null);
   const { height } = useWindowDimensions();
 
@@ -33,11 +33,14 @@ const PostCommentsDrawer: React.FC<PostCommentsDrawerProps> = ({
   }, [height]);
 
   // Callbacks
-  const handleSheetChanges = useCallback((index: number) => {
-    if (index === 0) {
-      onClose();
-    }
-  }, [onClose]);
+  const handleSheetChanges = useCallback(
+    (index: number) => {
+      if (index === 0) {
+        onClose();
+      }
+    },
+    [onClose]
+  );
 
   // Control the drawer state
   useEffect(() => {
@@ -75,10 +78,12 @@ const PostCommentsDrawer: React.FC<PostCommentsDrawerProps> = ({
         backgroundColor: isDarkMode ? '#000000' : '#ffffff',
       }}
     >
-      <View style={[
-        styles.container,
-        { backgroundColor: isDarkMode ? '#000000' : '#ffffff' }
-      ]}>
+      <View
+        style={[
+          styles.container,
+          { backgroundColor: isDarkMode ? '#000000' : '#ffffff' },
+        ]}
+      >
         <PostComments
           post={post}
           onComment={onComment}
@@ -89,13 +94,13 @@ const PostCommentsDrawer: React.FC<PostCommentsDrawerProps> = ({
             // This will handle the reply action when tapped from within the drawer
             // Make sure we create a new comment object to force state updates
             console.log('PostCommentsDrawer: Reply to', comment.user?.username);
-            
+
             // Provide haptic feedback
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            
+
             // Pass the comment through to the PostComments component
             // Creating a new object ensures React detects the change
-            return {...comment};
+            return { ...comment };
           }}
         />
       </View>

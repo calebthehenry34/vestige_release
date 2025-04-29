@@ -1,24 +1,41 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { SafeAreaView, StyleSheet, View, TouchableOpacity, ActivityIndicator, BackHandler, Text as RNText } from 'react-native';
+import {
+  SafeAreaView,
+  StyleSheet,
+  View,
+  TouchableOpacity,
+  ActivityIndicator,
+  BackHandler,
+  Text as RNText,
+} from 'react-native';
 import { Text, Icon } from '@rneui/themed';
 import { WebView } from 'react-native-webview';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
-import { SettingsStackParamList, SettingsStackNavigationProp } from '../../types/navigation';
+import {
+  SettingsStackParamList,
+  SettingsStackNavigationProp,
+} from '../../types/navigation';
 import { useTheme } from '../../context/ThemeContext';
 import subscriptionService from '../../services/subscriptionService';
 
-type StripeReceiptsRouteProp = RouteProp<SettingsStackParamList, 'StripeReceipts'>;
+type StripeReceiptsRouteProp = RouteProp<
+  SettingsStackParamList,
+  'StripeReceipts'
+>;
 
 const StripeReceiptsWebView = () => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   const webViewRef = useRef<WebView>(null);
-  const navigation = useNavigation<SettingsStackNavigationProp<'StripeReceipts'>>();
+  const navigation =
+    useNavigation<SettingsStackNavigationProp<'StripeReceipts'>>();
   const route = useRoute<StripeReceiptsRouteProp>();
   const [isLoading, setIsLoading] = useState(true);
   const [token, setToken] = useState<string | null>(null);
   const [webViewUrl, setWebViewUrl] = useState<string | null>(null);
-  const [hasPaymentHistory, setHasPaymentHistory] = useState<boolean | null>(null);
+  const [hasPaymentHistory, setHasPaymentHistory] = useState<boolean | null>(
+    null
+  );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Get payment history and portal URL
@@ -26,13 +43,14 @@ const StripeReceiptsWebView = () => {
     const getSessionData = async () => {
       try {
         setIsLoading(true);
-        
+
         // Get the viewType from route params (payment_history or activity)
         const viewType = route.params?.viewType || 'payment_history';
-        
+
         // Use the subscription service to get billing portal status
-        const portalSession = await subscriptionService.getBillingPortalSession(viewType);
-        
+        const portalSession =
+          await subscriptionService.getBillingPortalSession(viewType);
+
         if (portalSession.hasPaymentHistory && portalSession.url) {
           setHasPaymentHistory(true);
           setWebViewUrl(portalSession.url);
@@ -52,13 +70,16 @@ const StripeReceiptsWebView = () => {
     getSessionData();
 
     // Handle back button on Android
-    const backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (webViewRef.current) {
-        webViewRef.current.goBack();
-        return true;
+    const backHandler = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => {
+        if (webViewRef.current) {
+          webViewRef.current.goBack();
+          return true;
+        }
+        return false;
       }
-      return false;
-    });
+    );
 
     return () => backHandler.remove();
   }, [navigation]);
@@ -84,19 +105,32 @@ const StripeReceiptsWebView = () => {
             name="receipt-outline"
             type="material-community"
             size={64}
-            color={isDark ? "#666" : "#999"}
+            color={isDark ? '#666' : '#999'}
           />
-          <Text style={[styles.noHistoryText, { color: isDark ? "#F4F4F5" : "#262626" }]}>
+          <Text
+            style={[
+              styles.noHistoryText,
+              { color: isDark ? '#F4F4F5' : '#262626' },
+            ]}
+          >
             {errorMessage || 'No payment history found'}
           </Text>
-          <RNText style={[styles.noHistorySubtext, { color: isDark ? "#A3A3A3" : "#666666" }]}>
+          <RNText
+            style={[
+              styles.noHistorySubtext,
+              { color: isDark ? '#A3A3A3' : '#666666' },
+            ]}
+          >
             Your payment history will appear here after you've made a purchase
           </RNText>
-          <TouchableOpacity 
-            style={[styles.backToSubscriptionsButton, { backgroundColor: isDark ? "#333333" : "#ECECEC" }]}
+          <TouchableOpacity
+            style={[
+              styles.backToSubscriptionsButton,
+              { backgroundColor: isDark ? '#333333' : '#ECECEC' },
+            ]}
             onPress={() => navigation.goBack()}
           >
-            <Text style={{ color: isDark ? "#F4F4F5" : "#262626" }}>
+            <Text style={{ color: isDark ? '#F4F4F5' : '#262626' }}>
               Back to Subscription
             </Text>
           </TouchableOpacity>
@@ -127,7 +161,9 @@ const StripeReceiptsWebView = () => {
   return (
     <View style={{ flex: 1, backgroundColor: isDark ? '#000000' : '#f5f5f5' }}>
       <SafeAreaView style={{ flex: 0 }} />
-      <SafeAreaView style={{ flex: 1, backgroundColor: isDark ? '#000000' : '#f5f5f5' }}>
+      <SafeAreaView
+        style={{ flex: 1, backgroundColor: isDark ? '#000000' : '#f5f5f5' }}
+      >
         <View style={styles.headerContainer}>
           <View style={styles.headerLeft}>
             <TouchableOpacity
@@ -138,10 +174,12 @@ const StripeReceiptsWebView = () => {
                 name="arrow-left"
                 type="material-community"
                 size={24}
-                color={isDark ? "white" : "black"}
+                color={isDark ? 'white' : 'black'}
               />
             </TouchableOpacity>
-            <Text style={[styles.headerText, { color: isDark ? "white" : "black" }]}>
+            <Text
+              style={[styles.headerText, { color: isDark ? 'white' : 'black' }]}
+            >
               Payment History
             </Text>
           </View>
@@ -215,7 +253,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     borderRadius: 8,
     marginTop: 20,
-  }
+  },
 });
 
 export default StripeReceiptsWebView;

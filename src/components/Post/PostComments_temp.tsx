@@ -36,10 +36,12 @@ interface PostCommentsProps {
     likes: SimplifiedUser[];
     comments: Comment[];
   };
-  onComment: (updatedPost: Post & { 
-    likes: SimplifiedUser[];
-    comments: Comment[];
-  }) => void;
+  onComment: (
+    updatedPost: Post & {
+      likes: SimplifiedUser[];
+      comments: Comment[];
+    }
+  ) => void;
   currentUser: User | null;
   hideInput?: boolean;
   onReply?: (comment: Comment) => void;
@@ -53,7 +55,7 @@ const SCREEN_HEIGHT = Dimensions.get('window').height;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'transparent'
+    backgroundColor: 'transparent',
   },
   suggestionsContainer: {
     borderRadius: 8,
@@ -62,7 +64,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
-    elevation: 3
+    elevation: 3,
   },
   suggestionItem: {
     flexDirection: 'row',
@@ -70,12 +72,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#e5e5e5'
+    borderBottomColor: '#e5e5e5',
   },
   suggestionText: {
     fontFamily: 'Roobert-Regular',
     fontSize: 14,
-    marginLeft: 10
+    marginLeft: 10,
   },
   hashtagIconContainer: {
     width: 32,
@@ -83,44 +85,44 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: '#e5e5e5',
     justifyContent: 'center',
-    alignItems: 'center'
+    alignItems: 'center',
   },
   hashtagIcon: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#000000'
+    color: '#000000',
   },
   inputContainer: {
-    width: '100%'
+    width: '100%',
   },
   replyToContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: 6,
-    paddingHorizontal: 8
+    paddingHorizontal: 8,
   },
   replyInfo: {
     flexDirection: 'row',
-    alignItems: 'center'
+    alignItems: 'center',
   },
   replyText: {
     fontSize: 13,
-    fontFamily: 'Roobert-Regular'
+    fontFamily: 'Roobert-Regular',
   },
   cancelReplyButton: {
-    padding: 4
+    padding: 4,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    width: '100%'
+    width: '100%',
   },
   emojiButton: {
     width: 40,
     height: 40,
     justifyContent: 'center',
-    alignItems: 'center'
+    alignItems: 'center',
   },
   input: {
     flex: 1,
@@ -130,7 +132,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: 'Roobert-Regular',
     maxHeight: 100,
-    marginRight: 8
+    marginRight: 8,
   },
   submitButton: {
     width: 36,
@@ -138,11 +140,11 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     backgroundColor: '#ae52e3',
     justifyContent: 'center',
-    alignItems: 'center'
+    alignItems: 'center',
   },
   disabledButton: {
     opacity: 0.5,
-    backgroundColor: '#999999'
+    backgroundColor: '#999999',
   },
   mainContainer: {
     flex: 1,
@@ -150,13 +152,13 @@ const styles = StyleSheet.create({
   commentsList: {
     flex: 1,
     paddingHorizontal: 16,
-    paddingTop: 12
+    paddingTop: 12,
   },
   loadingContainer: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 24
+    paddingVertical: 24,
   },
   loadingText: {
     fontFamily: 'Roobert-Regular',
@@ -167,7 +169,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: 32
+    paddingVertical: 32,
   },
   noCommentsText: {
     fontFamily: 'Roobert-Regular',
@@ -186,14 +188,14 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: -2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
-    elevation: 3
+    elevation: 3,
   },
   replyWrapper: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     position: 'relative',
     marginTop: 4,
-    marginBottom: 4
+    marginBottom: 4,
   },
   replyConnector: {
     position: 'absolute',
@@ -203,7 +205,7 @@ const styles = StyleSheet.create({
     height: 20,
     borderLeftWidth: 2.5,
     borderBottomWidth: 2.5,
-    borderBottomLeftRadius: 10
+    borderBottomLeftRadius: 10,
   },
   replyConnectionContainer: {
     marginLeft: 30,
@@ -211,12 +213,12 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   additionalRepliesContainer: {
-    marginTop: 4
+    marginTop: 4,
   },
   toggleButton: {
     marginLeft: 15,
     marginTop: 12,
-    marginBottom: 8, 
+    marginBottom: 8,
     paddingVertical: 8,
     paddingHorizontal: 12,
     flexDirection: 'row',
@@ -228,7 +230,7 @@ const styles = StyleSheet.create({
   toggleButtonText: {
     fontFamily: 'Roobert-Regular',
     fontSize: 14,
-    fontWeight: '600'
+    fontWeight: '600',
   },
   modalContainer: {
     flex: 1,
@@ -247,51 +249,55 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   closeButton: {
-    padding: 8
+    padding: 8,
   },
   modalContent: {
     flex: 1,
-    padding: 16
+    padding: 16,
   },
   likeItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 8
+    paddingVertical: 8,
   },
   likeUsername: {
     fontFamily: 'Roobert-Medium',
     marginLeft: 12,
     fontSize: 15,
-  }
+  },
 });
 
 export const PostComments: React.FC<PostCommentsProps> = ({
-    post,
-    onComment,
-    currentUser,
-    hideInput = false,
-    onReply,
-    isInitialRender = false
-  }) => {
+  post,
+  onComment,
+  currentUser,
+  hideInput = false,
+  onReply,
+  isInitialRender = false,
+}) => {
   const navigation = useNavigation<NavigationProp<MainStackParamList>>();
-  const { theme } = useTheme();
+  const { themeMode } = useTheme();
   const { user } = useAuth();
-  const isDarkMode = theme === 'dark';
-  
+  const isDarkMode = themeMode === 'dark';
+
   // State management
   const [newComment, setNewComment] = useState('');
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
   const [previousComments, setPreviousComments] = useState<Comment[]>([]);
   const [isLoadingComments, setIsLoadingComments] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isLikingComment, setIsLikingComment] = useState<{[key: string]: boolean}>({});
+  const [isLikingComment, setIsLikingComment] = useState<{
+    [key: string]: boolean;
+  }>({});
   const [showEmojiPicker, setShowEmojiPicker] = useState<{
     commentId: string;
     isReply: boolean;
     parentCommentId?: string;
   } | null>(null);
   const [likeModalVisible, setLikeModalVisible] = useState(false);
-  const [expandedComments, setExpandedComments] = useState<{[key: string]: boolean}>({});
+  const [expandedComments, setExpandedComments] = useState<{
+    [key: string]: boolean;
+  }>({});
   // Add a force update counter to ensure re-renders
   const [forceUpdateCounter, setForceUpdateCounter] = useState(0);
 
@@ -299,7 +305,11 @@ export const PostComments: React.FC<PostCommentsProps> = ({
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [filteredUsers, setFilteredUsers] = useState<SimplifiedUser[]>([]);
   const [hashtagQuery, setHashtagQuery] = useState<string | null>(null);
-  const [recentHashtags] = useState<string[]>(['trending', 'photography', 'vestige']);
+  const [recentHashtags] = useState<string[]>([
+    'trending',
+    'photography',
+    'vestige',
+  ]);
 
   const scrollViewRef = useRef<ScrollView>(null);
   const inputRef = useRef<TextInput>(null);
@@ -308,19 +318,22 @@ export const PostComments: React.FC<PostCommentsProps> = ({
   const toggleCommentExpansion = (commentId: string) => {
     console.log(`Toggle called for comment ${commentId}`);
     console.log('Current expanded state:', expandedComments);
-    
+
     // Create a completely new object reference for React to detect the change
-    const newExpandedState = {...expandedComments};
+    const newExpandedState = { ...expandedComments };
     newExpandedState[commentId] = !newExpandedState[commentId];
-    
-    console.log(`Setting comment ${commentId} expanded to:`, newExpandedState[commentId]);
-    
+
+    console.log(
+      `Setting comment ${commentId} expanded to:`,
+      newExpandedState[commentId]
+    );
+
     // Set the new state
     setExpandedComments(newExpandedState);
-    
+
     // Force a re-render
-    setForceUpdateCounter(prev => prev + 1);
-    
+    setForceUpdateCounter((prev) => prev + 1);
+
     // Provide haptic feedback
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
@@ -330,23 +343,26 @@ export const PostComments: React.FC<PostCommentsProps> = ({
     if (post.comments && post.comments.length > 0) {
       // Reset expanded comments state completely on each comment change
       const initialState: Record<string, boolean> = {};
-      
+
       // Initialize all comments as collapsed by default
-      post.comments.forEach(comment => {
+      post.comments.forEach((comment) => {
         if (comment._id && comment.replies && comment.replies.length > 1) {
           initialState[comment._id] = false;
         }
       });
-      
+
       console.log('Setting initial expanded state:', initialState);
       setExpandedComments(initialState);
     }
   }, [post.comments]);
-  
+
   // Initialize the component and immediately begin loading comments
   useEffect(() => {
-    console.log('PostComments mounted with comments:', post.comments?.length || 0);
-    
+    console.log(
+      'PostComments mounted with comments:',
+      post.comments?.length || 0
+    );
+
     // If this is an initial render and we already have comments, display them immediately
     if (isInitialRender && post.comments?.length > 0) {
       console.log('Initial render with comments, displaying immediately');
@@ -354,33 +370,37 @@ export const PostComments: React.FC<PostCommentsProps> = ({
       setIsLoadingComments(false);
       return;
     }
-    
+
     // Initialize with existing comments and set loading to true
     setIsLoadingComments(true);
     setPreviousComments(post.comments || []);
-    
+
     // Immediately fetch the latest comments
     const fetchComments = async () => {
       if (!post || !post._id) {
         setIsLoadingComments(false);
         return;
       }
-      
+
       try {
         console.log('Fetching latest comments for post:', post._id);
         const fetchedPost = await postService.getPost(post._id);
         console.log('Fetched comments:', fetchedPost.comments?.length || 0);
-        
+
         // Process comments to ensure replies are properly nested
         const processedComments = processComments(fetchedPost.comments || []);
-        console.log('Processed fetched comments with replies:', 
-          processedComments.reduce((total, comment) => total + (comment.replies?.length || 0), 0)
+        console.log(
+          'Processed fetched comments with replies:',
+          processedComments.reduce(
+            (total, comment) => total + (comment.replies?.length || 0),
+            0
+          )
         );
-        
+
         setPreviousComments(processedComments);
         onComment({
           ...post,
-          comments: processedComments
+          comments: processedComments,
         });
       } catch (error) {
         console.error('Error fetching comments:', error);
@@ -390,11 +410,11 @@ export const PostComments: React.FC<PostCommentsProps> = ({
     };
 
     fetchComments();
-    
+
     console.log('Comments initialization started:', {
       commentsCount: post.comments?.length || 0,
       isInitialized: true,
-      isLoading: true
+      isLoading: true,
     });
   }, []);
 
@@ -403,19 +423,25 @@ export const PostComments: React.FC<PostCommentsProps> = ({
     if (post.comments) {
       console.log('Post comments updated:', {
         count: post.comments.length,
-        hasReplies: post.comments.some(c => c.replies && c.replies.length > 0),
+        hasReplies: post.comments.some(
+          (c) => c.replies && c.replies.length > 0
+        ),
         replyCount: post.comments.reduce(
-          (total, comment) => total + (comment.replies?.length || 0), 
+          (total, comment) => total + (comment.replies?.length || 0),
           0
-        )
+        ),
       });
-      
+
       // Process comments to ensure replies are properly nested
       const processedComments = processComments(post.comments);
-      console.log('Processed comments with replies:', 
-        processedComments.reduce((total, comment) => total + (comment.replies?.length || 0), 0)
+      console.log(
+        'Processed comments with replies:',
+        processedComments.reduce(
+          (total, comment) => total + (comment.replies?.length || 0),
+          0
+        )
       );
-      
+
       setPreviousComments(processedComments);
       setIsLoadingComments(false);
     }
@@ -447,59 +473,67 @@ export const PostComments: React.FC<PostCommentsProps> = ({
       setFilteredUsers([]);
       return;
     }
-    
+
     // Extract and handle @mentions
     const mentionMatch = newComment.match(/(?:^|\s)@(\w+)$/);
     if (mentionMatch && mentionMatch[1]) {
       setMentionQuery(mentionMatch[1]);
       setHashtagQuery(null);
-      
+
       // Filter users based on the mention query
       if (post && post.likes && post.comments) {
         const uniqueUsers = new Map<string, SimplifiedUser>();
-        
+
         // Add post likes
-        post.likes.forEach(user => {
+        post.likes.forEach((user) => {
           if (user._id && user.username && !uniqueUsers.has(user._id)) {
             uniqueUsers.set(user._id, user);
           }
         });
-        
+
         // Add comment authors
-        post.comments.forEach(comment => {
-          if (comment.user && comment.user._id && !uniqueUsers.has(comment.user._id)) {
+        post.comments.forEach((comment) => {
+          if (
+            comment.user &&
+            comment.user._id &&
+            !uniqueUsers.has(comment.user._id)
+          ) {
             uniqueUsers.set(comment.user._id, {
               _id: comment.user._id,
               username: comment.user.username,
-              profilePicture: comment.user.profilePicture
+              profilePicture: comment.user.profilePicture,
             });
           }
-          
+
           // Add reply authors
-          comment.replies?.forEach(reply => {
-            if (reply.user && reply.user._id && !uniqueUsers.has(reply.user._id)) {
+          comment.replies?.forEach((reply) => {
+            if (
+              reply.user &&
+              reply.user._id &&
+              !uniqueUsers.has(reply.user._id)
+            ) {
               uniqueUsers.set(reply.user._id, {
                 _id: reply.user._id,
                 username: reply.user.username,
-                profilePicture: reply.user.profilePicture
+                profilePicture: reply.user.profilePicture,
               });
             }
           });
         });
-        
+
         // Filter users by matching username
         const query = mentionMatch[1].toLowerCase();
         const filtered = Array.from(uniqueUsers.values()).filter(
-          user => user.username && user.username.toLowerCase().includes(query)
+          (user) => user.username && user.username.toLowerCase().includes(query)
         );
-        
+
         setFilteredUsers(filtered.slice(0, 5)); // Limit to 5 suggestions
       }
     } else {
       setMentionQuery(null);
       setFilteredUsers([]);
     }
-    
+
     // Extract and handle #hashtags
     const hashtagMatch = newComment.match(/(?:^|\s)#(\w+)$/);
     if (hashtagMatch && hashtagMatch[1]) {
@@ -512,7 +546,14 @@ export const PostComments: React.FC<PostCommentsProps> = ({
 
   const handleSubmit = async () => {
     const trimmedComment = newComment.trim();
-    if (!trimmedComment || !post?._id || isSubmitting || !user?.id || !user?.username) return;
+    if (
+      !trimmedComment ||
+      !post?._id ||
+      isSubmitting ||
+      !user?.id ||
+      !user?.username
+    )
+      return;
 
     setIsSubmitting(true);
     const savedComment = trimmedComment; // Save for retry
@@ -526,59 +567,71 @@ export const PostComments: React.FC<PostCommentsProps> = ({
 
     while (retries <= MAX_RETRIES && !success) {
       try {
-        console.log(`Submitting comment [attempt ${retries + 1}/${MAX_RETRIES + 1}]:`, {
-          postId: post._id,
-          replyToId: replyTo?._id,
-          contentLength: trimmedComment.length,
-          isReply: !!replyTo
-        });
-        
+        console.log(
+          `Submitting comment [attempt ${retries + 1}/${MAX_RETRIES + 1}]:`,
+          {
+            postId: post._id,
+            replyToId: replyTo?._id,
+            contentLength: trimmedComment.length,
+            isReply: !!replyTo,
+          }
+        );
+
         // Add the comment or reply with timeout
-        const updatedPost = await Promise.race([
+        const updatedPost = (await Promise.race([
           postService.addComment(post._id, trimmedComment, replyTo?._id),
-          new Promise((_, reject) => 
-            setTimeout(() => reject(new Error('Comment submission timeout')), 15000)
-          )
-        ]) as Post & { likes: SimplifiedUser[]; comments: Comment[] };
-        
+          new Promise((_, reject) =>
+            setTimeout(
+              () => reject(new Error('Comment submission timeout')),
+              15000
+            )
+          ),
+        ])) as Post & { likes: SimplifiedUser[]; comments: Comment[] };
+
         console.log('Comment submitted successfully');
         success = true;
-        
+
         // Special handling for replies - make sure they appear under parent comments correctly
         if (replyTo?._id) {
           console.log('Processing reply to comment:', replyTo._id);
           // Find the newly added reply in the response
-          const newReply = updatedPost.comments.find(c => 
-            c.user?._id === user.id && 
-            c.content === trimmedComment &&
-            !previousComments.some(pc => pc._id === c._id)
+          const newReply = updatedPost.comments.find(
+            (c) =>
+              c.user?._id === user.id &&
+              c.content === trimmedComment &&
+              !previousComments.some((pc) => pc._id === c._id)
           );
-          
+
           if (newReply) {
             console.log('Found new reply comment:', newReply._id);
             // Create a modified comments array where replies are properly nested
-            const modifiedComments = updatedPost.comments.map(c => {
-              // If this is the parent comment that was replied to
-              if (c._id === replyTo._id) {
-                return {
-                  ...c,
-                  replies: [...(c.replies || []), {
-                    ...newReply,
-                    parentCommentId: replyTo._id
-                  }]
-                };
-              }
-              // Skip the loose reply comment that should be nested
-              if (newReply && c._id === newReply._id) {
-                return null;
-              }
-              return c;
-            }).filter(Boolean) as Comment[];
-            
+            const modifiedComments = updatedPost.comments
+              .map((c) => {
+                // If this is the parent comment that was replied to
+                if (c._id === replyTo._id) {
+                  return {
+                    ...c,
+                    replies: [
+                      ...(c.replies || []),
+                      {
+                        ...newReply,
+                        parentCommentId: replyTo._id,
+                      },
+                    ],
+                  };
+                }
+                // Skip the loose reply comment that should be nested
+                if (newReply && c._id === newReply._id) {
+                  return null;
+                }
+                return c;
+              })
+              .filter(Boolean) as Comment[];
+
             // Update with our modified comments structure
             onComment({
               ...updatedPost,
-              comments: modifiedComments
+              comments: modifiedComments,
             });
           } else {
             onComment(updatedPost);
@@ -596,75 +649,88 @@ export const PostComments: React.FC<PostCommentsProps> = ({
             await postService.sendNotification({
               type: 'comment_reply',
               commentId: replyTo._id,
-              userId: replyTo.user._id  // Using userId as expected by the API
+              userId: replyTo.user._id, // Using userId as expected by the API
             });
           }
           // Send notification for comment to post owner
           else if (!replyTo && post.user?._id && post.user._id !== user.id) {
             // Make sure there are comments before trying to access the last one
-            const lastComment = updatedPost.comments && updatedPost.comments.length > 0 
-              ? updatedPost.comments[updatedPost.comments.length - 1] 
-              : null;
-              
+            const lastComment =
+              updatedPost.comments && updatedPost.comments.length > 0
+                ? updatedPost.comments[updatedPost.comments.length - 1]
+                : null;
+
             if (lastComment && lastComment._id) {
-              console.log('Sending comment notification to post owner:', post.user._id);
+              console.log(
+                'Sending comment notification to post owner:',
+                post.user._id
+              );
               await postService.sendNotification({
                 type: 'new_comment',
                 commentId: lastComment._id,
-                userId: post.user._id  // Using userId as expected by the API
+                userId: post.user._id, // Using userId as expected by the API
               });
             }
           }
         } catch (notificationError: any) {
           // Just log notification errors but don't block the comment from being posted
-          console.log('Notification failed but comment was posted:', notificationError.message || 'Unknown error');
+          console.log(
+            'Notification failed but comment was posted:',
+            notificationError.message || 'Unknown error'
+          );
         }
 
         setReplyTo(null);
 
         // Scroll to bottom after a short delay to ensure the keyboard is dismissed
-        setTimeout(() => {
-          scrollViewRef.current?.scrollToEnd({ animated: true });
-        }, Platform.OS === 'ios' ? 300 : 150);
-        
+        setTimeout(
+          () => {
+            scrollViewRef.current?.scrollToEnd({ animated: true });
+          },
+          Platform.OS === 'ios' ? 300 : 150
+        );
+
         break; // Exit the retry loop on success
       } catch (error: any) {
-        console.error(`Error submitting comment [attempt ${retries + 1}/${MAX_RETRIES + 1}]:`, {
-          error: error.message,
-          code: error.code,
-          status: error.response?.status,
-          responseData: error.response?.data
-        });
-        
+        console.error(
+          `Error submitting comment [attempt ${retries + 1}/${MAX_RETRIES + 1}]:`,
+          {
+            error: error.message,
+            code: error.code,
+            status: error.response?.status,
+            responseData: error.response?.data,
+          }
+        );
+
         // If this is the last retry, show error and restore comment
         if (retries === MAX_RETRIES) {
           Alert.alert(
-            'Comment Error', 
-            'Your comment couldn\'t be posted. Would you like to try again?',
+            'Comment Error',
+            "Your comment couldn't be posted. Would you like to try again?",
             [
               {
                 text: 'Cancel',
-                style: 'cancel'
+                style: 'cancel',
               },
               {
                 text: 'Try Again',
                 onPress: () => {
                   setNewComment(savedComment);
                   setIsSubmitting(false);
-                }
-              }
+                },
+              },
             ]
           );
         } else {
           // Wait before retry with exponential backoff
           const delay = 1000 * Math.pow(2, retries);
           console.log(`Retrying in ${delay}ms...`);
-          await new Promise(resolve => setTimeout(resolve, delay));
+          await new Promise((resolve) => setTimeout(resolve, delay));
           retries++;
         }
       }
     }
-    
+
     setIsSubmitting(false);
   };
 
@@ -679,53 +745,61 @@ export const PostComments: React.FC<PostCommentsProps> = ({
   };
 
   const handleLikeComment = async (
-    commentId: string, 
-    isReply: boolean = false, 
-    parentCommentId: string | null = null, 
+    commentId: string,
+    isReply: boolean = false,
+    parentCommentId: string | null = null,
     emoji?: string
   ): Promise<void> => {
     const likeKey = isReply ? `${parentCommentId}-${commentId}` : commentId;
     if (isLikingComment[likeKey] || !user?.id) return;
-    
-    try {
-      setIsLikingComment(prev => ({ ...prev, [likeKey]: true }));
 
-      const updatedComments = previousComments.map(comment => {
+    try {
+      setIsLikingComment((prev) => ({ ...prev, [likeKey]: true }));
+
+      const updatedComments = previousComments.map((comment) => {
         if (isReply && comment._id === parentCommentId) {
           return {
             ...comment,
-            replies: comment.replies?.map(reply => {
+            replies: comment.replies?.map((reply) => {
               if (reply._id === commentId) {
                 const currentLikes = reply.likes || [];
-                const isLiked = currentLikes.some(like => like._id === user.id);
+                const isLiked = currentLikes.some(
+                  (like) => like._id === user.id
+                );
                 return {
                   ...reply,
                   likes: isLiked
-                    ? currentLikes.filter(like => like._id !== user.id)
-                    : [...currentLikes, { 
-                        _id: user.id,
-                        username: user.username,
-                        profilePicture: user.profilePicture
-                      } as SimplifiedUser],
-                  emoji: emoji || '❤️'
+                    ? currentLikes.filter((like) => like._id !== user.id)
+                    : [
+                        ...currentLikes,
+                        {
+                          _id: user.id,
+                          username: user.username,
+                          profilePicture: user.profilePicture,
+                        } as SimplifiedUser,
+                      ],
+                  emoji: emoji || '❤️',
                 };
               }
               return reply;
-            })
+            }),
           };
         } else if (!isReply && comment._id === commentId) {
           const currentLikes = comment.likes || [];
-          const isLiked = currentLikes.some(like => like._id === user.id);
+          const isLiked = currentLikes.some((like) => like._id === user.id);
           return {
             ...comment,
             likes: isLiked
-              ? currentLikes.filter(like => like._id !== user.id)
-              : [...currentLikes, { 
-                  _id: user.id,
-                  username: user.username,
-                  profilePicture: user.profilePicture
-                } as SimplifiedUser],
-            emoji: emoji || '❤️'
+              ? currentLikes.filter((like) => like._id !== user.id)
+              : [
+                  ...currentLikes,
+                  {
+                    _id: user.id,
+                    username: user.username,
+                    profilePicture: user.profilePicture,
+                  } as SimplifiedUser,
+                ],
+            emoji: emoji || '❤️',
           };
         }
         return comment;
@@ -733,36 +807,41 @@ export const PostComments: React.FC<PostCommentsProps> = ({
 
       onComment({
         ...post,
-        comments: updatedComments
+        comments: updatedComments,
       });
 
       // Send notification to comment owner
-      const comment = isReply 
-        ? previousComments.find(c => c._id === parentCommentId)?.replies?.find(r => r._id === commentId)
-        : previousComments.find(c => c._id === commentId);
+      const comment = isReply
+        ? previousComments
+            .find((c) => c._id === parentCommentId)
+            ?.replies?.find((r) => r._id === commentId)
+        : previousComments.find((c) => c._id === commentId);
 
       if (comment?.user?._id && user && comment.user._id !== user.id) {
         try {
           await postService.sendNotification({
             type: 'comment_reaction',
             commentId: commentId,
-            userId: comment.user._id
+            userId: comment.user._id,
           });
         } catch (error) {
-          console.log('Failed to send like notification, but like was registered:', error);
+          console.log(
+            'Failed to send like notification, but like was registered:',
+            error
+          );
         }
       }
     } catch (error) {
       console.error('Error liking comment:', error);
       Alert.alert('Error', 'Failed to like comment. Please try again.');
     } finally {
-      setIsLikingComment(prev => ({ ...prev, [likeKey]: false }));
+      setIsLikingComment((prev) => ({ ...prev, [likeKey]: false }));
     }
   };
 
   const handleEmojiSelect = async (emoji: string) => {
     if (!showEmojiPicker || !user?.id) return;
-    
+
     const { commentId, isReply, parentCommentId } = showEmojiPicker;
     await handleLikeComment(commentId, isReply, parentCommentId || null, emoji);
     setShowEmojiPicker(null);
@@ -770,31 +849,37 @@ export const PostComments: React.FC<PostCommentsProps> = ({
 
   const handleReply = (comment: Comment) => {
     if (!comment?.user?._id || !comment?.user?.username || !user?.id) return;
-    
-    console.log('PostComments: Handling reply to', comment.user.username, 
-      comment.parentCommentId ? '(nested reply)' : '(top-level comment)');
-    
+
+    console.log(
+      'PostComments: Handling reply to',
+      comment.user.username,
+      comment.parentCommentId ? '(nested reply)' : '(top-level comment)'
+    );
+
     // Provide immediate haptic feedback
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    
+
     // Call the parent's onReply if provided, otherwise handle internally
     if (onReply) {
       // Make sure we force an update by creating a new object
-      onReply({...comment});
+      onReply({ ...comment });
     } else {
       // Update the reply context without clearing the comment text
       // Force a state update by creating a new object
-      setReplyTo({...comment});
-      
+      setReplyTo({ ...comment });
+
       // Ensure the parent comment is expanded if replying to a nested reply
       if (comment.parentCommentId) {
-        console.log('Expanding parent comment for nested reply:', comment.parentCommentId);
-        setExpandedComments(prev => ({
+        console.log(
+          'Expanding parent comment for nested reply:',
+          comment.parentCommentId
+        );
+        setExpandedComments((prev) => ({
           ...prev,
-          [comment.parentCommentId as string]: true // Force parent comment to expand
+          [comment.parentCommentId as string]: true, // Force parent comment to expand
         }));
       }
-      
+
       // Focus the input field with minimal delay
       setTimeout(() => {
         inputRef.current?.focus();
@@ -805,13 +890,13 @@ export const PostComments: React.FC<PostCommentsProps> = ({
   // Insert mention into comment
   const handleMentionSelect = (username: string) => {
     if (!mentionQuery) return;
-    
+
     const regex = new RegExp(`@${mentionQuery}$`);
     const updatedComment = newComment.replace(regex, `@${username} `);
     setNewComment(updatedComment);
     setMentionQuery(null);
     setFilteredUsers([]);
-    
+
     // Focus the input after selection
     setTimeout(() => {
       inputRef.current?.focus();
@@ -821,43 +906,59 @@ export const PostComments: React.FC<PostCommentsProps> = ({
   // Insert hashtag into comment
   const handleHashtagSelect = (hashtag: string) => {
     if (!hashtagQuery) return;
-    
+
     const regex = new RegExp(`#${hashtagQuery}$`);
     const updatedComment = newComment.replace(regex, `#${hashtag} `);
     setNewComment(updatedComment);
     setHashtagQuery(null);
-    
+
     // Focus the input after selection
     setTimeout(() => {
       inputRef.current?.focus();
     }, 50);
   };
 
-  const handleDeleteComment = async (commentId: string, isReply: boolean = false, parentCommentId?: string) => {
+  const handleDeleteComment = async (
+    commentId: string,
+    isReply: boolean = false,
+    parentCommentId?: string
+  ) => {
     try {
       console.log('Deleting comment:', { commentId, isReply, parentCommentId });
-      
+
       // If this is a parent comment, add a confirmation dialog since it will delete all replies too
-      const commentWithReplies = post.comments?.find(c => c._id === commentId);
-      if (!isReply && commentWithReplies?.replies && commentWithReplies.replies.length > 0) {
+      const commentWithReplies = post.comments?.find(
+        (c) => c._id === commentId
+      );
+      if (
+        !isReply &&
+        commentWithReplies?.replies &&
+        commentWithReplies.replies.length > 0
+      ) {
         Alert.alert(
           'Delete Comment',
           'This will also delete all replies. Are you sure?',
           [
             { text: 'Cancel', style: 'cancel' },
-            { 
-              text: 'Delete', 
+            {
+              text: 'Delete',
               style: 'destructive',
               onPress: async () => {
-                const updatedPost = await postService.deleteComment(post._id, commentId);
+                const updatedPost = await postService.deleteComment(
+                  post._id,
+                  commentId
+                );
                 onComment(updatedPost);
-              }
-            }
+              },
+            },
           ]
         );
-    } else {
+      } else {
         // For replies or comments without replies, delete directly
-        const updatedPost = await postService.deleteComment(post._id, commentId);
+        const updatedPost = await postService.deleteComment(
+          post._id,
+          commentId
+        );
         onComment(updatedPost);
       }
     } catch (error) {
@@ -869,14 +970,14 @@ export const PostComments: React.FC<PostCommentsProps> = ({
   // Render suggestion UI for hashtags
   const renderHashtagSuggestions = () => {
     if (!hashtagQuery) return null;
-    
+
     // Filter hashtags based on query
-    const filteredTags = recentHashtags.filter(
-      tag => tag.toLowerCase().includes(hashtagQuery.toLowerCase())
+    const filteredTags = recentHashtags.filter((tag) =>
+      tag.toLowerCase().includes(hashtagQuery.toLowerCase())
     );
-    
+
     if (filteredTags.length === 0) return null;
-    
+
     return (
       <View style={styles.suggestionsContainer}>
         <FlatList
@@ -890,10 +991,12 @@ export const PostComments: React.FC<PostCommentsProps> = ({
               <View style={styles.hashtagIconContainer}>
                 <Text style={styles.hashtagIcon}>#</Text>
               </View>
-              <Text style={[
-                styles.suggestionText,
-                { color: isDarkMode ? '#ffffff' : '#000000' }
-              ]}>
+              <Text
+                style={[
+                  styles.suggestionText,
+                  { color: isDarkMode ? '#ffffff' : '#000000' },
+                ]}
+              >
                 {item}
               </Text>
             </TouchableOpacity>
@@ -903,16 +1006,18 @@ export const PostComments: React.FC<PostCommentsProps> = ({
       </View>
     );
   };
-  
+
   // Render suggestion UI for mentions
   const renderMentionSuggestions = () => {
     if (!mentionQuery || filteredUsers.length === 0) return null;
-    
+
     return (
       <View style={styles.suggestionsContainer}>
         <FlatList
           data={filteredUsers}
-          keyExtractor={(item, index) => `mention-${item._id || item.username || index}`}
+          keyExtractor={(item, index) =>
+            `mention-${item._id || item.username || index}`
+          }
           renderItem={({ item }) => (
             <TouchableOpacity
               style={styles.suggestionItem}
@@ -925,10 +1030,12 @@ export const PostComments: React.FC<PostCommentsProps> = ({
                 rounded
                 updatedAt={new Date().toISOString()}
               />
-              <Text style={[
-                styles.suggestionText,
-                { color: isDarkMode ? '#ffffff' : '#000000' }
-              ]}>
+              <Text
+                style={[
+                  styles.suggestionText,
+                  { color: isDarkMode ? '#ffffff' : '#000000' },
+                ]}
+              >
                 {item.username}
               </Text>
             </TouchableOpacity>
@@ -938,7 +1045,7 @@ export const PostComments: React.FC<PostCommentsProps> = ({
       </View>
     );
   };
-  
+
   // Input component (extract it for clarity)
   const renderInputArea = () => {
     return (
@@ -946,23 +1053,25 @@ export const PostComments: React.FC<PostCommentsProps> = ({
         {replyTo && replyTo.user && (
           <View style={styles.replyToContainer}>
             <View style={styles.replyInfo}>
-              <Ionicons 
-                name="return-down-back-outline" 
-                size={14} 
-                color={isDarkMode ? '#ffffff99' : '#00000099'} 
+              <Ionicons
+                name="return-down-back-outline"
+                size={14}
+                color={isDarkMode ? '#ffffff99' : '#00000099'}
                 style={{ marginRight: 4 }}
               />
-              <Text style={[
-                styles.replyText,
-                { color: isDarkMode ? '#ffffff99' : '#00000099' }
-              ]}>
+              <Text
+                style={[
+                  styles.replyText,
+                  { color: isDarkMode ? '#ffffff99' : '#00000099' },
+                ]}
+              >
                 Replying to{' '}
                 <Text style={{ color: '#ae52e3', fontWeight: '600' }}>
                   @{replyTo.user.username || 'unknown'}
                 </Text>
               </Text>
             </View>
-            <TouchableOpacity 
+            <TouchableOpacity
               onPress={() => setReplyTo(null)}
               style={styles.cancelReplyButton}
             >
@@ -974,11 +1083,11 @@ export const PostComments: React.FC<PostCommentsProps> = ({
             </TouchableOpacity>
           </View>
         )}
-        
+
         {/* Mention or hashtag suggestions */}
         {mentionQuery && renderMentionSuggestions()}
         {hashtagQuery && renderHashtagSuggestions()}
-        
+
         <View style={styles.inputWrapper}>
           {/* Emoji button - opens native keyboard emoji selector */}
           <TouchableOpacity
@@ -996,37 +1105,41 @@ export const PostComments: React.FC<PostCommentsProps> = ({
             }}
             style={styles.emojiButton}
           >
-            <Ionicons 
-              name="happy-outline" 
-              size={24} 
-              color={isDarkMode ? '#ffffff99' : '#00000099'} 
+            <Ionicons
+              name="happy-outline"
+              size={24}
+              color={isDarkMode ? '#ffffff99' : '#00000099'}
             />
           </TouchableOpacity>
-          
+
           <TextInput
             ref={inputRef}
             value={newComment}
             onChangeText={setNewComment}
-            placeholder={replyTo ? `Reply to @${replyTo.user?.username || 'user'}...` : "Add a comment..."}
+            placeholder={
+              replyTo
+                ? `Reply to @${replyTo.user?.username || 'user'}...`
+                : 'Add a comment...'
+            }
             placeholderTextColor={isDarkMode ? '#ffffff66' : '#00000066'}
             style={[
               styles.input,
               {
                 color: isDarkMode ? '#ffffff' : '#000000',
-                backgroundColor: isDarkMode ? '#1a1a1a' : '#f3f4f6'
-              }
+                backgroundColor: isDarkMode ? '#1a1a1a' : '#f3f4f6',
+              },
             ]}
             multiline={true}
             maxLength={1000}
             returnKeyType="default"
           />
-          
+
           <TouchableOpacity
             onPress={handleSubmit}
             disabled={isSubmitting || !newComment.trim()}
             style={[
               styles.submitButton,
-              (!newComment.trim() || isSubmitting) && styles.disabledButton
+              (!newComment.trim() || isSubmitting) && styles.disabledButton,
             ]}
           >
             {isSubmitting ? (
@@ -1045,25 +1158,25 @@ export const PostComments: React.FC<PostCommentsProps> = ({
     if (!item?.user?._id || !item?.user?.username || !user?.id) {
       return null;
     }
-    
+
     // Check if this comment has replies
     const hasReplies = Boolean(item.replies && item.replies.length > 0);
     // Check if it has multiple replies (more than 1)
     const hasMultipleReplies = Boolean(item.replies && item.replies.length > 1);
-    
+
     // Is this comment expanded?
     const commentId = item._id || '';
     const isExpanded = expandedComments[commentId] ?? false;
-    
+
     // Debug logging with force counter to track state
     console.log(`Rendering comment ${commentId}:`, {
       hasReplies,
       hasMultipleReplies,
       isExpanded,
       replyCount: item.replies?.length || 0,
-      forceCounter: forceUpdateCounter
+      forceCounter: forceUpdateCounter,
     });
-    
+
     return (
       <View key={`comment-${commentId}-${index}-${forceUpdateCounter}`}>
         <SwipeableComment
@@ -1082,14 +1195,19 @@ export const PostComments: React.FC<PostCommentsProps> = ({
           <View style={styles.replyConnectionContainer}>
             {/* Always show the first reply */}
             {item.replies && item.replies.length > 0 && item.replies[0] && (
-              <View key={`reply-${item.replies[0]._id}-0`} style={styles.replyWrapper}>
-                <View style={[
-                  styles.replyConnector,
-                  { 
-                    borderLeftColor: isDarkMode ? '#4B4B4B' : '#c0c0c0',
-                    borderBottomColor: isDarkMode ? '#4B4B4B' : '#c0c0c0',
-                  }
-                ]} />
+              <View
+                key={`reply-${item.replies[0]._id}-0`}
+                style={styles.replyWrapper}
+              >
+                <View
+                  style={[
+                    styles.replyConnector,
+                    {
+                      borderLeftColor: isDarkMode ? '#4B4B4B' : '#c0c0c0',
+                      borderBottomColor: isDarkMode ? '#4B4B4B' : '#c0c0c0',
+                    },
+                  ]}
+                />
                 <View style={{ flex: 1 }}>
                   <SwipeableComment
                     comment={item.replies[0]}
@@ -1106,7 +1224,7 @@ export const PostComments: React.FC<PostCommentsProps> = ({
                 </View>
               </View>
             )}
-            
+
             {/* Show additional replies only if expanded */}
             {isExpanded && hasMultipleReplies && item.replies && (
               <View style={styles.additionalRepliesContainer}>
@@ -1114,17 +1232,24 @@ export const PostComments: React.FC<PostCommentsProps> = ({
                   if (!reply?.user?._id || !reply?.user?.username) {
                     return null;
                   }
-                  
+
                   return (
-                    <View key={`reply-${reply._id}-${replyIndex + 1}`} style={styles.replyWrapper}>
-                      <View style={[
-                        styles.replyConnector,
-                        { 
-                          borderLeftColor: isDarkMode ? '#4B4B4B' : '#c0c0c0',
-                          borderBottomColor: isDarkMode ? '#4B4B4B' : '#c0c0c0',
-                        }
-                      ]} />
-                      
+                    <View
+                      key={`reply-${reply._id}-${replyIndex + 1}`}
+                      style={styles.replyWrapper}
+                    >
+                      <View
+                        style={[
+                          styles.replyConnector,
+                          {
+                            borderLeftColor: isDarkMode ? '#4B4B4B' : '#c0c0c0',
+                            borderBottomColor: isDarkMode
+                              ? '#4B4B4B'
+                              : '#c0c0c0',
+                          },
+                        ]}
+                      />
+
                       <View style={{ flex: 1 }}>
                         <SwipeableComment
                           comment={reply}
@@ -1144,34 +1269,42 @@ export const PostComments: React.FC<PostCommentsProps> = ({
                 })}
               </View>
             )}
-              
+
             {/* Show toggle button only if there are more than 1 reply */}
             {hasMultipleReplies && (
-              <TouchableOpacity 
+              <TouchableOpacity
                 onPress={() => toggleCommentExpansion(commentId)}
                 style={[
                   styles.toggleButton,
                   {
-                    backgroundColor: isDarkMode 
-                      ? isExpanded ? 'rgba(75, 151, 255, 0.15)' : 'rgba(75, 151, 255, 0.25)'
-                      : isExpanded ? 'rgba(15, 98, 254, 0.12)' : 'rgba(15, 98, 254, 0.18)',
-                    borderColor: isDarkMode ? 'rgba(75, 151, 255, 0.3)' : 'rgba(15, 98, 254, 0.2)'
-                  }
+                    backgroundColor: isDarkMode
+                      ? isExpanded
+                        ? 'rgba(75, 151, 255, 0.15)'
+                        : 'rgba(75, 151, 255, 0.25)'
+                      : isExpanded
+                        ? 'rgba(15, 98, 254, 0.12)'
+                        : 'rgba(15, 98, 254, 0.18)',
+                    borderColor: isDarkMode
+                      ? 'rgba(75, 151, 255, 0.3)'
+                      : 'rgba(15, 98, 254, 0.2)',
+                  },
                 ]}
               >
                 <Ionicons
-                  name={isExpanded ? "chevron-up" : "chevron-down"}
+                  name={isExpanded ? 'chevron-up' : 'chevron-down'}
                   size={18}
                   color={isDarkMode ? '#4B97FF' : '#0F62FE'}
                   style={{ marginRight: 6 }}
                 />
-                <Text style={[
-                  styles.toggleButtonText,
-                  { color: isDarkMode ? '#5BA4FF' : '#0F62FE' }
-                ]}>
-                  {isExpanded 
-                    ? "Show less" 
-                    : `Show ${(item.replies?.length || 0) - 1} more ${((item.replies?.length || 0) - 1) === 1 ? 'reply' : 'replies'}`}
+                <Text
+                  style={[
+                    styles.toggleButtonText,
+                    { color: isDarkMode ? '#5BA4FF' : '#0F62FE' },
+                  ]}
+                >
+                  {isExpanded
+                    ? 'Show less'
+                    : `Show ${(item.replies?.length || 0) - 1} more ${(item.replies?.length || 0) - 1 === 1 ? 'reply' : 'replies'}`}
                 </Text>
               </TouchableOpacity>
             )}
@@ -1190,32 +1323,42 @@ export const PostComments: React.FC<PostCommentsProps> = ({
         animationType="slide"
         onRequestClose={() => setLikeModalVisible(false)}
       >
-        <SafeAreaView style={[
-          styles.modalContainer,
-          { backgroundColor: isDarkMode ? '#000000' : '#ffffff' }
-        ]}>
-          <View style={[
-            styles.modalHeader,
-            { borderBottomColor: isDarkMode ? '#333333' : '#e5e5e5' }
-          ]}>
-            <Text style={[
-              styles.modalTitle,
-              { color: isDarkMode ? '#ffffff' : '#000000' }
-            ]}>
+        <SafeAreaView
+          style={[
+            styles.modalContainer,
+            { backgroundColor: isDarkMode ? '#000000' : '#ffffff' },
+          ]}
+        >
+          <View
+            style={[
+              styles.modalHeader,
+              { borderBottomColor: isDarkMode ? '#333333' : '#e5e5e5' },
+            ]}
+          >
+            <Text
+              style={[
+                styles.modalTitle,
+                { color: isDarkMode ? '#ffffff' : '#000000' },
+              ]}
+            >
               Likes
             </Text>
-            <TouchableOpacity 
+            <TouchableOpacity
               onPress={() => setLikeModalVisible(false)}
               style={styles.closeButton}
             >
-              <Ionicons name="close" size={24} color={isDarkMode ? '#ffffff' : '#000000'} />
+              <Ionicons
+                name="close"
+                size={24}
+                color={isDarkMode ? '#ffffff' : '#000000'}
+              />
             </TouchableOpacity>
           </View>
-          
+
           <ScrollView style={styles.modalContent}>
             {post.likes && post.likes.length > 0 ? (
               post.likes.map((like, index) => (
-                <TouchableOpacity 
+                <TouchableOpacity
                   key={`like-${like._id || index}`}
                   style={styles.likeItem}
                   onPress={() => {
@@ -1230,22 +1373,26 @@ export const PostComments: React.FC<PostCommentsProps> = ({
                     updatedAt={new Date().toISOString()}
                     rounded={true}
                   />
-                  <Text style={[
-                    styles.likeUsername,
-                    { color: isDarkMode ? '#ffffff' : '#000000' }
-                  ]}>
+                  <Text
+                    style={[
+                      styles.likeUsername,
+                      { color: isDarkMode ? '#ffffff' : '#000000' },
+                    ]}
+                  >
                     {like.username}
                   </Text>
                 </TouchableOpacity>
               ))
             ) : (
-              <Text style={{
-                fontFamily: 'Roobert-Regular',
-                fontSize: 14,
-                textAlign: 'center',
-                marginTop: 20,
-                color: isDarkMode ? '#ffffff99' : '#00000099'
-              }}>
+              <Text
+                style={{
+                  fontFamily: 'Roobert-Regular',
+                  fontSize: 14,
+                  textAlign: 'center',
+                  marginTop: 20,
+                  color: isDarkMode ? '#ffffff99' : '#00000099',
+                }}
+              >
                 No likes yet
               </Text>
             )}
@@ -1257,11 +1404,12 @@ export const PostComments: React.FC<PostCommentsProps> = ({
 
   // Improved rendering logic for comments
   // Always prioritize showing post.comments first, then fall back to previousComments
-  const commentsToDisplay = post.comments?.length > 0 
-    ? post.comments 
-    : previousComments?.length > 0 
-      ? previousComments 
-      : [];
+  const commentsToDisplay =
+    post.comments?.length > 0
+      ? post.comments
+      : previousComments?.length > 0
+        ? previousComments
+        : [];
 
   // Log state for debugging
   console.log('PostComments render state:', {
@@ -1270,16 +1418,18 @@ export const PostComments: React.FC<PostCommentsProps> = ({
     previousCommentsCount: previousComments?.length || 0,
     displayCount: commentsToDisplay.length,
     postId: post._id,
-    forceUpdateCounter
+    forceUpdateCounter,
   });
 
   return (
-    <View style={[
-      styles.container,
-      { backgroundColor: isDarkMode ? '#000000' : '#ffffff' }
-    ]}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: isDarkMode ? '#000000' : '#ffffff' },
+      ]}
+    >
       {/* Comments List with improved loading state */}
-      <ScrollView 
+      <ScrollView
         ref={scrollViewRef}
         style={styles.commentsList}
         showsVerticalScrollIndicator={false}
@@ -1289,42 +1439,54 @@ export const PostComments: React.FC<PostCommentsProps> = ({
       >
         {isLoadingComments && commentsToDisplay.length === 0 ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="small" color={isDarkMode ? '#ffffff' : '#000000'} style={{marginBottom: 10}} />
-            <Text style={[
-              styles.loadingText,
-              { color: isDarkMode ? '#ffffff99' : '#00000099' }
-            ]}>
+            <ActivityIndicator
+              size="small"
+              color={isDarkMode ? '#ffffff' : '#000000'}
+              style={{ marginBottom: 10 }}
+            />
+            <Text
+              style={[
+                styles.loadingText,
+                { color: isDarkMode ? '#ffffff99' : '#00000099' },
+              ]}
+            >
               Loading comments...
             </Text>
           </View>
         ) : commentsToDisplay.length > 0 ? (
-          commentsToDisplay.map((comment, index) => renderComment(comment, index))
+          commentsToDisplay.map((comment, index) =>
+            renderComment(comment, index)
+          )
         ) : (
           <View style={styles.noCommentsContainer}>
-            <Text style={[
-              styles.noCommentsText,
-              { color: isDarkMode ? '#ffffff99' : '#00000099' }
-            ]}>
+            <Text
+              style={[
+                styles.noCommentsText,
+                { color: isDarkMode ? '#ffffff99' : '#00000099' },
+              ]}
+            >
               No comments yet. Be the first to comment!
             </Text>
           </View>
         )}
       </ScrollView>
-          
+
       {/* Comment input field - fixed position at bottom */}
       {!hideInput && (
-        <View style={[
-          styles.commentBottom,
-          { 
-            backgroundColor: isDarkMode ? '#000000' : '#ffffff',
-            borderTopColor: isDarkMode ? '#333333' : '#e5e5e5',
-            paddingBottom: Platform.OS === 'ios' ? 20 : 10
-          }
-        ]}>
+        <View
+          style={[
+            styles.commentBottom,
+            {
+              backgroundColor: isDarkMode ? '#000000' : '#ffffff',
+              borderTopColor: isDarkMode ? '#333333' : '#e5e5e5',
+              paddingBottom: Platform.OS === 'ios' ? 20 : 10,
+            },
+          ]}
+        >
           {renderInputArea()}
         </View>
       )}
-      
+
       {/* Likes modal */}
       {renderLikesModal()}
     </View>

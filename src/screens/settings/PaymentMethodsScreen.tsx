@@ -14,8 +14,15 @@ import {
 import { Text, Icon } from '@rneui/themed';
 import { useTheme } from '../../context/ThemeContext';
 import { useNavigation } from '@react-navigation/native';
-import { StripeProvider, CardField, useStripe, CardFieldInput } from '@stripe/stripe-react-native';
-import subscriptionService, { PaymentMethod } from '../../services/subscriptionService';
+import {
+  StripeProvider,
+  CardField,
+  useStripe,
+  CardFieldInput,
+} from '@stripe/stripe-react-native';
+import subscriptionService, {
+  PaymentMethod,
+} from '../../services/subscriptionService';
 import { SettingsStackNavigationProp } from '../../types/navigation';
 import { showMessage } from 'react-native-flash-message';
 import LoadingSpinner from '../../components/Common/LoadingSpinner';
@@ -26,21 +33,24 @@ import * as Haptics from 'expo-haptics';
 const STRIPE_PUBLISHABLE_KEY = getEnvironment.STRIPE_PUBLISHABLE_KEY;
 
 const PaymentMethodsScreen = () => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
-  const navigation = useNavigation<SettingsStackNavigationProp<'PaymentMethods'>>();
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
+  const navigation =
+    useNavigation<SettingsStackNavigationProp<'PaymentMethods'>>();
   const { createPaymentMethod } = useStripe();
 
   // State management
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
-  
+
   // UI state
   const [addingPaymentMethod, setAddingPaymentMethod] = useState(false);
   const [processingPayment, setProcessingPayment] = useState(false);
   const [cardComplete, setCardComplete] = useState(false);
-  const [cardDetails, setCardDetails] = useState<CardFieldInput.Details | null>(null);
+  const [cardDetails, setCardDetails] = useState<CardFieldInput.Details | null>(
+    null
+  );
 
   // Load payment methods on component mount
   useEffect(() => {
@@ -55,16 +65,16 @@ const PaymentMethodsScreen = () => {
       if (!silent) {
         setLoading(true);
       }
-      
+
       // Load payment methods
       const methods = await subscriptionService.getPaymentMethods();
       setPaymentMethods(methods);
-      
     } catch (error) {
       if (!silent) {
         showMessage({
           message: 'Error loading payment methods',
-          description: error instanceof Error ? error.message : 'Please try again later',
+          description:
+            error instanceof Error ? error.message : 'Please try again later',
           type: 'danger',
           duration: 4000,
         });
@@ -83,7 +93,7 @@ const PaymentMethodsScreen = () => {
   const handleManualRefresh = () => {
     setRefreshing(true);
     loadPaymentMethods(false);
-    
+
     // Trigger haptic feedback on refresh
     if (Platform.OS === 'ios') {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -102,37 +112,37 @@ const PaymentMethodsScreen = () => {
         });
         return;
       }
-      
+
       setProcessingPayment(true);
-      
+
       // Create a payment method with Stripe
       const { paymentMethod, error } = await createPaymentMethod({
         paymentMethodType: 'Card',
       });
-      
+
       if (error) {
         throw new Error(error.message);
       }
-      
+
       if (!paymentMethod) {
         throw new Error('Failed to create payment method');
       }
-      
+
       // Add the payment method to the user's account
       await subscriptionService.addPaymentMethod(paymentMethod.id);
-      
+
       // Reload payment methods
       const methods = await subscriptionService.getPaymentMethods();
       setPaymentMethods(methods);
-      
+
       setAddingPaymentMethod(false);
-      
+
       // Success feedback
       showMessage({
         message: 'Payment method added successfully',
         type: 'success',
       });
-      
+
       // Haptic feedback
       if (Platform.OS === 'ios') {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -140,12 +150,15 @@ const PaymentMethodsScreen = () => {
     } catch (error) {
       console.error('Error adding payment method:', error);
       showMessage({
-        message: error instanceof Error ? error.message : 'Failed to add payment method',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Failed to add payment method',
         description: 'Please check your card details and try again',
         type: 'danger',
         duration: 4000,
       });
-      
+
       // Error feedback
       if (Platform.OS === 'ios') {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -161,18 +174,18 @@ const PaymentMethodsScreen = () => {
   const handleSetDefaultPaymentMethod = async (paymentMethodId: string) => {
     try {
       setLoading(true);
-      
+
       await subscriptionService.setDefaultPaymentMethod(paymentMethodId);
-      
+
       // Reload payment methods
       const methods = await subscriptionService.getPaymentMethods();
       setPaymentMethods(methods);
-      
+
       showMessage({
         message: 'Default payment method updated',
         type: 'success',
       });
-      
+
       // Haptic feedback
       if (Platform.OS === 'ios') {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -181,11 +194,12 @@ const PaymentMethodsScreen = () => {
       console.error('Error setting default payment method:', error);
       showMessage({
         message: 'Failed to update default payment method',
-        description: error instanceof Error ? error.message : 'Please try again later',
+        description:
+          error instanceof Error ? error.message : 'Please try again later',
         type: 'danger',
         duration: 4000,
       });
-      
+
       // Error feedback
       if (Platform.OS === 'ios') {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -214,45 +228,53 @@ const PaymentMethodsScreen = () => {
           onPress: async () => {
             try {
               setLoading(true);
-              
+
               await subscriptionService.removePaymentMethod(paymentMethodId);
-              
+
               // Reload payment methods
               const methods = await subscriptionService.getPaymentMethods();
               setPaymentMethods(methods);
-              
+
               showMessage({
                 message: 'Payment method removed',
                 type: 'success',
               });
-              
+
               // Haptic feedback
               if (Platform.OS === 'ios') {
-                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                Haptics.notificationAsync(
+                  Haptics.NotificationFeedbackType.Success
+                );
               }
             } catch (error) {
               console.error('Error removing payment method:', error);
-              
+
               // Handle specific error cases
               if (error instanceof Error && error.message.includes('default')) {
                 showMessage({
                   message: 'Cannot remove default payment method',
-                  description: 'Please set another payment method as default first',
+                  description:
+                    'Please set another payment method as default first',
                   type: 'danger',
                   duration: 4000,
                 });
               } else {
                 showMessage({
                   message: 'Failed to remove payment method',
-                  description: error instanceof Error ? error.message : 'Please try again later',
+                  description:
+                    error instanceof Error
+                      ? error.message
+                      : 'Please try again later',
                   type: 'danger',
                   duration: 4000,
                 });
               }
-              
+
               // Error feedback
               if (Platform.OS === 'ios') {
-                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+                Haptics.notificationAsync(
+                  Haptics.NotificationFeedbackType.Error
+                );
               }
             } finally {
               setLoading(false);
@@ -282,7 +304,12 @@ const PaymentMethodsScreen = () => {
     if (paymentMethods.length === 0) {
       return (
         <View style={styles.emptyState}>
-          <Text style={[styles.emptyStateText, { color: isDark ? '#A3A3A3' : '#525252' }]}>
+          <Text
+            style={[
+              styles.emptyStateText,
+              { color: isDark ? '#A3A3A3' : '#525252' },
+            ]}
+          >
             No payment methods added yet
           </Text>
           <TouchableOpacity
@@ -307,10 +334,22 @@ const PaymentMethodsScreen = () => {
                 color={isDark ? '#F4F4F5' : '#262626'}
               />
               <View style={styles.paymentMethodDetails}>
-                <Text style={[styles.paymentMethodText, { color: isDark ? '#F4F4F5' : '#262626' }]}>
-                  {method.card.brand.charAt(0).toUpperCase() + method.card.brand.slice(1)} •••• {method.card.last4}
+                <Text
+                  style={[
+                    styles.paymentMethodText,
+                    { color: isDark ? '#F4F4F5' : '#262626' },
+                  ]}
+                >
+                  {method.card.brand.charAt(0).toUpperCase() +
+                    method.card.brand.slice(1)}{' '}
+                  •••• {method.card.last4}
                 </Text>
-                <Text style={[styles.paymentMethodExpiry, { color: isDark ? '#A3A3A3' : '#525252' }]}>
+                <Text
+                  style={[
+                    styles.paymentMethodExpiry,
+                    { color: isDark ? '#A3A3A3' : '#525252' },
+                  ]}
+                >
                   Expires {method.card.exp_month}/{method.card.exp_year}
                 </Text>
               </View>
@@ -321,7 +360,9 @@ const PaymentMethodsScreen = () => {
                   style={styles.paymentMethodAction}
                   onPress={() => handleSetDefaultPaymentMethod(method.id)}
                 >
-                  <Text style={styles.paymentMethodActionText}>Set Default</Text>
+                  <Text style={styles.paymentMethodActionText}>
+                    Set Default
+                  </Text>
                 </TouchableOpacity>
               )}
               <TouchableOpacity
@@ -357,7 +398,7 @@ const PaymentMethodsScreen = () => {
     <StripeProvider publishableKey={STRIPE_PUBLISHABLE_KEY}>
       <SafeAreaView style={styles.container}>
         <View style={styles.headerContainer}>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.backButton}
             onPress={() => navigation.goBack()}
           >
@@ -370,7 +411,7 @@ const PaymentMethodsScreen = () => {
           </TouchableOpacity>
           <Text style={styles.headerText}>My Payment Methods</Text>
         </View>
-        
+
         <ScrollView
           refreshControl={
             <RefreshControl
@@ -387,7 +428,9 @@ const PaymentMethodsScreen = () => {
               {renderPaymentMethods()}
             </View>
             <Text style={styles.note}>
-              Payment methods added here will be available for all subscription payments. Your payment information is securely stored by our payment processor and is not stored on our servers.
+              Payment methods added here will be available for all subscription
+              payments. Your payment information is securely stored by our
+              payment processor and is not stored on our servers.
             </Text>
           </View>
         </ScrollView>
@@ -401,7 +444,7 @@ const PaymentMethodsScreen = () => {
           <View style={styles.modalContainer}>
             <View style={styles.modalContent}>
               <Text style={styles.modalTitle}>Add Payment Method</Text>
-              
+
               <CardField
                 postalCodeEnabled={true}
                 placeholders={{
@@ -417,7 +460,7 @@ const PaymentMethodsScreen = () => {
                   setCardComplete(cardDetails.complete);
                 }}
               />
-              
+
               <View style={styles.modalActions}>
                 <TouchableOpacity
                   style={styles.modalCancel}
@@ -425,11 +468,11 @@ const PaymentMethodsScreen = () => {
                 >
                   <Text style={styles.modalCancelText}>Cancel</Text>
                 </TouchableOpacity>
-                
+
                 <TouchableOpacity
                   style={[
                     styles.modalSubmit,
-                    !cardComplete && { opacity: 0.5 }
+                    !cardComplete && { opacity: 0.5 },
                   ]}
                   onPress={handleAddPaymentMethod}
                   disabled={!cardComplete || processingPayment}
@@ -618,7 +661,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: 'Roobert-Medium',
     color: '#FFFFFF',
-  }
+  },
 });
 
 export default PaymentMethodsScreen;

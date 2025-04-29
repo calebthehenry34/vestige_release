@@ -1,5 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity, FlatList, RefreshControl } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ActivityIndicator,
+  TouchableOpacity,
+  FlatList,
+  RefreshControl,
+} from 'react-native';
 import { useTheme } from '../../../context/ThemeContext';
 import adminService from '../../../services/adminService';
 
@@ -25,8 +33,8 @@ const AdminReports: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
 
   const fetchReports = async (showRefreshing = false) => {
     if (showRefreshing) {
@@ -53,10 +61,15 @@ const AdminReports: React.FC = () => {
     fetchReports(true);
   };
 
-  const handleResolveReport = async (reportId: string, action: 'resolve' | 'dismiss') => {
+  const handleResolveReport = async (
+    reportId: string,
+    action: 'resolve' | 'dismiss'
+  ) => {
     try {
       await adminService.resolveReport(reportId, action);
-      setReports(current => current.filter(report => report._id !== reportId));
+      setReports((current) =>
+        current.filter((report) => report._id !== reportId)
+      );
     } catch (err) {
       console.error('Error resolving report:', err);
       // Show error toast or alert here
@@ -64,21 +77,41 @@ const AdminReports: React.FC = () => {
   };
 
   const renderReport = ({ item: report }: { item: Report }) => (
-    <View style={[styles.reportCard, { backgroundColor: isDark ? '#1E1E1E' : '#FFFFFF' }]}>
+    <View
+      style={[
+        styles.reportCard,
+        { backgroundColor: isDark ? '#1E1E1E' : '#FFFFFF' },
+      ]}
+    >
       <View style={styles.reportHeader}>
-        <Text style={[styles.reporterText, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+        <Text
+          style={[
+            styles.reporterText,
+            { color: isDark ? '#FFFFFF' : '#000000' },
+          ]}
+        >
           {report.reporter.username} reported {report.reported.username}
         </Text>
-        <Text style={[styles.dateText, { color: isDark ? '#A1A1AA' : '#71717A' }]}>
+        <Text
+          style={[styles.dateText, { color: isDark ? '#A1A1AA' : '#71717A' }]}
+        >
           {new Date(report.createdAt).toLocaleDateString()}
         </Text>
       </View>
 
-      <Text style={[styles.reasonText, { color: isDark ? '#FFFFFF99' : '#00000099' }]}>
+      <Text
+        style={[
+          styles.reasonText,
+          { color: isDark ? '#FFFFFF99' : '#00000099' },
+        ]}
+      >
         {report.reason}
       </Text>
 
-      <Text style={[styles.postText, { color: isDark ? '#A1A1AA' : '#71717A' }]} numberOfLines={2}>
+      <Text
+        style={[styles.postText, { color: isDark ? '#A1A1AA' : '#71717A' }]}
+        numberOfLines={2}
+      >
         Post: {report.post.caption || 'No caption'}
       </Text>
 
@@ -94,7 +127,9 @@ const AdminReports: React.FC = () => {
           style={[styles.actionButton, styles.dismissButton]}
           onPress={() => handleResolveReport(report._id, 'dismiss')}
         >
-          <Text style={[styles.actionButtonText, { color: '#FF4444' }]}>Dismiss</Text>
+          <Text style={[styles.actionButtonText, { color: '#FF4444' }]}>
+            Dismiss
+          </Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -102,17 +137,32 @@ const AdminReports: React.FC = () => {
 
   if (loading) {
     return (
-      <View style={[styles.container, styles.centerContent, { backgroundColor: isDark ? '#121212' : '#FFFFFF' }]}>
-        <ActivityIndicator size="large" color={isDark ? '#FFFFFF' : '#000000'} />
+      <View
+        style={[
+          styles.container,
+          styles.centerContent,
+          { backgroundColor: isDark ? '#121212' : '#FFFFFF' },
+        ]}
+      >
+        <ActivityIndicator
+          size="large"
+          color={isDark ? '#FFFFFF' : '#000000'}
+        />
       </View>
     );
   }
 
   if (error) {
     return (
-      <View style={[styles.container, styles.centerContent, { backgroundColor: isDark ? '#121212' : '#FFFFFF' }]}>
+      <View
+        style={[
+          styles.container,
+          styles.centerContent,
+          { backgroundColor: isDark ? '#121212' : '#FFFFFF' },
+        ]}
+      >
         <Text style={[styles.errorText, { color: '#FF4444' }]}>{error}</Text>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.retryButton}
           onPress={() => {
             setLoading(true);
@@ -126,7 +176,12 @@ const AdminReports: React.FC = () => {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: isDark ? '#121212' : '#FFFFFF' }]}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: isDark ? '#121212' : '#FFFFFF' },
+      ]}
+    >
       <FlatList
         data={reports}
         renderItem={renderReport}
@@ -141,7 +196,12 @@ const AdminReports: React.FC = () => {
         }
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Text style={[styles.emptyText, { color: isDark ? '#A1A1AA' : '#71717A' }]}>
+            <Text
+              style={[
+                styles.emptyText,
+                { color: isDark ? '#A1A1AA' : '#71717A' },
+              ]}
+            >
               No pending reports
             </Text>
           </View>

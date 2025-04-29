@@ -1,12 +1,12 @@
 import React, { useState, useCallback } from 'react';
-import { 
-  View, 
-  TextInput, 
-  StyleSheet, 
-  TouchableOpacity, 
+import {
+  View,
+  TextInput,
+  StyleSheet,
+  TouchableOpacity,
   ScrollView,
   ActivityIndicator,
-  FlatList
+  FlatList,
 } from 'react-native';
 import { Icon, Text, ListItem } from '@rneui/themed';
 import { useTheme } from '../../context/ThemeContext';
@@ -28,18 +28,18 @@ interface Props {
   placeholder?: string;
 }
 
-const UserSearch: React.FC<Props> = ({ 
-  onTagUser, 
-  onRemoveTag, 
+const UserSearch: React.FC<Props> = ({
+  onTagUser,
+  onRemoveTag,
   taggedUsers,
-  placeholder = 'Tag people...'
+  placeholder = 'Tag people...',
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [searchResults, setSearchResults] = useState<User[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
 
   // Debounced search function
   const debouncedSearch = useCallback(
@@ -55,9 +55,11 @@ const UserSearch: React.FC<Props> = ({
         const response = await axios.get<{ users: User[] }>(
           getApiUrl(`users/search?q=${encodeURIComponent(term)}`)
         );
-        setSearchResults(response.data.users.filter(
-          user => !taggedUsers.some(tagged => tagged._id === user._id)
-        ));
+        setSearchResults(
+          response.data.users.filter(
+            (user) => !taggedUsers.some((tagged) => tagged._id === user._id)
+          )
+        );
       } catch (err) {
         console.error('Error searching users:', err);
         setError('Failed to search users');
@@ -180,25 +182,25 @@ const UserSearch: React.FC<Props> = ({
           clearButtonMode="while-editing"
         />
         {loading && (
-          <ActivityIndicator 
-            size="small" 
-            color={isDark ? '#A3A3A3' : '#737373'} 
+          <ActivityIndicator
+            size="small"
+            color={isDark ? '#A3A3A3' : '#737373'}
           />
         )}
       </View>
-      
+
       {/* Tagged Users */}
       {taggedUsers.length > 0 && (
-        <ScrollView 
-          horizontal={false} 
+        <ScrollView
+          horizontal={false}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.tagsContainer}
         >
-          {taggedUsers.map(user => (
+          {taggedUsers.map((user) => (
             <View key={user._id} style={styles.tagWrapper}>
               <View style={styles.tag}>
                 <Text style={styles.tagText}>{user.username}</Text>
-                <TouchableOpacity 
+                <TouchableOpacity
                   onPress={() => onRemoveTag(user._id)}
                   style={styles.removeButton}
                   hitSlop={{ top: 10, right: 10, bottom: 10, left: 10 }}
@@ -224,14 +226,14 @@ const UserSearch: React.FC<Props> = ({
           ) : searchResults.length > 0 ? (
             <FlatList
               data={searchResults}
-              keyExtractor={item => item._id}
+              keyExtractor={(item) => item._id}
               renderItem={({ item }) => (
                 <ListItem
                   Component={TouchableOpacity as any}
                   onPress={() => handleSelectUser(item)}
                   containerStyle={[
                     styles.searchResultItem,
-                    { borderBottomColor: isDark ? '#404040' : '#E5E5E5' }
+                    { borderBottomColor: isDark ? '#404040' : '#E5E5E5' },
                   ]}
                 >
                   <ProfileAvatar
@@ -241,10 +243,10 @@ const UserSearch: React.FC<Props> = ({
                     profilePicture={item.profilePicture}
                   />
                   <ListItem.Content>
-                    <ListItem.Title 
-                      style={{ 
+                    <ListItem.Title
+                      style={{
                         color: isDark ? '#F4F4F5' : '#262626',
-                        fontFamily: 'Roobert-Medium'
+                        fontFamily: 'Roobert-Medium',
                       }}
                     >
                       {item.username}
@@ -253,10 +255,12 @@ const UserSearch: React.FC<Props> = ({
                 </ListItem>
               )}
             />
-          ) : !loading && (
-            <View style={styles.noResults}>
-              <Text style={styles.noResultsText}>No users found</Text>
-            </View>
+          ) : (
+            !loading && (
+              <View style={styles.noResults}>
+                <Text style={styles.noResultsText}>No users found</Text>
+              </View>
+            )
           )}
         </View>
       )}

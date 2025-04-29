@@ -47,17 +47,22 @@ export const darkColors = {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
   const systemColorScheme = useColorScheme();
   const [theme, setThemeState] = useState<ThemeType>('system');
   const [isLoading, setIsLoading] = useState(true);
 
   // Calculate the actual theme based on system preference and user choice
-  const currentTheme = theme === 'system' 
-    ? (systemColorScheme === 'dark' ? 'dark' : 'light')
-    : theme;
+  const currentTheme =
+    theme === 'system'
+      ? systemColorScheme === 'dark'
+        ? 'dark'
+        : 'light'
+      : theme;
 
-  const isDark = currentTheme === 'dark';
+  const isDark = currentthemeMode === 'dark';
 
   // Load theme preference from storage on initial render
   useEffect(() => {
@@ -91,7 +96,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   if (isLoading) {
     return null;
   }
-  
+
   return (
     <ThemeContext.Provider value={{ theme, setTheme, isDark, currentTheme }}>
       {children}
@@ -104,6 +109,6 @@ export const useTheme = (): ThemeContextType => {
   if (!context) {
     throw new Error('useTheme must be used within a ThemeProvider');
   }
-  
+
   return context;
 };

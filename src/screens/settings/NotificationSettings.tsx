@@ -6,8 +6,8 @@ import { useSettings } from '../../context/SettingsContext';
 import { Icon } from '@rneui/themed';
 
 const NotificationSettings = () => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   const { settings, loading, error, updateSettings } = useSettings();
 
   if (!settings) return null;
@@ -17,8 +17,8 @@ const NotificationSettings = () => {
       await updateSettings({
         notifications: {
           ...settings.notifications,
-          [type]: !settings.notifications[type]
-        }
+          [type]: !settings.notifications[type],
+        },
       });
     } catch (err) {
       console.error('Failed to update notification setting:', err);
@@ -26,15 +26,40 @@ const NotificationSettings = () => {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: isDark ? '#121212' : '#FFFFFF' }]}>
+    <SafeAreaView
+      style={[
+        styles.container,
+        { backgroundColor: isDark ? '#121212' : '#FFFFFF' },
+      ]}
+    >
       <ScrollView>
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: isDark ? '#A1A1AA' : '#71717A' }]}>
+          <Text
+            style={[
+              styles.sectionTitle,
+              { color: isDark ? '#A1A1AA' : '#71717A' },
+            ]}
+          >
             General
           </Text>
-          <View style={[styles.menuItem, { borderColor: isDark ? '#1E1E1E' : '#E5E5E5' }]}>
-            <Icon name="bell" type="feather" color={isDark ? '#F4F4F5' : '#000000'} size={20} />
-            <Text style={[styles.menuText, { color: isDark ? '#F4F4F5' : '#000000' }]}>
+          <View
+            style={[
+              styles.menuItem,
+              { borderColor: isDark ? '#1E1E1E' : '#E5E5E5' },
+            ]}
+          >
+            <Icon
+              name="bell"
+              type="feather"
+              color={isDark ? '#F4F4F5' : '#000000'}
+              size={20}
+            />
+            <Text
+              style={[
+                styles.menuText,
+                { color: isDark ? '#F4F4F5' : '#000000' },
+              ]}
+            >
               Push Notifications
             </Text>
             <View style={styles.settingControl}>
@@ -44,9 +69,24 @@ const NotificationSettings = () => {
               />
             </View>
           </View>
-          <View style={[styles.menuItem, { borderColor: isDark ? '#1E1E1E' : '#E5E5E5' }]}>
-            <Icon name="mail" type="feather" color={isDark ? '#F4F4F5' : '#000000'} size={20} />
-            <Text style={[styles.menuText, { color: isDark ? '#F4F4F5' : '#000000' }]}>
+          <View
+            style={[
+              styles.menuItem,
+              { borderColor: isDark ? '#1E1E1E' : '#E5E5E5' },
+            ]}
+          >
+            <Icon
+              name="mail"
+              type="feather"
+              color={isDark ? '#F4F4F5' : '#000000'}
+              size={20}
+            />
+            <Text
+              style={[
+                styles.menuText,
+                { color: isDark ? '#F4F4F5' : '#000000' },
+              ]}
+            >
               Email Notifications
             </Text>
             <View style={styles.settingControl}>
@@ -57,7 +97,6 @@ const NotificationSettings = () => {
             </View>
           </View>
         </View>
-
       </ScrollView>
     </SafeAreaView>
   );

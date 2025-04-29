@@ -8,12 +8,12 @@ interface Props {
   placeholder?: string;
 }
 
-const LocationAutocomplete: React.FC<Props> = ({ 
+const LocationAutocomplete: React.FC<Props> = ({
   onSelectLocation,
-  placeholder = 'Add location...'
+  placeholder = 'Add location...',
 }) => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
 
   const styles = StyleSheet.create({
     container: {

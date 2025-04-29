@@ -24,9 +24,9 @@ const NUM_COLUMNS = 2;
 
 const SavedPostsScreen: React.FC = () => {
   const navigation = useNavigation<MainStackNavigationProp<'TabNavigator'>>();
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
-  
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
+
   const [savedPosts, setSavedPosts] = useState<PostType[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -42,16 +42,16 @@ const SavedPostsScreen: React.FC = () => {
       }
 
       setError(null);
-      
+
       const response = await postService.getSavedPosts(pageNum);
-      
+
       if (response && response.posts) {
         if (refresh || pageNum === 1) {
           setSavedPosts(response.posts);
         } else {
-          setSavedPosts(prev => [...prev, ...response.posts]);
+          setSavedPosts((prev) => [...prev, ...response.posts]);
         }
-        
+
         setHasMorePages(pageNum < response.totalPages);
       } else {
         setHasMorePages(false);
@@ -94,7 +94,12 @@ const SavedPostsScreen: React.FC = () => {
     if (error) {
       return (
         <View style={styles.emptyContainer}>
-          <Icon name="alert-circle-outline" type="material-community" size={50} color="#ff4444" />
+          <Icon
+            name="alert-circle-outline"
+            type="material-community"
+            size={50}
+            color="#ff4444"
+          />
           <Text style={styles.emptyText}>{error}</Text>
         </View>
       );
@@ -102,7 +107,12 @@ const SavedPostsScreen: React.FC = () => {
 
     return (
       <View style={styles.emptyContainer}>
-        <Icon name="bookmark-outline" type="material-community" size={50} color="#ae52e4" />
+        <Icon
+          name="bookmark-outline"
+          type="material-community"
+          size={50}
+          color="#ae52e4"
+        />
         <Text style={styles.emptyText}>No saved posts yet</Text>
         <Text style={styles.emptySubtext}>
           Tap the bookmark icon on posts to save them for later
@@ -112,15 +122,32 @@ const SavedPostsScreen: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: isDark ? '#000000' : '#ffffff' }]}>
+    <SafeAreaView
+      style={[
+        styles.container,
+        { backgroundColor: isDark ? '#000000' : '#ffffff' },
+      ]}
+    >
       <View style={styles.header}>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
-          <Icon name="arrow-left" type="material-community" size={24} color={isDark ? '#ffffff' : '#000000'} />
+          <Icon
+            name="arrow-left"
+            type="material-community"
+            size={24}
+            color={isDark ? '#ffffff' : '#000000'}
+          />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: isDark ? '#ffffff' : '#000000' }]}>Saved Posts</Text>
+        <Text
+          style={[
+            styles.headerTitle,
+            { color: isDark ? '#ffffff' : '#000000' },
+          ]}
+        >
+          Saved Posts
+        </Text>
         <View style={styles.rightPlaceholder} />
       </View>
 
@@ -136,11 +163,15 @@ const SavedPostsScreen: React.FC = () => {
         numColumns={NUM_COLUMNS}
         contentContainerStyle={[
           styles.gridContainer,
-          savedPosts.length === 0 && styles.emptyListContainer
+          savedPosts.length === 0 && styles.emptyListContainer,
         ]}
         ListEmptyComponent={renderEmptyState}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#ae52e4" />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor="#ae52e4"
+          />
         }
         onEndReached={loadMorePosts}
         onEndReachedThreshold={0.3}

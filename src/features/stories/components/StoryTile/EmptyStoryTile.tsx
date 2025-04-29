@@ -1,11 +1,5 @@
 import React from 'react';
-import {
-  View,
-  StyleSheet,
-  Text,
-  Image,
-  TouchableOpacity,
-} from 'react-native';
+import { View, StyleSheet, Text, Image, TouchableOpacity } from 'react-native';
 import { getMediaUrl } from '../../../../utils/imageUtils';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../../../context/ThemeContext';
@@ -25,23 +19,23 @@ interface EmptyStoryTileProps {
 }
 
 const EmptyStoryTile: React.FC<EmptyStoryTileProps> = ({ user, onPress }) => {
-  const { theme } = useTheme();
+  const { themeMode } = useTheme();
   const { uploadState } = useUpload();
-  const isDark = theme === 'dark';
+  const isDark = themeMode === 'dark';
 
   // Get profile picture URL
-  const profilePictureUrl = user?.profilePicture 
+  const profilePictureUrl = user?.profilePicture
     ? getMediaUrl(user.profilePicture)
     : undefined;
 
   // If onPress is provided, wrap with TouchableOpacity, otherwise just render View
   const Content = () => (
-    <View 
+    <View
       style={[
         styles.storyWrapper,
-        { 
-          borderColor: '#FFFFFF' // Always white border for empty story tile
-        }
+        {
+          borderColor: '#FFFFFF', // Always white border for empty story tile
+        },
       ]}
     >
       <View style={styles.imageContainer}>
@@ -51,28 +45,35 @@ const EmptyStoryTile: React.FC<EmptyStoryTileProps> = ({ user, onPress }) => {
             style={styles.storyImage}
           />
         ) : (
-          <View style={[
-            styles.placeholderContainer,
-            { backgroundColor: isDark ? '#27272a' : '#f3f4f6' }
-          ]}>
+          <View
+            style={[
+              styles.placeholderContainer,
+              { backgroundColor: isDark ? '#27272a' : '#f3f4f6' },
+            ]}
+          >
             {user ? (
-              <Text style={[
-                styles.placeholderText,
-                { color: isDark ? '#ffffff' : '#000000' }
-              ]}>
+              <Text
+                style={[
+                  styles.placeholderText,
+                  { color: isDark ? '#ffffff' : '#000000' },
+                ]}
+              >
                 {user.username.charAt(0).toUpperCase()}
               </Text>
             ) : (
-              <Feather name="plus" size={24} color={isDark ? '#ffffff' : '#000000'} />
+              <Feather
+                name="plus"
+                size={24}
+                color={isDark ? '#ffffff' : '#000000'}
+              />
             )}
           </View>
         )}
       </View>
-      
-      <Text style={[
-        styles.username,
-        { color: isDark ? '#ffffff' : '#000000' }
-      ]}>
+
+      <Text
+        style={[styles.username, { color: isDark ? '#ffffff' : '#000000' }]}
+      >
         {user ? 'Your Story' : 'Add Story'}
       </Text>
     </View>
@@ -134,7 +135,7 @@ const styles = StyleSheet.create({
     textShadowColor: 'rgba(0, 0, 0, 0.7)',
     textShadowOffset: { width: 1, height: 1 },
     textShadowRadius: 2,
-  }
+  },
 });
 
 export default EmptyStoryTile;

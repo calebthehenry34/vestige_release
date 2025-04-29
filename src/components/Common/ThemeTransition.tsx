@@ -9,10 +9,10 @@ interface ThemeTransitionProps {
   targetTheme?: 'light' | 'dark';
 }
 
-const ThemeTransition: React.FC<ThemeTransitionProps> = ({ 
-  isVisible, 
+const ThemeTransition: React.FC<ThemeTransitionProps> = ({
+  isVisible,
   onAnimationComplete,
-  targetTheme 
+  targetTheme,
 }) => {
   // Force high-priority rendering
   React.useLayoutEffect(() => {
@@ -23,21 +23,21 @@ const ThemeTransition: React.FC<ThemeTransitionProps> = ({
       });
     }
   }, [isVisible]);
-  const { theme } = useTheme();
-  
+  const { themeMode } = useTheme();
+
   // Determine which icon to show based on the target theme
   const showDarkIcon = targetTheme === 'dark';
   const backgroundColor = showDarkIcon ? '#000000' : '#FFFFFF';
   const iconColor = showDarkIcon ? '#FFFFFF' : '#000000';
   const opacity = useRef(new Animated.Value(isVisible ? 1 : 0)).current;
   const iconSize = useRef(new Animated.Value(30)).current;
-  
+
   useEffect(() => {
     if (isVisible) {
       // Reset values when becoming visible
       opacity.setValue(1);
       iconSize.setValue(30);
-      
+
       // Grow icon slightly
       Animated.spring(iconSize, {
         toValue: 50,
@@ -45,7 +45,7 @@ const ThemeTransition: React.FC<ThemeTransitionProps> = ({
         tension: 40,
         useNativeDriver: true,
       }).start();
-      
+
       // Delay for 2 seconds before fading out
       setTimeout(() => {
         // Fade out
@@ -63,23 +63,31 @@ const ThemeTransition: React.FC<ThemeTransitionProps> = ({
   if (!isVisible) return null;
 
   return (
-    <Animated.View 
+    <Animated.View
       style={[
-        styles.container, 
-        { 
+        styles.container,
+        {
           backgroundColor,
-          opacity 
-        }
+          opacity,
+        },
       ]}
     >
-      <Animated.View style={{ transform: [{ scale: iconSize.interpolate({
-        inputRange: [30, 50],
-        outputRange: [1, 1.5],
-      }) }] }}>
-        <Feather 
-          name={showDarkIcon ? 'moon' : 'sun'} 
-          size={60} 
-          color={iconColor} 
+      <Animated.View
+        style={{
+          transform: [
+            {
+              scale: iconSize.interpolate({
+                inputRange: [30, 50],
+                outputRange: [1, 1.5],
+              }),
+            },
+          ],
+        }}
+      >
+        <Feather
+          name={showDarkIcon ? 'moon' : 'sun'}
+          size={60}
+          color={iconColor}
         />
       </Animated.View>
     </Animated.View>
@@ -92,7 +100,7 @@ const styles = StyleSheet.create({
     zIndex: 9999,
     justifyContent: 'center',
     alignItems: 'center',
-  }
+  },
 });
 
 export default ThemeTransition;

@@ -13,7 +13,7 @@ import { MainStackParamList } from '../../../types/navigation';
 import { useTheme } from '../../../context/ThemeContext';
 import { Six } from '../../../types/six';
 import SixTile from './SixTile';
-import SixTileSkeleton from './SixTileSkeleton'; 
+import SixTileSkeleton from './SixTileSkeleton';
 import sixesService from '../../../services/sixesService';
 
 interface SixesListProps {
@@ -23,17 +23,17 @@ interface SixesListProps {
 
 const SixesList: React.FC<SixesListProps> = ({
   refreshTrigger = 0,
-  onError
+  onError,
 }) => {
-  const navigation = useNavigation<NativeStackNavigationProp<MainStackParamList>>();
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const navigation =
+    useNavigation<NativeStackNavigationProp<MainStackParamList>>();
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
 
   const [sixes, setSixes] = useState<Six[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const isInitialLoad = useRef(true); // Ref to track initial load
-
 
   useEffect(() => {
     let isMounted = true;
@@ -47,14 +47,21 @@ const SixesList: React.FC<SixesListProps> = ({
           setLoading(true);
         } else {
           step = 'skip_set_loading_refresh';
-          console.log('[SixesList] Background refresh, skipping setLoading(true)');
+          console.log(
+            '[SixesList] Background refresh, skipping setLoading(true)'
+          );
         }
         step = 'log_fetching';
-        console.log(`[SixesList] Fetching sixes (Trigger: ${refreshTrigger}, Initial: ${isInitialLoad.current})`);
+        console.log(
+          `[SixesList] Fetching sixes (Trigger: ${refreshTrigger}, Initial: ${isInitialLoad.current})`
+        );
         step = 'call_service';
         const fetchedSixes = await sixesService.getFeedSixes();
         step = 'log_fetched_data';
-        console.log(`[SixesList] Fetched ${fetchedSixes.length} sixes. IDs:`, fetchedSixes.map(s => s._id));
+        console.log(
+          `[SixesList] Fetched ${fetchedSixes.length} sixes. IDs:`,
+          fetchedSixes.map((s) => s._id)
+        );
         step = 'check_mounted_before_set_state';
         if (isMounted) {
           step = 'set_sixes_state';
@@ -77,14 +84,16 @@ const SixesList: React.FC<SixesListProps> = ({
           setLoading(false);
           // Mark initial load as complete after the first successful fetch/finally block
           if (isInitialLoad.current) {
-             isInitialLoad.current = false;
+            isInitialLoad.current = false;
           }
         }
       }
     };
 
     loadSixes();
-    return () => { isMounted = false; };
+    return () => {
+      isMounted = false;
+    };
   }, [refreshTrigger]); // Removed onError from dependency array
 
   const handleSixPress = (six: Six) => {
@@ -93,15 +102,17 @@ const SixesList: React.FC<SixesListProps> = ({
     if (parentNav) {
       parentNav.navigate('SixesViewer', {
         userId: six.user._id, // Pass the user ID from the six object
-        initialSixId: six._id // Pass the ID of the six that was tapped
+        initialSixId: six._id, // Pass the ID of the six that was tapped
       });
     } else {
       // Fallback or error handling if parent navigator isn't found
-      console.error("Could not find parent navigator to navigate to SixesViewer");
+      console.error(
+        'Could not find parent navigator to navigate to SixesViewer'
+      );
       // As a fallback, try the original navigation, though it might fail
       navigation.navigate('SixesViewer', {
         userId: six.user._id,
-        initialSixId: six._id
+        initialSixId: six._id,
       });
     }
   };
@@ -114,14 +125,23 @@ const SixesList: React.FC<SixesListProps> = ({
   return (
     <View style={styles.container}>
       <View style={styles.headerContainer}>
-        <Text style={[styles.sectionTitle, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+        <Text
+          style={[
+            styles.sectionTitle,
+            { color: isDark ? '#FFFFFF' : '#000000' },
+          ]}
+        >
           Sixes
         </Text>
         <TouchableOpacity
           onPress={() => navigation.navigate('SixesScreen')}
           style={styles.seeAllButton}
         >
-          <Text style={[styles.seeAllText, { color: isDark ? '#999' : '#666' }]}>See all</Text>
+          <Text
+            style={[styles.seeAllText, { color: isDark ? '#999' : '#666' }]}
+          >
+            See all
+          </Text>
         </TouchableOpacity>
       </View>
 
@@ -144,11 +164,16 @@ const SixesList: React.FC<SixesListProps> = ({
         </ScrollView>
       ) : error ? (
         <View style={styles.errorContainer}>
-          <Text style={[styles.errorText, { color: isDark ? '#FF6B6B' : '#D32F2F' }]}>
+          <Text
+            style={[
+              styles.errorText,
+              { color: isDark ? '#FF6B6B' : '#D32F2F' },
+            ]}
+          >
             Failed to load sixes
           </Text>
           <TouchableOpacity
-            onPress={() => setSixes([])} 
+            onPress={() => setSixes([])}
             style={styles.retryButton}
           >
             <MaterialCommunityIcons
@@ -156,7 +181,12 @@ const SixesList: React.FC<SixesListProps> = ({
               size={16}
               color={isDark ? '#FFFFFF' : '#000000'}
             />
-            <Text style={[styles.retryText, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+            <Text
+              style={[
+                styles.retryText,
+                { color: isDark ? '#FFFFFF' : '#000000' },
+              ]}
+            >
               Retry
             </Text>
           </TouchableOpacity>
@@ -189,7 +219,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 4,
-
   },
   sectionTitle: {
     fontSize: 20,
@@ -206,7 +235,7 @@ const styles = StyleSheet.create({
   seeAllText: {
     fontSize: 14,
     fontFamily: 'Roobert-Regular',
-    color:'#444',
+    color: '#444',
   },
   scrollContent: {
     paddingLeft: 16,

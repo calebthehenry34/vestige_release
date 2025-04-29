@@ -367,8 +367,8 @@ export const PostComments: React.FC<PostCommentsProps> = ({
     isInitialRender = false
   }) => {
   const navigation = useNavigation<NavigationProp<MainStackParamList>>();
-  const { theme } = useTheme();
+  const { themeMode } = useTheme();
   const { user } = useAuth();
   // Check if user is admin (or post owner) as a fallback
   const isUserAdmin = user?.id === post.user?._id;
-  const isDarkMode = theme === 'dark';
+  const isDarkMode = themeMode === 'dark';

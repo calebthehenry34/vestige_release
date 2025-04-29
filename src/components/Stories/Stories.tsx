@@ -1,12 +1,12 @@
 import React from 'react';
-import { 
-  View, 
-  Text, 
-  ScrollView, 
-  TouchableOpacity, 
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
   StyleSheet,
   Image,
-  ActivityIndicator
+  ActivityIndicator,
 } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { useUpload } from '../../context/UploadContext';
@@ -30,9 +30,9 @@ interface StoriesProps {
 }
 
 const Stories = ({ stories, onStoryPress, currentUserId }: StoriesProps) => {
-  const { theme } = useTheme();
+  const { themeMode } = useTheme();
   const { uploadState } = useUpload();
-  const isDark = theme === 'dark';
+  const isDark = themeMode === 'dark';
 
   // Sort stories to put current user's story first
   const sortedStories = React.useMemo(() => {
@@ -45,14 +45,15 @@ const Stories = ({ stories, onStoryPress, currentUserId }: StoriesProps) => {
 
   return (
     <View style={styles.container}>
-      <ScrollView 
-        horizontal 
+      <ScrollView
+        horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
         {sortedStories.map((story) => {
-          const isUploading = story.id === currentUserId && uploadState.isUploading;
-          
+          const isUploading =
+            story.id === currentUserId && uploadState.isUploading;
+
           return (
             <TouchableOpacity
               key={story.id}
@@ -60,13 +61,15 @@ const Stories = ({ stories, onStoryPress, currentUserId }: StoriesProps) => {
               onPress={() => onStoryPress(story.id)}
               disabled={isUploading}
             >
-              <View style={[
-                styles.storyWrapper,
-                { 
-                  borderColor: isUploading ? '#ae25e3' : '#ae25e3',
-                  opacity: isUploading ? 0.7 : 1
-                }
-              ]}>
+              <View
+                style={[
+                  styles.storyWrapper,
+                  {
+                    borderColor: isUploading ? '#ae25e3' : '#ae25e3',
+                    opacity: isUploading ? 0.7 : 1,
+                  },
+                ]}
+              >
                 <View style={styles.imageContainer}>
                   <Image
                     source={{ uri: story.profileImage }}
@@ -75,13 +78,23 @@ const Stories = ({ stories, onStoryPress, currentUserId }: StoriesProps) => {
                     onError={() => {
                       console.warn('Failed to load story image:', {
                         storyId: story.id,
-                        username: story.username
+                        username: story.username,
                       });
                     }}
                   />
                   {!story.profileImage && (
-                    <View style={[styles.placeholderContainer, { backgroundColor: isDark ? '#27272a' : '#f3f4f6' }]}>
-                      <Text style={[styles.placeholderText, { color: isDark ? '#ffffff' : '#000000' }]}>
+                    <View
+                      style={[
+                        styles.placeholderContainer,
+                        { backgroundColor: isDark ? '#27272a' : '#f3f4f6' },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.placeholderText,
+                          { color: isDark ? '#ffffff' : '#000000' },
+                        ]}
+                      >
                         {story.username.charAt(0).toUpperCase()}
                       </Text>
                     </View>
@@ -97,11 +110,12 @@ const Stories = ({ stories, onStoryPress, currentUserId }: StoriesProps) => {
                   colors={['transparent', 'rgba(0,0,0,0.7)']}
                   style={styles.gradient}
                 />
-                <Text 
-                  style={styles.username}
-                  numberOfLines={1}
-                >
-                  {story.id === currentUserId ? (isUploading ? 'Uploading...' : 'Your Story') : story.username}
+                <Text style={styles.username} numberOfLines={1}>
+                  {story.id === currentUserId
+                    ? isUploading
+                      ? 'Uploading...'
+                      : 'Your Story'
+                    : story.username}
                 </Text>
               </View>
             </TouchableOpacity>
@@ -186,7 +200,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 8,
     fontFamily: 'Roobert-Medium',
-  }
+  },
 });
 
 export default Stories;

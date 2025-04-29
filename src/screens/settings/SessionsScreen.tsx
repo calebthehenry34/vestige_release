@@ -22,8 +22,8 @@ interface Session {
 }
 
 const SessionsScreen = () => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   const [loading, setLoading] = useState(true);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [terminatingId, setTerminatingId] = useState<string | null>(null);
@@ -50,7 +50,7 @@ const SessionsScreen = () => {
     try {
       setTerminatingId(sessionId);
       await settingsService.terminateSession(sessionId);
-      setSessions(sessions.filter(session => session.id !== sessionId));
+      setSessions(sessions.filter((session) => session.id !== sessionId));
       showMessage({
         message: 'Session terminated successfully',
         type: 'success',
@@ -203,14 +203,16 @@ const SessionsScreen = () => {
   const formatLastActive = (dateString: string) => {
     const date = new Date(dateString);
     const now = new Date();
-    const diffInMinutes = Math.floor((now.getTime() - date.getTime()) / (1000 * 60));
+    const diffInMinutes = Math.floor(
+      (now.getTime() - date.getTime()) / (1000 * 60)
+    );
 
     if (diffInMinutes < 1) return 'Just now';
     if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
-    
+
     const diffInHours = Math.floor(diffInMinutes / 60);
     if (diffInHours < 24) return `${diffInHours}h ago`;
-    
+
     return date.toLocaleDateString();
   };
 
@@ -290,9 +292,7 @@ const SessionsScreen = () => {
           ))
         ) : (
           <View style={styles.emptyContainer}>
-            <Text style={styles.emptyText}>
-              No active sessions found
-            </Text>
+            <Text style={styles.emptyText}>No active sessions found</Text>
           </View>
         )}
       </View>

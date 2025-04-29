@@ -21,7 +21,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { postService } from '../services/postService';
 import userService from '../services/userService';
 import settingsService from '../services/settingsService';
-import type { Post as PostType, MicroblogPost, MicroblogPreviewPost, MediaItem } from '../types/post';
+import type {
+  Post as PostType,
+  MicroblogPost,
+  MicroblogPreviewPost,
+  MediaItem,
+} from '../types/post';
 // Removed import for Post component
 import { getMediaUrl } from '../utils/imageUtils';
 import { MainStackParamList, DrawerParamList } from '../types/navigation';
@@ -45,10 +50,10 @@ const PAGE_SIZE = 20;
 const MAX_PAGES = 10; // Limit to 200 posts total for performance
 
 const DispatchesScreen = ({ navigation }: DispatchesScreenProps) => {
-  const { theme } = useTheme();
+  const { themeMode } = useTheme();
   const { user } = useAuth();
   const { width: SCREEN_WIDTH } = useWindowDimensions();
-  const isDark = theme === 'dark'; // isDark is defined here
+  const isDark = themeMode === 'dark'; // isDark is defined here
   const insets = useSafeAreaInsets();
   const [posts, setPosts] = useState<PostType[]>([]);
   const [loading, setLoading] = useState(true);
@@ -57,7 +62,9 @@ const DispatchesScreen = ({ navigation }: DispatchesScreenProps) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const loadingMore = useRef(false);
-  const [actionStates, setActionStates] = useState<Record<string, { isLiking?: boolean; isBookmarking?: boolean }>>({});
+  const [actionStates, setActionStates] = useState<
+    Record<string, { isLiking?: boolean; isBookmarking?: boolean }>
+  >({});
 
   // State for social filtering
   const [blockedUsers, setBlockedUsers] = useState<string[]>([]);
@@ -67,11 +74,17 @@ const DispatchesScreen = ({ navigation }: DispatchesScreenProps) => {
   useEffect(() => {
     const fetchSocialData = async () => {
       if (!user) return;
-      
+
       try {
         // Get blocked users
         const blockedData = await settingsService.getBlockedUsers();
-        setBlockedUsers(blockedData.map((u: any) => u._id).filter((id: unknown): id is string => typeof id === 'string' && id !== ''));
+        setBlockedUsers(
+          blockedData
+            .map((u: any) => u._id)
+            .filter(
+              (id: unknown): id is string => typeof id === 'string' && id !== ''
+            )
+        );
         setBlockedFetched(true);
       } catch (err) {
         console.error('Error fetching social data:', err);
@@ -81,175 +94,210 @@ const DispatchesScreen = ({ navigation }: DispatchesScreenProps) => {
     fetchSocialData();
   }, [user]);
 
-  const fetchDispatches = useCallback(async (page: number = 1, refresh: boolean = false) => {
-    if (loadingMore.current && !refresh) return; // Allow refresh even if loading more
-    loadingMore.current = true;
+  const fetchDispatches = useCallback(
+    async (page: number = 1, refresh: boolean = false) => {
+      if (loadingMore.current && !refresh) return; // Allow refresh even if loading more
+      loadingMore.current = true;
 
-    try {
-      if (!user) {
-        throw new Error('Please log in to view dispatches');
+      try {
+        if (!user) {
+          throw new Error('Please log in to view dispatches');
+        }
+
+        const response = await postService.getExplorePosts(page, false);
+
+        if (!response || !response.posts || !Array.isArray(response.posts)) {
+          throw new Error('Invalid response format from server');
+        }
+
+        let filteredPosts = response.posts.filter((post) => {
+          if (
+            post.user?.username?.toLowerCase().includes('test') ||
+            post.user?.username?.toLowerCase().includes('demo')
+          ) {
+            return false;
+          }
+          if (
+            blockedFetched &&
+            post.user?._id &&
+            blockedUsers.includes(post.user._id)
+          ) {
+            return false;
+          }
+          return true;
+        });
+
+        filteredPosts = filteredPosts.filter(
+          (post) =>
+            post.content?.type === 'microblog' ||
+            post.content?.type === 'microblog_preview' ||
+            post.mediaType === 'microblog' || // Legacy check
+            post.mediaType === 'microblog_preview' // Legacy check
+        );
+
+        const newPosts = filteredPosts.map((post) => ({
+          ...post,
+          _id: post._id || `temp_${Math.random().toString(36).substring(7)}`, // Ensure _id exists
+          updatedAt: post.updatedAt || post.createdAt,
+          likes: post.likes || [],
+          comments: post.comments || [],
+          likesCount: post.likesCount || 0,
+          commentsCount: post.commentsCount || 0,
+          liked: post.liked || false,
+          bookmarked: post.bookmarked || false,
+          user: {
+            _id: post.user?._id || '',
+            username: post.user?.username || 'Unknown User',
+            profilePicture: post.user?.profilePicture,
+          },
+        }));
+
+        setPosts((prev) => (refresh ? newPosts : [...prev, ...newPosts]));
+        setHasMore(page < response.totalPages && page < MAX_PAGES);
+        setError(null);
+      } catch (err) {
+        console.error('Error fetching dispatches:', err);
+        setError(
+          err instanceof Error ? err.message : 'Failed to fetch dispatches'
+        );
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+        loadingMore.current = false;
       }
-      
-      const response = await postService.getExplorePosts(page, false);
-
-      if (!response || !response.posts || !Array.isArray(response.posts)) {
-        throw new Error('Invalid response format from server');
-      }
-
-      let filteredPosts = response.posts.filter(post => {
-        if (post.user?.username?.toLowerCase().includes('test') || 
-            post.user?.username?.toLowerCase().includes('demo')) {
-          return false;
-        }
-        if (blockedFetched && post.user?._id && blockedUsers.includes(post.user._id)) {
-          return false;
-        }
-        return true;
-      });
-      
-      filteredPosts = filteredPosts.filter(post => 
-        post.content?.type === 'microblog' || 
-        post.content?.type === 'microblog_preview' ||
-        post.mediaType === 'microblog' || // Legacy check
-        post.mediaType === 'microblog_preview' // Legacy check
-      );
-      
-      const newPosts = filteredPosts.map(post => ({
-        ...post,
-        _id: post._id || `temp_${Math.random().toString(36).substring(7)}`, // Ensure _id exists
-        updatedAt: post.updatedAt || post.createdAt,
-        likes: post.likes || [],
-        comments: post.comments || [],
-        likesCount: post.likesCount || 0,
-        commentsCount: post.commentsCount || 0,
-        liked: post.liked || false,
-        bookmarked: post.bookmarked || false,
-        user: {
-          _id: post.user?._id || '',
-          username: post.user?.username || 'Unknown User',
-          profilePicture: post.user?.profilePicture
-        }
-      }));
-
-      setPosts(prev => refresh ? newPosts : [...prev, ...newPosts]);
-      setHasMore(page < response.totalPages && page < MAX_PAGES);
-      setError(null);
-    } catch (err) {
-      console.error('Error fetching dispatches:', err);
-      setError(err instanceof Error ? err.message : 'Failed to fetch dispatches');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-      loadingMore.current = false;
-    }
-  }, [user, blockedFetched, blockedUsers]);
+    },
+    [user, blockedFetched, blockedUsers]
+  );
 
   // --- Like Handler ---
-  const handleLike = useCallback(async (postId: string) => {
-    if (!user?.id || !postId) return; 
+  const handleLike = useCallback(
+    async (postId: string) => {
+      if (!user?.id || !postId) return;
 
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setActionStates(prev => ({ ...prev, [postId]: { ...prev[postId], isLiking: true } }));
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setActionStates((prev) => ({
+        ...prev,
+        [postId]: { ...prev[postId], isLiking: true },
+      }));
 
-    const originalPosts = [...posts]; 
-    const postIndex = posts.findIndex(p => p._id === postId);
-    if (postIndex === -1) {
-      setActionStates(prev => ({ ...prev, [postId]: { ...prev[postId], isLiking: false } }));
-      return; 
-    }
+      const originalPosts = [...posts];
+      const postIndex = posts.findIndex((p) => p._id === postId);
+      if (postIndex === -1) {
+        setActionStates((prev) => ({
+          ...prev,
+          [postId]: { ...prev[postId], isLiking: false },
+        }));
+        return;
+      }
 
-    setPosts(prevPosts =>
-      prevPosts.map(p =>
-        p._id === postId
-          ? {
-              ...p,
-              liked: !p.liked,
-              likesCount: p.liked ? (p.likesCount ?? 1) - 1 : (p.likesCount ?? 0) + 1,
+      setPosts((prevPosts) =>
+        prevPosts.map((p) =>
+          p._id === postId
+            ? {
+                ...p,
+                liked: !p.liked,
+                likesCount: p.liked
+                  ? (p.likesCount ?? 1) - 1
+                  : (p.likesCount ?? 0) + 1,
+              }
+            : p
+        )
+      );
+
+      try {
+        const updatedPost = await postService.likePost(postId);
+        setPosts((prevPosts) => {
+          const newPosts = [...prevPosts];
+          const idx = newPosts.findIndex((p) => p._id === postId);
+          if (idx !== -1) {
+            const existingPost = newPosts[idx];
+            if (existingPost) {
+              newPosts[idx] = {
+                ...existingPost,
+                _id: existingPost._id,
+                liked: updatedPost.liked,
+                likesCount: updatedPost.likesCount,
+                bookmarked: existingPost.bookmarked ?? false,
+                commentsCount: existingPost.commentsCount ?? 0,
+              };
             }
-          : p
-      )
-    );
-
-    try {
-      const updatedPost = await postService.likePost(postId);
-      setPosts(prevPosts => {
-        const newPosts = [...prevPosts];
-        const idx = newPosts.findIndex(p => p._id === postId);
-        if (idx !== -1) {
-          const existingPost = newPosts[idx];
-          if (existingPost) { 
-            newPosts[idx] = {
-              ...existingPost,
-              _id: existingPost._id, 
-              liked: updatedPost.liked,
-              likesCount: updatedPost.likesCount,
-              bookmarked: existingPost.bookmarked ?? false,
-              commentsCount: existingPost.commentsCount ?? 0,
-            };
           }
-        }
-        return newPosts;
-      });
-    } catch (err) {
-      console.error('Error liking post in DispatchesScreen:', err);
-      Alert.alert('Error', 'Failed to update like status.');
-      setPosts(originalPosts);
-    } finally {
-      setActionStates(prev => ({ ...prev, [postId]: { ...prev[postId], isLiking: false } }));
-    }
-  }, [posts, user?.id]);
+          return newPosts;
+        });
+      } catch (err) {
+        console.error('Error liking post in DispatchesScreen:', err);
+        Alert.alert('Error', 'Failed to update like status.');
+        setPosts(originalPosts);
+      } finally {
+        setActionStates((prev) => ({
+          ...prev,
+          [postId]: { ...prev[postId], isLiking: false },
+        }));
+      }
+    },
+    [posts, user?.id]
+  );
 
   // --- Bookmark Handler ---
-   const handleBookmark = useCallback(async (postId: string) => {
-     if (!user?.id || !postId) return; 
+  const handleBookmark = useCallback(
+    async (postId: string) => {
+      if (!user?.id || !postId) return;
 
-     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-     setActionStates(prev => ({ ...prev, [postId]: { ...prev[postId], isBookmarking: true } }));
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setActionStates((prev) => ({
+        ...prev,
+        [postId]: { ...prev[postId], isBookmarking: true },
+      }));
 
-     const originalPosts = [...posts]; 
-     const postIndex = posts.findIndex(p => p._id === postId);
-     if (postIndex === -1) {
-       setActionStates(prev => ({ ...prev, [postId]: { ...prev[postId], isBookmarking: false } }));
-       return; 
-     }
+      const originalPosts = [...posts];
+      const postIndex = posts.findIndex((p) => p._id === postId);
+      if (postIndex === -1) {
+        setActionStates((prev) => ({
+          ...prev,
+          [postId]: { ...prev[postId], isBookmarking: false },
+        }));
+        return;
+      }
 
-     setPosts(prevPosts =>
-       prevPosts.map(p =>
-         p._id === postId
-           ? { ...p, bookmarked: !p.bookmarked }
-           : p
-       )
-     );
+      setPosts((prevPosts) =>
+        prevPosts.map((p) =>
+          p._id === postId ? { ...p, bookmarked: !p.bookmarked } : p
+        )
+      );
 
-     try {
-       const response = await postService.bookmarkPost(postId);
-       setPosts(prevPosts => {
-         const newPosts = [...prevPosts];
-         const idx = newPosts.findIndex(p => p._id === postId);
-         if (idx !== -1) {
-           const existingPost = newPosts[idx];
-           if (existingPost) { 
-             newPosts[idx] = {
-               ...existingPost,
-               _id: existingPost._id, 
-               bookmarked: response.saved || false, 
-               liked: existingPost.liked ?? false,
-               likesCount: existingPost.likesCount ?? 0,
-               commentsCount: existingPost.commentsCount ?? 0,
-             };
-           }
-         }
-         return newPosts;
-       });
-     } catch (err) {
-       console.error('Error bookmarking post in DispatchesScreen:', err);
-       Alert.alert('Error', 'Failed to update bookmark status.');
-       setPosts(originalPosts);
-     } finally {
-       setActionStates(prev => ({ ...prev, [postId]: { ...prev[postId], isBookmarking: false } }));
-     }
-   }, [posts, user?.id]);
-
+      try {
+        const response = await postService.bookmarkPost(postId);
+        setPosts((prevPosts) => {
+          const newPosts = [...prevPosts];
+          const idx = newPosts.findIndex((p) => p._id === postId);
+          if (idx !== -1) {
+            const existingPost = newPosts[idx];
+            if (existingPost) {
+              newPosts[idx] = {
+                ...existingPost,
+                _id: existingPost._id,
+                bookmarked: response.saved || false,
+                liked: existingPost.liked ?? false,
+                likesCount: existingPost.likesCount ?? 0,
+                commentsCount: existingPost.commentsCount ?? 0,
+              };
+            }
+          }
+          return newPosts;
+        });
+      } catch (err) {
+        console.error('Error bookmarking post in DispatchesScreen:', err);
+        Alert.alert('Error', 'Failed to update bookmark status.');
+        setPosts(originalPosts);
+      } finally {
+        setActionStates((prev) => ({
+          ...prev,
+          [postId]: { ...prev[postId], isBookmarking: false },
+        }));
+      }
+    },
+    [posts, user?.id]
+  );
 
   const handleRefresh = useCallback(() => {
     setRefreshing(true);
@@ -258,7 +306,8 @@ const DispatchesScreen = ({ navigation }: DispatchesScreenProps) => {
   }, [fetchDispatches]);
 
   const handleLoadMore = useCallback(() => {
-    if (!hasMore || loading || loadingMore.current || currentPage >= MAX_PAGES) return;
+    if (!hasMore || loading || loadingMore.current || currentPage >= MAX_PAGES)
+      return;
     const nextPage = currentPage + 1;
     setCurrentPage(nextPage);
     fetchDispatches(nextPage, false);
@@ -272,62 +321,78 @@ const DispatchesScreen = ({ navigation }: DispatchesScreenProps) => {
   const handlePostPress = (post: PostType) => {
     if (!post._id) return; // Guard against missing ID
     postService.trackPostView(post._id);
-    
+
     if (post.content?.type === 'microblog') {
       navigation.navigate('MicroblogDetail', { postId: post._id });
     } else {
       // Fallback or navigate to generic post screen if needed
-      navigation.navigate('Post', { postId: post._id }); 
+      navigation.navigate('Post', { postId: post._id });
     }
   };
-  
+
   const renderHashtags = (post: PostType) => {
     const hashtags = post.hashtags || [];
     if (hashtags.length === 0) return null;
-    
+
     return (
       <View style={styles.hashtagContainer}>
         {hashtags.map((tag: string, index: number) => (
-          <TouchableOpacity 
+          <TouchableOpacity
             key={`${post._id}-tag-${index}`} // More specific key
             style={[
               styles.hashtagChip,
-              { backgroundColor: isDark ? '#333333' : '#E6E6E6' }
+              { backgroundColor: isDark ? '#333333' : '#E6E6E6' },
             ]}
             onPress={() => {
               const cleanTag = tag.startsWith('#') ? tag.substring(1) : tag;
               navigation.navigate('HashtagResults', { tag: cleanTag });
             }}
           >
-            <Text style={[
-              styles.hashtagText,
-              { color: isDark ? '#FFFFFF' : '#000000' }
-            ]}>#{tag}</Text>
+            <Text
+              style={[
+                styles.hashtagText,
+                { color: isDark ? '#FFFFFF' : '#000000' },
+              ]}
+            >
+              #{tag}
+            </Text>
           </TouchableOpacity>
         ))}
       </View>
     );
   };
 
-  const isMicroblogContent = (post: PostType): post is PostType & { content: MicroblogPost | MicroblogPreviewPost } => {
-    return post.content?.type === 'microblog' || post.content?.type === 'microblog_preview';
+  const isMicroblogContent = (
+    post: PostType
+  ): post is PostType & { content: MicroblogPost | MicroblogPreviewPost } => {
+    return (
+      post.content?.type === 'microblog' ||
+      post.content?.type === 'microblog_preview'
+    );
   };
 
   const renderItem = ({ item }: { item: PostType }) => {
     const postActionStates = actionStates[item._id] || {};
 
     let mediaUrl: string | undefined;
-    let aspectRatio = 1; 
+    let aspectRatio = 1;
     let coverImage: MediaItem | undefined;
 
     if (isMicroblogContent(item)) {
-      coverImage = item.content.type === 'microblog' ? item.content.coverImage : item.content.previewImage;
+      coverImage =
+        item.content.type === 'microblog'
+          ? item.content.coverImage
+          : item.content.previewImage;
       if (coverImage) {
-        const potentialUrl = coverImage.variants?.original?.urls?.jpeg || coverImage.variants?.original?.urls?.webp || coverImage.variants?.medium?.urls?.jpeg || coverImage.url;
+        const potentialUrl =
+          coverImage.variants?.original?.urls?.jpeg ||
+          coverImage.variants?.original?.urls?.webp ||
+          coverImage.variants?.medium?.urls?.jpeg ||
+          coverImage.url;
         if (typeof potentialUrl === 'string' && potentialUrl) {
           mediaUrl = getMediaUrl(potentialUrl);
         } else {
-          mediaUrl = undefined; 
+          mediaUrl = undefined;
         }
         if (coverImage.aspectRatio) {
           const parts = coverImage.aspectRatio.split(':');
@@ -341,18 +406,34 @@ const DispatchesScreen = ({ navigation }: DispatchesScreenProps) => {
         }
       }
     }
-    
+
     const listPadding = styles.listContentContainer.paddingHorizontal ?? 0;
-    const containerWidth = SCREEN_WIDTH - listPadding * 2; 
+    const containerWidth = SCREEN_WIDTH - listPadding * 2;
     const mediaHeight = containerWidth / aspectRatio;
 
     return (
-      <View style={[styles.itemContainer, { backgroundColor: isDark ? '#1a1a1a' : '#ffffff' }]}>
-        <TouchableOpacity onPress={() => handlePostPress(item)} activeOpacity={0.9}>
-          <View style={[styles.mediaContainer, { height: mediaHeight, backgroundColor: isDark ? '#000000' : '#e0e0e0' }]}>
+      <View
+        style={[
+          styles.itemContainer,
+          { backgroundColor: isDark ? '#1a1a1a' : '#ffffff' },
+        ]}
+      >
+        <TouchableOpacity
+          onPress={() => handlePostPress(item)}
+          activeOpacity={0.9}
+        >
+          <View
+            style={[
+              styles.mediaContainer,
+              {
+                height: mediaHeight,
+                backgroundColor: isDark ? '#000000' : '#e0e0e0',
+              },
+            ]}
+          >
             <View style={styles.overlaidHeader}>
               <LinearGradient
-                colors={['rgba(0,0,0,0.4)', 'transparent']} 
+                colors={['rgba(0,0,0,0.4)', 'transparent']}
                 style={styles.headerGradient}
               >
                 <View style={styles.headerContent}>
@@ -361,7 +442,7 @@ const DispatchesScreen = ({ navigation }: DispatchesScreenProps) => {
                       if (item.user?._id && item.user?.username) {
                         navigation.navigate('Profile', {
                           userId: item.user._id,
-                          username: item.user.username
+                          username: item.user.username,
                         });
                       }
                     }}
@@ -371,8 +452,11 @@ const DispatchesScreen = ({ navigation }: DispatchesScreenProps) => {
                       username={item.user?.username ?? 'Unknown User'}
                       profilePicture={item.user?.profilePicture || null}
                       size={32}
-                      updatedAt={item.updatedAt || item.createdAt} 
-                      containerStyle={[styles.avatar, { borderColor: isDark ? '#444' : '#ddd' }]} 
+                      updatedAt={item.updatedAt || item.createdAt}
+                      containerStyle={[
+                        styles.avatar,
+                        { borderColor: isDark ? '#444' : '#ddd' },
+                      ]}
                     />
                     <Text style={styles.username}>
                       {item.user?.username || 'Unknown User'}
@@ -389,15 +473,28 @@ const DispatchesScreen = ({ navigation }: DispatchesScreenProps) => {
                 resizeMode="cover"
               />
             ) : (
-              <View style={[styles.mediaPlaceholder, { backgroundColor: isDark ? '#27272a' : '#f3f4f6' }]}>
-                <MaterialCommunityIcons name="image-off" size={48} color={isDark ? '#555' : '#ccc'} />
+              <View
+                style={[
+                  styles.mediaPlaceholder,
+                  { backgroundColor: isDark ? '#27272a' : '#f3f4f6' },
+                ]}
+              >
+                <MaterialCommunityIcons
+                  name="image-off"
+                  size={48}
+                  color={isDark ? '#555' : '#ccc'}
+                />
               </View>
             )}
 
             {isMicroblogContent(item) && (
               <View style={styles.microblogOverlay}>
                 <LinearGradient
-                  colors={['transparent', 'rgba(0, 0, 0, 0.4)', 'rgba(0, 0, 0, 0.85)']} 
+                  colors={[
+                    'transparent',
+                    'rgba(0, 0, 0, 0.4)',
+                    'rgba(0, 0, 0, 0.85)',
+                  ]}
                   style={styles.microblogGradient}
                 >
                   {item.content.title && (
@@ -408,7 +505,9 @@ const DispatchesScreen = ({ navigation }: DispatchesScreenProps) => {
                   <View style={styles.microblogMetadata}>
                     {item.content.location && (
                       <>
-                        <Text style={styles.microblogLocation}>{item.content.location}</Text>
+                        <Text style={styles.microblogLocation}>
+                          {item.content.location}
+                        </Text>
                         <Text style={styles.microblogDot}>•</Text>
                       </>
                     )}
@@ -422,16 +521,25 @@ const DispatchesScreen = ({ navigation }: DispatchesScreenProps) => {
           </View>
         </TouchableOpacity>
 
-        <View style={[styles.postActions, { borderTopColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }]}>
+        <View
+          style={[
+            styles.postActions,
+            {
+              borderTopColor: isDark
+                ? 'rgba(255, 255, 255, 0.1)'
+                : 'rgba(0, 0, 0, 0.1)',
+            },
+          ]}
+        >
           <TouchableOpacity
             onPress={() => handleLike(item._id)}
             style={styles.actionButton}
             disabled={postActionStates.isLiking}
           >
             <MaterialCommunityIcons
-              name={item.liked ? "heart" : "heart-outline"}
+              name={item.liked ? 'heart' : 'heart-outline'}
               size={24}
-              color={item.liked ? '#EF4444' : (isDark ? '#FFFFFF' : '#000000')}
+              color={item.liked ? '#EF4444' : isDark ? '#FFFFFF' : '#000000'}
             />
           </TouchableOpacity>
 
@@ -452,7 +560,7 @@ const DispatchesScreen = ({ navigation }: DispatchesScreenProps) => {
             disabled={postActionStates.isBookmarking}
           >
             <MaterialCommunityIcons
-              name={item.bookmarked ? "bookmark" : "bookmark-outline"}
+              name={item.bookmarked ? 'bookmark' : 'bookmark-outline'}
               size={24}
               color={isDark ? '#FFFFFF' : '#000000'}
             />
@@ -463,7 +571,6 @@ const DispatchesScreen = ({ navigation }: DispatchesScreenProps) => {
       </View>
     );
   };
-
 
   const renderEmptyComponent = () => {
     return (
@@ -477,48 +584,52 @@ const DispatchesScreen = ({ navigation }: DispatchesScreenProps) => {
 
   if (loading && !refreshing) {
     return (
-      <View style={[
-        styles.container, 
-        { 
-          backgroundColor: isDark ? '#000000' : '#FFFFFF',
-          justifyContent: 'center', 
-          alignItems: 'center' 
-        }
-      ]}>
+      <View
+        style={[
+          styles.container,
+          {
+            backgroundColor: isDark ? '#000000' : '#FFFFFF',
+            justifyContent: 'center',
+            alignItems: 'center',
+          },
+        ]}
+      >
         <ActivityIndicator size="large" color="#0F62FE" />
       </View>
     );
   }
 
   if (error) {
-    const isAccountDeleted = error.includes('deleted') || error.includes('no longer exists');
+    const isAccountDeleted =
+      error.includes('deleted') || error.includes('no longer exists');
     const isNetworkError = error.includes('Network');
     const isUnauthenticated = error.includes('log in');
-    
+
     return (
-      <View style={[
-        styles.container, 
-        styles.errorContainer,
-        { backgroundColor: isDark ? '#000000' : '#FFFFFF' }
-      ]}>
-        <Icon 
-          name="alert-circle-outline" 
-          type="material-community" 
-          color="#ff4444" 
-          size={48} 
+      <View
+        style={[
+          styles.container,
+          styles.errorContainer,
+          { backgroundColor: isDark ? '#000000' : '#FFFFFF' },
+        ]}
+      >
+        <Icon
+          name="alert-circle-outline"
+          type="material-community"
+          color="#ff4444"
+          size={48}
         />
         <Text style={styles.errorText}>
-          {isAccountDeleted ? 
-            'Your account has been deleted. Please sign up for a new account to continue.' :
-            isNetworkError ? 
-              'Network Error: Please check your connection' :
-            isUnauthenticated ?
-              'Please log in to view dispatches' :
-              error
-          }
+          {isAccountDeleted
+            ? 'Your account has been deleted. Please sign up for a new account to continue.'
+            : isNetworkError
+              ? 'Network Error: Please check your connection'
+              : isUnauthenticated
+                ? 'Please log in to view dispatches'
+                : error}
         </Text>
-        <TouchableOpacity 
-          style={styles.retryButton} 
+        <TouchableOpacity
+          style={styles.retryButton}
           onPress={() => {
             if (isAccountDeleted || isUnauthenticated) {
               navigation.getParent()?.navigate('Login');
@@ -528,7 +639,11 @@ const DispatchesScreen = ({ navigation }: DispatchesScreenProps) => {
           }}
         >
           <Text style={styles.retryText}>
-            {isAccountDeleted ? 'Sign Up' : isUnauthenticated ? 'Log In' : 'Retry'}
+            {isAccountDeleted
+              ? 'Sign Up'
+              : isUnauthenticated
+                ? 'Log In'
+                : 'Retry'}
           </Text>
         </TouchableOpacity>
       </View>
@@ -536,30 +651,39 @@ const DispatchesScreen = ({ navigation }: DispatchesScreenProps) => {
   }
 
   return (
-    <View style={[
-      styles.container, 
-      { 
-        backgroundColor: isDark ? '#000000' : '#FFFFFF',
-        paddingTop: insets.top 
-      }
-    ]}>
-      <View style={[
-        styles.header,
-        { borderBottomColor: isDark ? '#33333333' : '#EEEEEE' }
-      ]}>
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: isDark ? '#000000' : '#FFFFFF',
+          paddingTop: insets.top,
+        },
+      ]}
+    >
+      <View
+        style={[
+          styles.header,
+          { borderBottomColor: isDark ? '#33333333' : '#EEEEEE' },
+        ]}
+      >
         <View style={styles.headerLeft}>
           <TouchableOpacity
             onPress={() => navigation.goBack()}
             style={{ paddingRight: 16 }}
           >
-            <Icon 
-              name="arrow-left" 
-              type="material-community" 
-              color={isDark ? '#FFFFFF' : '#000000'} 
-              size={24} 
+            <Icon
+              name="arrow-left"
+              type="material-community"
+              color={isDark ? '#FFFFFF' : '#000000'}
+              size={24}
             />
           </TouchableOpacity>
-          <Text style={[styles.headerTitle, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+          <Text
+            style={[
+              styles.headerTitle,
+              { color: isDark ? '#FFFFFF' : '#000000' },
+            ]}
+          >
             Dispatches
           </Text>
         </View>
@@ -752,10 +876,11 @@ const styles = StyleSheet.create({
     fontFamily: 'Roobert-Medium',
     // Dynamic color applied inline
   },
-  hashtagContainer: { // Renamed from view style
-    flexDirection: 'row', 
-    flexWrap: 'wrap', 
-    marginTop: 8, 
+  hashtagContainer: {
+    // Renamed from view style
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: 8,
     paddingHorizontal: 16, // Added padding here for hashtags
     paddingBottom: 8, // Add some bottom padding
   },

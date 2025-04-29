@@ -27,9 +27,9 @@ import { validateVideoUrl } from '../utils/videoUtils';
 type Props = MainStackScreenProps<'WatchVideoCreator'>;
 
 function WatchVideoCreatorScreen({ navigation, route }: Props) {
-  const { theme } = useTheme();
+  const { themeMode } = useTheme();
   const { user, isAuthenticated, accessToken } = useAuth();
-  const isDark = theme === 'dark';
+  const isDark = themeMode === 'dark';
   const [title, setTitle] = React.useState('');
   const [videoUrl, setVideoUrl] = React.useState<string | null>(null);
   const [isLoadingTitle, setIsLoadingTitle] = React.useState(false);
@@ -37,7 +37,10 @@ function WatchVideoCreatorScreen({ navigation, route }: Props) {
   const [isPosting, setIsPosting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [videoType, setVideoType] = React.useState<'upload' | 'link'>('link');
-  const [videoDimensions, setVideoDimensions] = React.useState<{ width: number; height: number } | null>(null);
+  const [videoDimensions, setVideoDimensions] = React.useState<{
+    width: number;
+    height: number;
+  } | null>(null);
   const [isLoadingThumbnail, setIsLoadingThumbnail] = React.useState(false);
 
   React.useEffect(() => {
@@ -49,120 +52,153 @@ function WatchVideoCreatorScreen({ navigation, route }: Props) {
     }
   }, [route.params]);
 
-  const getYouTubeVideoId = React.useCallback((url: string | null): string | null => {
-    if (!url) return null;
-    try {
-      const trimmedUrl = url.trim();
-      let normalizedUrl = trimmedUrl;
-      
-      normalizedUrl = normalizedUrl.replace('m.youtube.com', 'youtube.com');
-      normalizedUrl = normalizedUrl.replace('youtu.be/', 'youtube.com/watch?v=');
-      
-      if (!normalizedUrl.startsWith('http')) {
-        normalizedUrl = `https://${normalizedUrl}`;
-      }
-      
-      const match = normalizedUrl.match(/(?:youtube\.com\/(?:.*?[?&]v=|embed\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i);
-      
-      if (!match || typeof match[1] !== 'string') {
-        return null;
-      }
-      return match[1];
-    } catch (error) {
-      console.error('Error parsing YouTube URL:', error);
-      return null;
-    }
-  }, []);
+  const getYouTubeVideoId = React.useCallback(
+    (url: string | null): string | null => {
+      if (!url) return null;
+      try {
+        const trimmedUrl = url.trim();
+        let normalizedUrl = trimmedUrl;
 
-  const getVimeoVideoId = React.useCallback((url: string | null): string | null => {
-    if (!url) return null;
-    try {
-      const trimmedUrl = url.trim();
-      const normalizedUrl = trimmedUrl.startsWith('http') ? trimmedUrl : `https://${trimmedUrl}`;
-      
-      const match = normalizedUrl.match(/vimeo\.com\/(\d+)/);
-      
-      if (!match || typeof match[1] !== 'string') {
-        return null;
-      }
-      return match[1];
-    } catch (error) {
-      console.error('Error parsing Vimeo URL:', error);
-      return null;
-    }
-  }, []);
+        normalizedUrl = normalizedUrl.replace('m.youtube.com', 'youtube.com');
+        normalizedUrl = normalizedUrl.replace(
+          'youtu.be/',
+          'youtube.com/watch?v='
+        );
 
-  const getVideoThumbnail = React.useCallback(async (url: string | null): Promise<string | null> => {
-    if (!url) return null;
-    try {
-      if (url.includes('youtube')) {
-        const videoId = getYouTubeVideoId(url);
-        if (!videoId) return null;
-        
-        // Try maxresdefault first
-        const maxThumbnail = `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
-        try {
-          const response = await fetch(maxThumbnail, { method: 'HEAD' });
-          if (response.ok) {
-            return maxThumbnail;
-          }
-        } catch (error) {
-          console.log('Failed to get maxresdefault thumbnail, trying hqdefault');
+        if (!normalizedUrl.startsWith('http')) {
+          normalizedUrl = `https://${normalizedUrl}`;
         }
-        
-        // Fallback to hqdefault
-        return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
-      } else if (url.includes('vimeo')) {
-        const videoId = getVimeoVideoId(url);
-        if (!videoId) return null;
-        
-        try {
-          const response = await fetch(`https://vimeo.com/api/v2/video/${videoId}.json`);
+
+        const match = normalizedUrl.match(
+          /(?:youtube\.com\/(?:.*?[?&]v=|embed\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i
+        );
+
+        if (!match || typeof match[1] !== 'string') {
+          return null;
+        }
+        return match[1];
+      } catch (error) {
+        console.error('Error parsing YouTube URL:', error);
+        return null;
+      }
+    },
+    []
+  );
+
+  const getVimeoVideoId = React.useCallback(
+    (url: string | null): string | null => {
+      if (!url) return null;
+      try {
+        const trimmedUrl = url.trim();
+        const normalizedUrl = trimmedUrl.startsWith('http')
+          ? trimmedUrl
+          : `https://${trimmedUrl}`;
+
+        const match = normalizedUrl.match(/vimeo\.com\/(\d+)/);
+
+        if (!match || typeof match[1] !== 'string') {
+          return null;
+        }
+        return match[1];
+      } catch (error) {
+        console.error('Error parsing Vimeo URL:', error);
+        return null;
+      }
+    },
+    []
+  );
+
+  const getVideoThumbnail = React.useCallback(
+    async (url: string | null): Promise<string | null> => {
+      if (!url) return null;
+      try {
+        if (url.includes('youtube')) {
+          const videoId = getYouTubeVideoId(url);
+          if (!videoId) return null;
+
+          // Try maxresdefault first
+          const maxThumbnail = `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
+          try {
+            const response = await fetch(maxThumbnail, { method: 'HEAD' });
+            if (response.ok) {
+              return maxThumbnail;
+            }
+          } catch (error) {
+            console.log(
+              'Failed to get maxresdefault thumbnail, trying hqdefault'
+            );
+          }
+
+          // Fallback to hqdefault
+          return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
+        } else if (url.includes('vimeo')) {
+          const videoId = getVimeoVideoId(url);
+          if (!videoId) return null;
+
+          try {
+            const response = await fetch(
+              `https://vimeo.com/api/v2/video/${videoId}.json`
+            );
+            const data = await response.json();
+            if (
+              Array.isArray(data) &&
+              data.length > 0 &&
+              data[0].thumbnail_large
+            ) {
+              return data[0].thumbnail_large;
+            }
+          } catch (error) {
+            console.log(
+              'Failed to get Vimeo thumbnail from API, trying fallback service'
+            );
+          }
+
+          return `https://vumbnail.com/${videoId}.jpg`;
+        }
+      } catch (error) {
+        console.error('Error getting video thumbnail:', error);
+      }
+      return null;
+    },
+    [getYouTubeVideoId, getVimeoVideoId]
+  );
+
+  const fetchVideoTitle = React.useCallback(
+    async (url: string | null) => {
+      if (!url) return;
+      setIsLoadingTitle(true);
+      try {
+        if (url.includes('youtube')) {
+          const videoId = getYouTubeVideoId(url);
+          if (!videoId) return;
+
+          const response = await fetch(
+            `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`
+          );
           const data = await response.json();
-          if (Array.isArray(data) && data.length > 0 && data[0].thumbnail_large) {
-            return data[0].thumbnail_large;
+          if (data.title) {
+            setTitle(data.title);
           }
-        } catch (error) {
-          console.log('Failed to get Vimeo thumbnail from API, trying fallback service');
+        } else if (url.includes('vimeo')) {
+          const videoId = getVimeoVideoId(url);
+          if (!videoId) return;
+
+          const response = await fetch(
+            `https://vimeo.com/api/oembed.json?url=https://vimeo.com/${videoId}`
+          );
+          const data = await response.json();
+          if (data.title) {
+            setTitle(data.title);
+          }
         }
-        
-        return `https://vumbnail.com/${videoId}.jpg`;
+      } catch (error) {
+        console.error('Failed to fetch video title:', error);
+      } finally {
+        setIsLoadingTitle(false);
       }
-    } catch (error) {
-      console.error('Error getting video thumbnail:', error);
-    }
-    return null;
-  }, [getYouTubeVideoId, getVimeoVideoId]);
-
-  const fetchVideoTitle = React.useCallback(async (url: string | null) => {
-    if (!url) return;
-    setIsLoadingTitle(true);
-    try {
-      if (url.includes('youtube')) {
-        const videoId = getYouTubeVideoId(url);
-        if (!videoId) return;
-
-        const response = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`);
-        const data = await response.json();
-        if (data.title) {
-          setTitle(data.title);
-        }
-      } else if (url.includes('vimeo')) {
-        const videoId = getVimeoVideoId(url);
-        if (!videoId) return;
-
-        const response = await fetch(`https://vimeo.com/api/oembed.json?url=https://vimeo.com/${videoId}`);
-        const data = await response.json();
-        if (data.title) {
-          setTitle(data.title);
-        }
-      }
-    } catch (error) {
-      console.error('Failed to fetch video title:', error);
-    } finally {
-      setIsLoadingTitle(false);
-    }
-  }, [getYouTubeVideoId, getVimeoVideoId]);
+    },
+    [getYouTubeVideoId, getVimeoVideoId]
+  );
 
   React.useEffect(() => {
     let timeoutId: ReturnType<typeof setTimeout>;
@@ -171,19 +207,26 @@ function WatchVideoCreatorScreen({ navigation, route }: Props) {
       timeoutId = setTimeout(async () => {
         try {
           setIsLoadingThumbnail(true);
-          
+
           // Try to get video ID immediately
           let videoId;
           const trimmedUrl = videoUrl.trim();
-          
+
           // Set loading to false and clear thumbnail if not a valid video URL
-          if (!trimmedUrl.includes('youtube') && !trimmedUrl.includes('youtu.be') && !trimmedUrl.includes('vimeo')) {
+          if (
+            !trimmedUrl.includes('youtube') &&
+            !trimmedUrl.includes('youtu.be') &&
+            !trimmedUrl.includes('vimeo')
+          ) {
             setIsLoadingThumbnail(false);
             setThumbnailUri(null);
             return;
           }
 
-          if (trimmedUrl.includes('youtube') || trimmedUrl.includes('youtu.be')) {
+          if (
+            trimmedUrl.includes('youtube') ||
+            trimmedUrl.includes('youtu.be')
+          ) {
             videoId = getYouTubeVideoId(trimmedUrl);
             if (!videoId) {
               setIsLoadingThumbnail(false);
@@ -197,12 +240,16 @@ function WatchVideoCreatorScreen({ navigation, route }: Props) {
                   setIsLoadingThumbnail(false);
                 } else {
                   // Fallback to hqdefault
-                  setThumbnailUri(`https://img.youtube.com/vi/${videoId}/hqdefault.jpg`);
+                  setThumbnailUri(
+                    `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`
+                  );
                   setIsLoadingThumbnail(false);
                 }
               } catch (error) {
                 // Fallback to hqdefault on error
-                setThumbnailUri(`https://img.youtube.com/vi/${videoId}/hqdefault.jpg`);
+                setThumbnailUri(
+                  `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`
+                );
                 setIsLoadingThumbnail(false);
               }
             }
@@ -212,7 +259,9 @@ function WatchVideoCreatorScreen({ navigation, route }: Props) {
               setIsLoadingThumbnail(false);
             } else {
               try {
-                const response = await fetch(`https://vimeo.com/api/v2/video/${videoId}.json`);
+                const response = await fetch(
+                  `https://vimeo.com/api/v2/video/${videoId}.json`
+                );
                 const data = await response.json();
                 if (Array.isArray(data) && data.length > 0) {
                   setThumbnailUri(data[0].thumbnail_large);
@@ -227,7 +276,7 @@ function WatchVideoCreatorScreen({ navigation, route }: Props) {
               }
             }
           }
-          
+
           // Fetch title after setting thumbnail
           if (videoId) {
             fetchVideoTitle(videoUrl);
@@ -250,7 +299,13 @@ function WatchVideoCreatorScreen({ navigation, route }: Props) {
         clearTimeout(timeoutId);
       }
     };
-  }, [videoUrl, fetchVideoTitle, videoType, getYouTubeVideoId, getVimeoVideoId]);
+  }, [
+    videoUrl,
+    fetchVideoTitle,
+    videoType,
+    getYouTubeVideoId,
+    getVimeoVideoId,
+  ]);
 
   const handleSelectVideo = async () => {
     try {
@@ -266,7 +321,7 @@ function WatchVideoCreatorScreen({ navigation, route }: Props) {
         setVideoUrl(video.uri);
         setVideoDimensions({
           width: video.width || 1920,
-          height: video.height || 1080
+          height: video.height || 1080,
         });
       }
     } catch (error) {
@@ -305,8 +360,8 @@ function WatchVideoCreatorScreen({ navigation, route }: Props) {
             throw new Error('Invalid video URL');
           }
 
-          const finalVideoUrl = youtubeVideoId 
-            ? `https://www.youtube.com/watch?v=${youtubeVideoId}` 
+          const finalVideoUrl = youtubeVideoId
+            ? `https://www.youtube.com/watch?v=${youtubeVideoId}`
             : `https://vimeo.com/${vimeoVideoId}`;
 
           // Get thumbnail URL
@@ -321,10 +376,10 @@ function WatchVideoCreatorScreen({ navigation, route }: Props) {
               type: 'video' as const,
               title: title.trim(),
               videoUrl: finalVideoUrl,
-              thumbnailUri: thumbnail || ''  // Ensure thumbnailUri is never undefined
+              thumbnailUri: thumbnail || '', // Ensure thumbnailUri is never undefined
             },
             hashtags: [],
-            mentions: []
+            mentions: [],
           };
 
           console.log('Creating video post with data:', postData);
@@ -332,25 +387,30 @@ function WatchVideoCreatorScreen({ navigation, route }: Props) {
           return await postService.createVideoPost(postData);
         } else {
           const fileName = videoUrl.split('/').pop() || 'video.mp4';
-          const fileType = fileName.endsWith('.mov') ? 'video/quicktime' : 'video/mp4';
+          const fileType = fileName.endsWith('.mov')
+            ? 'video/quicktime'
+            : 'video/mp4';
 
           const formData = new FormData();
 
           formData.append('media', {
             uri: videoUrl,
             type: fileType,
-            name: fileName
+            name: fileName,
           } as any);
 
-          formData.append('content', JSON.stringify({
-            type: 'video',
-            title: title.trim(),
-            caption: title.trim(),
-            videoUrl: videoUrl,
-            width: videoDimensions?.width || 1920,
-            height: videoDimensions?.height || 1080,
-            aspectRatio: '16:9'
-          }));
+          formData.append(
+            'content',
+            JSON.stringify({
+              type: 'video',
+              title: title.trim(),
+              caption: title.trim(),
+              videoUrl: videoUrl,
+              width: videoDimensions?.width || 1920,
+              height: videoDimensions?.height || 1080,
+              aspectRatio: '16:9',
+            })
+          );
           formData.append('mediaType', 'video');
 
           formData.append('hashtags', JSON.stringify([]));
@@ -362,22 +422,31 @@ function WatchVideoCreatorScreen({ navigation, route }: Props) {
 
       // First navigate to home feed with refresh flag
       navigation.navigate('Home', { refresh: true });
-      
+
       // Then navigate to the video post screen
       if (post?._id) {
         navigation.navigate('Post', { postId: post._id });
       }
     } catch (error: any) {
       console.error('Failed to create video post:', error);
-      
+
       if (error.message.includes('Network error')) {
-        Alert.alert('Network Error', 'Unable to connect to the server. Please check your connection and try again.');
+        Alert.alert(
+          'Network Error',
+          'Unable to connect to the server. Please check your connection and try again.'
+        );
       } else if (error.response?.status === 401) {
-        Alert.alert('Authentication Error', 'Your session has expired. Please log in again.');
+        Alert.alert(
+          'Authentication Error',
+          'Your session has expired. Please log in again.'
+        );
       } else {
-        Alert.alert('Error', error.message || 'Failed to create post. Please try again.');
+        Alert.alert(
+          'Error',
+          error.message || 'Failed to create post. Please try again.'
+        );
       }
-      
+
       setError(error.message || 'Failed to create post');
     } finally {
       setIsPosting(false);
@@ -392,13 +461,13 @@ function WatchVideoCreatorScreen({ navigation, route }: Props) {
         [
           {
             text: 'Keep Editing',
-            style: 'cancel'
+            style: 'cancel',
           },
           {
             text: 'Discard',
             style: 'destructive',
-            onPress: () => navigation.goBack()
-          }
+            onPress: () => navigation.goBack(),
+          },
         ]
       );
     } else {
@@ -409,29 +478,27 @@ function WatchVideoCreatorScreen({ navigation, route }: Props) {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <KeyboardAvoidingView 
+      <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <TouchableOpacity 
-              onPress={handleClose}
-              style={styles.closeButton}
-            >
-              <Icon 
-                name="close" 
-                type="material-community" 
-                color={isDark ? '#FFFFFF' : '#000000'} 
-                size={24} 
+            <TouchableOpacity onPress={handleClose} style={styles.closeButton}>
+              <Icon
+                name="close"
+                type="material-community"
+                color={isDark ? '#FFFFFF' : '#000000'}
+                size={24}
               />
             </TouchableOpacity>
             <Text style={styles.headerTitle}>New Video</Text>
           </View>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={[
               styles.postButton,
-              (!videoUrl?.trim() || !title.trim() || isPosting) && styles.disabledButton
+              (!videoUrl?.trim() || !title.trim() || isPosting) &&
+                styles.disabledButton,
             ]}
             onPress={handlePost}
             disabled={!videoUrl?.trim() || !title.trim() || isPosting}
@@ -446,34 +513,34 @@ function WatchVideoCreatorScreen({ navigation, route }: Props) {
 
         <ScrollView style={styles.content}>
           <View style={styles.videoTypeContainer}>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={[
                 styles.videoTypeButton,
                 videoType === 'upload' && styles.videoTypeButtonActive,
-                { borderColor: isDark ? '#333' : '#E5E5E5', opacity: 0.5 }
+                { borderColor: isDark ? '#333' : '#E5E5E5', opacity: 0.5 },
               ]}
               disabled={true}
             >
               <View style={styles.videoTypeContent}>
-                <Text style={[
-                  styles.videoTypeText,
-                  videoType === 'upload' && styles.videoTypeTextActive,
-                  { color: isDark ? '#fff' : '#000' }
-                ]}>
+                <Text
+                  style={[
+                    styles.videoTypeText,
+                    videoType === 'upload' && styles.videoTypeTextActive,
+                    { color: isDark ? '#fff' : '#000' },
+                  ]}
+                >
                   Upload your video
                 </Text>
                 <View style={styles.comingSoonBadgeContainer}>
-                  <Text style={styles.comingSoonBadge}>
-                    Coming Soon
-                  </Text>
+                  <Text style={styles.comingSoonBadge}>Coming Soon</Text>
                 </View>
               </View>
             </TouchableOpacity>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={[
                 styles.videoTypeButton,
                 videoType === 'link' && styles.videoTypeButtonActive,
-                { borderColor: isDark ? '#333' : '#E5E5E5' }
+                { borderColor: isDark ? '#333' : '#E5E5E5' },
               ]}
               onPress={() => {
                 setVideoType('link');
@@ -481,11 +548,13 @@ function WatchVideoCreatorScreen({ navigation, route }: Props) {
                 setThumbnailUri(null);
               }}
             >
-              <Text style={[
-                styles.videoTypeText,
-                videoType === 'link' && styles.videoTypeTextActive,
-                { color: isDark ? '#fff' : '#000' }
-              ]}>
+              <Text
+                style={[
+                  styles.videoTypeText,
+                  videoType === 'link' && styles.videoTypeTextActive,
+                  { color: isDark ? '#fff' : '#000' },
+                ]}
+              >
                 Use a link
               </Text>
             </TouchableOpacity>
@@ -512,8 +581,8 @@ function WatchVideoCreatorScreen({ navigation, route }: Props) {
                   <ActivityIndicator color="#FFFFFF" size="large" />
                 ) : (
                   <>
-                    <Image 
-                      source={{ uri: thumbnailUri }} 
+                    <Image
+                      source={{ uri: thumbnailUri }}
                       style={styles.thumbnail}
                       resizeMode="cover"
                       // Remove onLoadStart/onLoadEnd since we're already managing loading state
@@ -526,14 +595,14 @@ function WatchVideoCreatorScreen({ navigation, route }: Props) {
                           setThumbnailUri(hqThumbnail);
                           return;
                         }
-                        
+
                         const vimeoVideoId = getVimeoVideoId(videoUrl);
                         if (vimeoVideoId) {
                           const vumbnailUrl = `https://vumbnail.com/${vimeoVideoId}.jpg`;
                           setThumbnailUri(vumbnailUrl);
                           return;
                         }
-                        
+
                         setThumbnailUri(null);
                       }}
                     />
@@ -553,13 +622,15 @@ function WatchVideoCreatorScreen({ navigation, route }: Props) {
                   <ActivityIndicator color="#FFFFFF" size="large" />
                 ) : (
                   <>
-                    <Icon 
-                      name="video-outline" 
-                      type="material-community" 
-                      color={isDark ? '#FFFFFF' : '#000000'} 
-                      size={48} 
+                    <Icon
+                      name="video-outline"
+                      type="material-community"
+                      color={isDark ? '#FFFFFF' : '#000000'}
+                      size={48}
                     />
-                    <Text style={styles.placeholderText}>Enter a YouTube or Vimeo link above</Text>
+                    <Text style={styles.placeholderText}>
+                      Enter a YouTube or Vimeo link above
+                    </Text>
                   </>
                 )}
               </View>
@@ -569,7 +640,7 @@ function WatchVideoCreatorScreen({ navigation, route }: Props) {
           <TextInput
             value={title}
             onChangeText={setTitle}
-            placeholder={isLoadingTitle ? "Loading title..." : "Title"}
+            placeholder={isLoadingTitle ? 'Loading title...' : 'Title'}
             placeholderTextColor={isDark ? '#A3A3A3' : '#737373'}
             style={[styles.titleInput, { marginTop: 24 }]}
             maxLength={80}
@@ -656,7 +727,7 @@ const styles = StyleSheet.create({
   },
   thumbnailContainer: {
     width: '100%',
-    aspectRatio: 16/9,
+    aspectRatio: 16 / 9,
     backgroundColor: '#262626',
     borderRadius: 8,
     marginBottom: 16,
@@ -819,7 +890,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginTop: 8,
     textAlign: 'center',
-  }
+  },
 });
 
 export default React.memo(WatchVideoCreatorScreen);

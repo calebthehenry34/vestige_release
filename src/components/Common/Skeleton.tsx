@@ -36,15 +36,15 @@ interface SkeletonProps {
   marginBottom?: number;
 }
 
-const SkeletonBlock: React.FC<SkeletonProps> = ({ 
-  width = '100%', 
-  height = 20, 
+const SkeletonBlock: React.FC<SkeletonProps> = ({
+  width = '100%',
+  height = 20,
   borderRadius = 8,
-  marginBottom = 0
+  marginBottom = 0,
 }) => {
   const pulseAnim = usePulseAnimation();
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
 
   return (
     <Animated.View
@@ -144,7 +144,11 @@ export const PostSkeleton: React.FC = () => {
         </View>
       </View>
       <View style={styles.content}>
-        <SkeletonBlock width={windowWidth} height={imageHeight} borderRadius={0} />
+        <SkeletonBlock
+          width={windowWidth}
+          height={imageHeight}
+          borderRadius={0}
+        />
       </View>
       <View style={styles.footer}>
         <View style={styles.actions}>

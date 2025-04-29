@@ -1,5 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity, FlatList, RefreshControl, Image, TextInput, Alert } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ActivityIndicator,
+  TouchableOpacity,
+  FlatList,
+  RefreshControl,
+  Image,
+  TextInput,
+  Alert,
+} from 'react-native';
 import { useTheme } from '../../../context/ThemeContext';
 import adminService from '../../../services/adminService';
 import { format } from 'date-fns';
@@ -38,8 +49,8 @@ const AdminPosts: React.FC = () => {
   const [menuVisible, setMenuVisible] = useState<string | null>(null);
   const [deleteDialogVisible, setDeleteDialogVisible] = useState(false);
   const [selectedPost, setSelectedPost] = useState<string | null>(null);
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
 
   const fetchPosts = async (showRefreshing = false) => {
     if (showRefreshing) {
@@ -63,8 +74,12 @@ const AdminPosts: React.FC = () => {
     fetchPosts();
   }, []);
 
-  const filterAndSortPosts = (postList: Post[], query: string, sort: string) => {
-    let filtered = postList.filter(post => {
+  const filterAndSortPosts = (
+    postList: Post[],
+    query: string,
+    sort: string
+  ) => {
+    let filtered = postList.filter((post) => {
       const caption = post.caption?.toLowerCase() || '';
       const username = post.user?.username?.toLowerCase() || 'deleted user';
       const searchTerm = query.toLowerCase();
@@ -72,7 +87,10 @@ const AdminPosts: React.FC = () => {
     });
 
     if (sort === 'date') {
-      filtered.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      filtered.sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
     } else if (sort === 'reports') {
       filtered.sort((a, b) => (b.reportCount || 0) - (a.reportCount || 0));
     }
@@ -96,10 +114,12 @@ const AdminPosts: React.FC = () => {
 
   const handleDeletePost = async () => {
     if (!selectedPost) return;
-    
+
     try {
       await adminService.deletePost(selectedPost);
-      setPosts(current => current.filter(post => post._id !== selectedPost));
+      setPosts((current) =>
+        current.filter((post) => post._id !== selectedPost)
+      );
       Alert.alert('Success', 'Post has been deleted');
     } catch (err) {
       console.error('Error deleting post:', err);
@@ -111,26 +131,36 @@ const AdminPosts: React.FC = () => {
   };
 
   const renderPost = ({ item: post }: { item: Post }) => (
-    <View style={[styles.postCard, { backgroundColor: isDark ? '#1E1E1E' : '#FFFFFF' }]}>
+    <View
+      style={[
+        styles.postCard,
+        { backgroundColor: isDark ? '#1E1E1E' : '#FFFFFF' },
+      ]}
+    >
       <View style={styles.postHeader}>
         <View>
-          <Text style={[styles.username, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+          <Text
+            style={[styles.username, { color: isDark ? '#FFFFFF' : '#000000' }]}
+          >
             {post.user?.username || 'Deleted User'}
           </Text>
-          <Text style={[styles.date, { color: isDark ? '#A1A1AA' : '#71717A' }]}>
+          <Text
+            style={[styles.date, { color: isDark ? '#A1A1AA' : '#71717A' }]}
+          >
             {format(new Date(post.createdAt), 'MMM d, yyyy')}
           </Text>
         </View>
-        
+
         <View style={styles.headerRight}>
           {post.reported && (
             <View style={styles.reportBadge}>
               <Text style={styles.reportText}>
-                {post.reportCount || 0} Report{post.reportCount !== 1 ? 's' : ''}
+                {post.reportCount || 0} Report
+                {post.reportCount !== 1 ? 's' : ''}
               </Text>
             </View>
           )}
-          
+
           <Menu
             visible={menuVisible === post._id}
             onDismiss={() => setMenuVisible(null)}
@@ -143,24 +173,24 @@ const AdminPosts: React.FC = () => {
               />
             }
           >
-            <Menu.Item 
-              onPress={() => confirmDelete(post._id)} 
+            <Menu.Item
+              onPress={() => confirmDelete(post._id)}
               title="Delete Post"
               leadingIcon="delete"
             />
-            <Menu.Item 
+            <Menu.Item
               onPress={() => {
                 // TODO: Implement hide post functionality
                 setMenuVisible(null);
-              }} 
+              }}
               title="Hide Post"
               leadingIcon="eye-off"
             />
-            <Menu.Item 
+            <Menu.Item
               onPress={() => {
                 // TODO: Implement flag post functionality
                 setMenuVisible(null);
-              }} 
+              }}
               title="Flag Post"
               leadingIcon="flag"
             />
@@ -176,7 +206,10 @@ const AdminPosts: React.FC = () => {
         />
       )}
 
-      <Text style={[styles.caption, { color: isDark ? '#FFFFFF' : '#000000' }]} numberOfLines={3}>
+      <Text
+        style={[styles.caption, { color: isDark ? '#FFFFFF' : '#000000' }]}
+        numberOfLines={3}
+      >
         {post.caption}
       </Text>
     </View>
@@ -187,10 +220,10 @@ const AdminPosts: React.FC = () => {
       <TextInput
         style={[
           styles.searchInput,
-          { 
+          {
             backgroundColor: isDark ? '#2A2A2A' : '#F5F5F5',
             color: isDark ? '#FFFFFF' : '#000000',
-          }
+          },
         ]}
         placeholder="Search posts..."
         placeholderTextColor={isDark ? '#A1A1AA' : '#71717A'}
@@ -209,19 +242,19 @@ const AdminPosts: React.FC = () => {
           />
         }
       >
-        <Menu.Item 
+        <Menu.Item
           onPress={() => {
             setSortBy('date');
             setMenuVisible(null);
-          }} 
-          title="Sort by Date" 
+          }}
+          title="Sort by Date"
         />
-        <Menu.Item 
+        <Menu.Item
           onPress={() => {
             setSortBy('reports');
             setMenuVisible(null);
-          }} 
-          title="Sort by Reports" 
+          }}
+          title="Sort by Reports"
         />
       </Menu>
     </View>
@@ -229,17 +262,32 @@ const AdminPosts: React.FC = () => {
 
   if (loading) {
     return (
-      <View style={[styles.container, styles.centerContent, { backgroundColor: isDark ? '#121212' : '#FFFFFF' }]}>
-        <ActivityIndicator size="large" color={isDark ? '#FFFFFF' : '#000000'} />
+      <View
+        style={[
+          styles.container,
+          styles.centerContent,
+          { backgroundColor: isDark ? '#121212' : '#FFFFFF' },
+        ]}
+      >
+        <ActivityIndicator
+          size="large"
+          color={isDark ? '#FFFFFF' : '#000000'}
+        />
       </View>
     );
   }
 
   if (error) {
     return (
-      <View style={[styles.container, styles.centerContent, { backgroundColor: isDark ? '#121212' : '#FFFFFF' }]}>
+      <View
+        style={[
+          styles.container,
+          styles.centerContent,
+          { backgroundColor: isDark ? '#121212' : '#FFFFFF' },
+        ]}
+      >
         <Text style={[styles.errorText, { color: '#FF4444' }]}>{error}</Text>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.retryButton}
           onPress={() => {
             setLoading(true);
@@ -253,7 +301,12 @@ const AdminPosts: React.FC = () => {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: isDark ? '#121212' : '#FFFFFF' }]}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: isDark ? '#121212' : '#FFFFFF' },
+      ]}
+    >
       {renderHeader()}
       <FlatList
         data={filteredPosts}
@@ -269,7 +322,12 @@ const AdminPosts: React.FC = () => {
         }
         ListEmptyComponent={
           <View style={styles.centerContent}>
-            <Text style={[styles.emptyText, { color: isDark ? '#A1A1AA' : '#71717A' }]}>
+            <Text
+              style={[
+                styles.emptyText,
+                { color: isDark ? '#A1A1AA' : '#71717A' },
+              ]}
+            >
               No posts found
             </Text>
           </View>
@@ -277,14 +335,24 @@ const AdminPosts: React.FC = () => {
       />
 
       <Portal>
-        <Dialog visible={deleteDialogVisible} onDismiss={() => setDeleteDialogVisible(false)}>
+        <Dialog
+          visible={deleteDialogVisible}
+          onDismiss={() => setDeleteDialogVisible(false)}
+        >
           <Dialog.Title>Delete Post</Dialog.Title>
           <Dialog.Content>
-            <Text>Are you sure you want to delete this post? This action cannot be undone.</Text>
+            <Text>
+              Are you sure you want to delete this post? This action cannot be
+              undone.
+            </Text>
           </Dialog.Content>
           <Dialog.Actions>
-            <Button onPress={() => setDeleteDialogVisible(false)}>Cancel</Button>
-            <Button onPress={handleDeletePost} textColor="#FF4444">Delete</Button>
+            <Button onPress={() => setDeleteDialogVisible(false)}>
+              Cancel
+            </Button>
+            <Button onPress={handleDeletePost} textColor="#FF4444">
+              Delete
+            </Button>
           </Dialog.Actions>
         </Dialog>
       </Portal>

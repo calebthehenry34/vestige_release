@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { Text, Icon } from '@rneui/themed';
 import { useNavigation, NavigationProp } from '@react-navigation/native';
-import type {  Notification } from '../../types/notification';
+import type { Notification } from '../../types/notification';
 import { useTheme } from '../../context/ThemeContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { getApiUrl, getImageUrl } from '../../config/config';
@@ -26,21 +26,26 @@ type RootStackParamList = {
 
 const ActivityFeed: React.FC = () => {
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
-  const { notifications, markAllAsRead: contextMarkAllAsRead } = useNotifications();
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
+  const { notifications, markAllAsRead: contextMarkAllAsRead } =
+    useNotifications();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [followLoading, setFollowLoading] = useState<{[key: string]: boolean}>({});
-  const [followingStatus, setFollowingStatus] = useState<{[key: string]: boolean}>({});
+  const [followLoading, setFollowLoading] = useState<{
+    [key: string]: boolean;
+  }>({});
+  const [followingStatus, setFollowingStatus] = useState<{
+    [key: string]: boolean;
+  }>({});
 
   const fetchNotifications = useCallback(async () => {
     try {
       setLoading(true);
       const response = await fetch(getApiUrl('notifications'), {
         headers: {
-          'Authorization': `Bearer ${authService.getToken()}`
-        }
+          Authorization: `Bearer ${authService.getToken()}`,
+        },
       });
       if (!response.ok) {
         throw new Error('Failed to fetch notifications');
@@ -58,8 +63,8 @@ const ActivityFeed: React.FC = () => {
       const response = await fetch(getApiUrl('notifications/read-all'), {
         method: 'PATCH',
         headers: {
-          'Authorization': `Bearer ${authService.getToken()}`
-        }
+          Authorization: `Bearer ${authService.getToken()}`,
+        },
       });
       if (response.ok) {
         contextMarkAllAsRead();
@@ -85,12 +90,15 @@ const ActivityFeed: React.FC = () => {
 
   const handleNotificationClick = async (notification: Notification) => {
     try {
-      const response = await fetch(getApiUrl(`notifications/${notification._id}/read`), {
-        method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${authService.getToken()}`
+      const response = await fetch(
+        getApiUrl(`notifications/${notification._id}/read`),
+        {
+          method: 'PATCH',
+          headers: {
+            Authorization: `Bearer ${authService.getToken()}`,
+          },
         }
-      });
+      );
 
       if (!response.ok) {
         throw new Error('Failed to mark notification as read');
@@ -133,16 +141,19 @@ const ActivityFeed: React.FC = () => {
 
   const handleFollow = async (userId: string) => {
     if (!userId) return;
-    
+
     try {
-      setFollowLoading(prev => ({ ...prev, [userId]: true }));
+      setFollowLoading((prev) => ({ ...prev, [userId]: true }));
       const isCurrentlyFollowing = followingStatus[userId] || false;
       await userService.followUser(userId, !isCurrentlyFollowing);
-      setFollowingStatus(prev => ({ ...prev, [userId]: !isCurrentlyFollowing }));
+      setFollowingStatus((prev) => ({
+        ...prev,
+        [userId]: !isCurrentlyFollowing,
+      }));
     } catch (error) {
       console.error('Error following user:', error);
     } finally {
-      setFollowLoading(prev => ({ ...prev, [userId]: false }));
+      setFollowLoading((prev) => ({ ...prev, [userId]: false }));
     }
   };
 
@@ -188,7 +199,9 @@ const ActivityFeed: React.FC = () => {
       borderBottomColor: isDark ? '#262626' : '#E5E5E5',
     },
     unreadNotification: {
-      backgroundColor: isDark ? 'rgba(15, 98, 254, 0.1)' : 'rgba(15, 98, 254, 0.05)',
+      backgroundColor: isDark
+        ? 'rgba(15, 98, 254, 0.1)'
+        : 'rgba(15, 98, 254, 0.05)',
     },
     notificationContent: {
       flex: 1,
@@ -303,7 +316,11 @@ const ActivityFeed: React.FC = () => {
               {notification.sender ? (
                 <>
                   <TouchableOpacity
-                    onPress={() => navigation.navigate('Profile', { userId: notification.sender?._id })}
+                    onPress={() =>
+                      navigation.navigate('Profile', {
+                        userId: notification.sender?._id,
+                      })
+                    }
                   >
                     <ProfileAvatar
                       username={notification.sender.username}
@@ -313,7 +330,9 @@ const ActivityFeed: React.FC = () => {
                     />
                   </TouchableOpacity>
                   <View style={styles.notificationContent}>
-                    <Text style={styles.username}>{notification.sender.username}</Text>
+                    <Text style={styles.username}>
+                      {notification.sender.username}
+                    </Text>
                     <Text style={styles.notificationText}>
                       {getNotificationText(notification)}
                     </Text>
@@ -321,13 +340,18 @@ const ActivityFeed: React.FC = () => {
                       {getTimeAgo(notification.createdAt)}
                     </Text>
                   </View>
-                  {notification.type === 'follow' && notification.sender._id && (
-                    <FollowButton
-                      isFollowing={followingStatus[notification.sender._id] || false}
-                      isFollowLoading={followLoading[notification.sender._id] || false}
-                      onPress={() => handleFollow(notification.sender._id)}
-                    />
-                  )}
+                  {notification.type === 'follow' &&
+                    notification.sender._id && (
+                      <FollowButton
+                        isFollowing={
+                          followingStatus[notification.sender._id] || false
+                        }
+                        isFollowLoading={
+                          followLoading[notification.sender._id] || false
+                        }
+                        onPress={() => handleFollow(notification.sender._id)}
+                      />
+                    )}
                   {notification.post?.media?.url && (
                     <Image
                       source={{ uri: getImageUrl(notification.post.media.url) }}
@@ -337,7 +361,9 @@ const ActivityFeed: React.FC = () => {
                 </>
               ) : (
                 <View style={styles.notificationContent}>
-                  <Text style={[styles.username, { opacity: 0.5 }]}>Deleted User</Text>
+                  <Text style={[styles.username, { opacity: 0.5 }]}>
+                    Deleted User
+                  </Text>
                   <Text style={styles.timeAgo}>
                     {getTimeAgo(notification.createdAt)}
                   </Text>

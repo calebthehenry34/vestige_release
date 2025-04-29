@@ -54,17 +54,29 @@ class PostService {
         lastError = error;
 
         if (error instanceof AxiosError) {
-          if (error.response?.status === 401 || error.response?.status === 403) {
+          if (
+            error.response?.status === 401 ||
+            error.response?.status === 403
+          ) {
             throw error;
           }
-          
-          if (!error.response || error.response.status >= 500 || error.code === 'ECONNABORTED') {
-            console.log(`Network error, retrying (${retries + 1}/${maxRetries + 1})...`);
-          }
-          else if (error.response.status === 429) {
-            console.log(`Rate limited, retrying (${retries + 1}/${maxRetries + 1})...`);
-          }
-          else if (error.response.status >= 400 && error.response.status < 500) {
+
+          if (
+            !error.response ||
+            error.response.status >= 500 ||
+            error.code === 'ECONNABORTED'
+          ) {
+            console.log(
+              `Network error, retrying (${retries + 1}/${maxRetries + 1})...`
+            );
+          } else if (error.response.status === 429) {
+            console.log(
+              `Rate limited, retrying (${retries + 1}/${maxRetries + 1})...`
+            );
+          } else if (
+            error.response.status >= 400 &&
+            error.response.status < 500
+          ) {
             throw error;
           }
         }
@@ -73,13 +85,13 @@ class PostService {
           console.error('Max retries reached:', {
             error: lastError,
             retries,
-            maxRetries
+            maxRetries,
           });
           throw lastError;
         }
 
         const delay = baseDelay * Math.pow(2, retries);
-        await new Promise(resolve => setTimeout(resolve, delay));
+        await new Promise((resolve) => setTimeout(resolve, delay));
         retries++;
       }
     }
@@ -96,41 +108,45 @@ class PostService {
     timestamp: number;
     isEmpty: boolean;
   } | null = null;
-  
+
   // Minimum time (in ms) between feed refreshes for empty feeds
   private readonly EMPTY_FEED_THROTTLE_MS = 60000; // Increased to 60 seconds
-  
+
   // Update params type to include optional mediaType filter
-  async getFeed(params: { page?: number; limit?: number; mediaType?: string } = {}): Promise<PostsResponse> {
+  async getFeed(
+    params: { page?: number; limit?: number; mediaType?: string } = {}
+  ): Promise<PostsResponse> {
     try {
       const netInfo = await NetInfo.fetch();
       if (!netInfo.isConnected) {
         throw new Error('Network error: Please check your internet connection');
       }
-      
+
       // Clear any existing auto-refresh timer
       if (this.autoRefreshTimeout) {
         clearTimeout(this.autoRefreshTimeout);
         this.autoRefreshTimeout = undefined;
         console.log('[PostService] Cleared existing auto-refresh timer');
       }
-      
+
       // If this is a page 1 request and we recently got an empty feed, return the cached empty response
       const now = Date.now();
       if (
-        (params.page === 1 || !params.page) && 
-        this.lastFeedResponse?.isEmpty && 
-        (now - this.lastFeedResponse.timestamp < this.EMPTY_FEED_THROTTLE_MS)
+        (params.page === 1 || !params.page) &&
+        this.lastFeedResponse?.isEmpty &&
+        now - this.lastFeedResponse.timestamp < this.EMPTY_FEED_THROTTLE_MS
       ) {
-        console.log('[PostService] Returning cached empty feed response (throttling refresh)');
+        console.log(
+          '[PostService] Returning cached empty feed response (throttling refresh)'
+        );
         return {
           posts: [],
           currentPage: 1,
           totalPages: 1,
-          totalPosts: 0
+          totalPosts: 0,
         };
       }
-      
+
       // Only cancel previous requests for page 1 refreshes
       if (params.page === 1 || !params.page) {
         // Cancel any ongoing feed request
@@ -139,7 +155,7 @@ class PostService {
           this.currentFeedRequest.abort();
           this.currentFeedRequest = undefined;
         }
-  
+
         // Create new abort controller for this request
         this.currentFeedRequest = new AbortController();
       }
@@ -147,7 +163,7 @@ class PostService {
       try {
         return await this.retryWithBackoff(async () => {
           console.log('[PostService] Fetching feed with params:', params);
-          
+
           // Include mediaType in the request params if provided
           const requestParams: Record<string, any> = {
             page: params.page || 1,
@@ -156,63 +172,73 @@ class PostService {
           if (params.mediaType) {
             requestParams.mediaType = params.mediaType;
           }
-          
+
           const response = await api.get('/posts', {
             params: requestParams,
-            signal: params.page === 1 || !params.page ? this.currentFeedRequest?.signal : undefined,
+            signal:
+              params.page === 1 || !params.page
+                ? this.currentFeedRequest?.signal
+                : undefined,
             // Add timeout to prevent hanging requests
-            timeout: 10000
+            timeout: 10000,
           });
-        
-        // Clear the request reference after completion
-        if (params.page === 1 || !params.page) {
-          this.currentFeedRequest = undefined;
-          
-          // Update our last feed response tracker
-          const isEmpty = !response.data.posts || response.data.posts.length === 0;
-          this.lastFeedResponse = {
-            timestamp: Date.now(),
-            isEmpty
-          };
-          
-          // For completely empty feeds, mark a longer throttle period to prevent continuous refreshing
-          if (isEmpty && response.data.totalPosts === 0) {
-            console.log('[PostService] Feed completely empty, disabling auto-refresh for longer period');
-            // Cancel any existing refresh timer
-            if (this.autoRefreshTimeout) {
-              clearTimeout(this.autoRefreshTimeout);
+
+          // Clear the request reference after completion
+          if (params.page === 1 || !params.page) {
+            this.currentFeedRequest = undefined;
+
+            // Update our last feed response tracker
+            const isEmpty =
+              !response.data.posts || response.data.posts.length === 0;
+            this.lastFeedResponse = {
+              timestamp: Date.now(),
+              isEmpty,
+            };
+
+            // For completely empty feeds, mark a longer throttle period to prevent continuous refreshing
+            if (isEmpty && response.data.totalPosts === 0) {
+              console.log(
+                '[PostService] Feed completely empty, disabling auto-refresh for longer period'
+              );
+              // Cancel any existing refresh timer
+              if (this.autoRefreshTimeout) {
+                clearTimeout(this.autoRefreshTimeout);
+              }
             }
           }
-        }
 
-        console.log('[PostService] Feed response:', {
-          totalPosts: response.data.totalPosts,
-          currentPage: response.data.currentPage,
-          postsCount: response.data.posts?.length,
-          isEmpty: !response.data.posts || response.data.posts.length === 0,
-          firstPost: response.data.posts?.[0] ? {
-            id: response.data.posts[0]._id,
-            mediaType: response.data.posts[0].mediaType,
-            hasMediaItems: !!response.data.posts[0].mediaItems,
-            mediaItemsCount: response.data.posts[0].mediaItems?.length
-          } : null
+          console.log('[PostService] Feed response:', {
+            totalPosts: response.data.totalPosts,
+            currentPage: response.data.currentPage,
+            postsCount: response.data.posts?.length,
+            isEmpty: !response.data.posts || response.data.posts.length === 0,
+            firstPost: response.data.posts?.[0]
+              ? {
+                  id: response.data.posts[0]._id,
+                  mediaType: response.data.posts[0].mediaType,
+                  hasMediaItems: !!response.data.posts[0].mediaItems,
+                  mediaItemsCount: response.data.posts[0].mediaItems?.length,
+                }
+              : null,
+          });
+
+          return response.data;
         });
-
-        return response.data;
-      });
       } catch (error) {
         // Check if this is a cancellation error (which is expected during rapid refreshes)
         if (axios.isCancel(error)) {
-          console.log('[PostService] Feed request was canceled by a newer request (normal during app startup)');
+          console.log(
+            '[PostService] Feed request was canceled by a newer request (normal during app startup)'
+          );
           // Return a sensible default instead of throwing an error
           return {
             posts: [],
             currentPage: params.page || 1,
             totalPages: 1,
-            totalPosts: 0
+            totalPosts: 0,
           };
         }
-        
+
         // For other errors, continue with the normal error flow
         throw error;
       }
@@ -224,10 +250,10 @@ class PostService {
           posts: [],
           currentPage: params.page || 1,
           totalPages: 1,
-          totalPosts: 0
+          totalPosts: 0,
         };
       }
-      
+
       console.error('Failed to fetch feed:', error);
       throw this.handleError(error);
     }
@@ -242,54 +268,67 @@ class PostService {
 
       return await this.retryWithBackoff(async () => {
         console.log('[PostService] Fetching post:', postId);
-        
+
         // Explicitly request comments and ensure user data is populated
         const response = await api.get(`/posts/${postId}?includeComments=true`);
-        
+
         // Log detailed info about the fetched comments
         const commentsCount = response.data.comments?.length || 0;
         const hasSampleComment = commentsCount > 0;
-        const sampleComment = hasSampleComment ? response.data.comments[0] : null;
-        
+        const sampleComment = hasSampleComment
+          ? response.data.comments[0]
+          : null;
+
         console.log('[PostService] Post fetched with comments:', {
           postId: response.data._id,
           commentsCount,
           hasSampleComment,
           sampleCommentHasUser: hasSampleComment && !!sampleComment.user,
-          sampleCommentHasUsername: hasSampleComment && !!sampleComment.user?.username,
-          repliesCount: hasSampleComment ? (sampleComment.replies?.length || 0) : 0
+          sampleCommentHasUsername:
+            hasSampleComment && !!sampleComment.user?.username,
+          repliesCount: hasSampleComment
+            ? sampleComment.replies?.length || 0
+            : 0,
         });
-        
+
         // Ensure comments array is initialized
         if (!response.data.comments) {
           response.data.comments = [];
         } else {
           // Make sure each comment has a properly initialized replies array and valid user object
-          response.data.comments = response.data.comments.map((comment: any) => {
-            // Ensure replies is an array
-            if (!comment.replies) {
-              comment.replies = [];
-            }
-            
-            // Ensure each reply has a valid user object
-            comment.replies = comment.replies.map((reply: any) => {
-              if (!reply.user) {
-                console.warn('[PostService] Reply missing user object:', reply._id);
-                reply.user = { username: 'Unknown', profilePicture: null };
+          response.data.comments = response.data.comments.map(
+            (comment: any) => {
+              // Ensure replies is an array
+              if (!comment.replies) {
+                comment.replies = [];
               }
-              return reply;
-            });
-            
-            // Ensure comment has a valid user object
-            if (!comment.user) {
-              console.warn('[PostService] Comment missing user object:', comment._id);
-              comment.user = { username: 'Unknown', profilePicture: null };
+
+              // Ensure each reply has a valid user object
+              comment.replies = comment.replies.map((reply: any) => {
+                if (!reply.user) {
+                  console.warn(
+                    '[PostService] Reply missing user object:',
+                    reply._id
+                  );
+                  reply.user = { username: 'Unknown', profilePicture: null };
+                }
+                return reply;
+              });
+
+              // Ensure comment has a valid user object
+              if (!comment.user) {
+                console.warn(
+                  '[PostService] Comment missing user object:',
+                  comment._id
+                );
+                comment.user = { username: 'Unknown', profilePicture: null };
+              }
+
+              return comment;
             }
-            
-            return comment;
-          });
+          );
         }
-        
+
         return response.data;
       });
     } catch (error) {
@@ -298,7 +337,11 @@ class PostService {
     }
   }
 
-  async getExplorePosts(page: number = 1, useTrending: boolean = false, forceRefresh: boolean = false): Promise<PostsResponse> {
+  async getExplorePosts(
+    page: number = 1,
+    useTrending: boolean = false,
+    forceRefresh: boolean = false
+  ): Promise<PostsResponse> {
     try {
       // Only cancel previous requests for page 1 refreshes or when force refreshing
       if (page === 1 || forceRefresh) {
@@ -308,7 +351,7 @@ class PostService {
           this.currentExploreRequest.abort();
           this.currentExploreRequest = undefined;
         }
-  
+
         // Create new abort controller for this request
         this.currentExploreRequest = new AbortController();
       }
@@ -319,32 +362,35 @@ class PostService {
         const endpoint = useTrending ? 'engagement/trending' : 'posts/explore';
         console.log(`[PostService] Fetching explore posts from ${endpoint}`, {
           page,
-          forceRefresh
+          forceRefresh,
         });
-        
+
         // Create request params
-        const params: Record<string, any> = { 
+        const params: Record<string, any> = {
           page,
-          limit: 30 // Match getFeed's page size for better performance
+          limit: 30, // Match getFeed's page size for better performance
         };
-        
+
         // Add cache-busting parameter if forceRefresh is true
         if (forceRefresh) {
           params._nocache = Date.now(); // Add timestamp to bypass any server/CDN caching
         }
-        
-        const response = await api.get(endpoint, { 
+
+        const response = await api.get(endpoint, {
           params,
-          signal: (page === 1 || forceRefresh) ? this.currentExploreRequest?.signal : undefined,
+          signal:
+            page === 1 || forceRefresh
+              ? this.currentExploreRequest?.signal
+              : undefined,
           // Add timeout to prevent hanging requests
-          timeout: 10000
+          timeout: 10000,
         });
-        
+
         // Clear the request reference after completion
         if (page === 1 || forceRefresh) {
           this.currentExploreRequest = undefined;
         }
-        
+
         return response.data;
       });
     } catch (error) {
@@ -356,83 +402,109 @@ class PostService {
           posts: [],
           currentPage: page,
           totalPages: 1,
-          totalPosts: 0
+          totalPosts: 0,
         };
       }
-      
+
       console.error('Failed to fetch explore posts:', error);
       throw this.handleError(error);
     }
   }
-  
+
   /**
    * Get trending posts for a specific hashtag
    */
-  async getTrendingPostsByHashtag(hashtag: string, page: number = 1): Promise<PostsResponse> {
+  async getTrendingPostsByHashtag(
+    hashtag: string,
+    page: number = 1
+  ): Promise<PostsResponse> {
     try {
       return await this.retryWithBackoff(async () => {
         // Remove # symbol if present
-        const normalizedHashtag = hashtag.startsWith('#') ? hashtag.substring(1) : hashtag;
-        
+        const normalizedHashtag = hashtag.startsWith('#')
+          ? hashtag.substring(1)
+          : hashtag;
+
         // Remove leading slash to avoid double slashes
-        const response = await api.get(`engagement/trending/hashtag/${normalizedHashtag}`, {
-          params: { page }
-        });
+        const response = await api.get(
+          `engagement/trending/hashtag/${normalizedHashtag}`,
+          {
+            params: { page },
+          }
+        );
         return response.data;
       });
     } catch (error) {
-      console.error(`Failed to fetch trending posts for hashtag #${hashtag}:`, error);
+      console.error(
+        `Failed to fetch trending posts for hashtag #${hashtag}:`,
+        error
+      );
       throw this.handleError(error);
     }
   }
-  
+
   /**
    * Get recent posts for a specific hashtag
    */
-  async getRecentPostsByHashtag(hashtag: string, page: number = 1): Promise<PostsResponse> {
+  async getRecentPostsByHashtag(
+    hashtag: string,
+    page: number = 1
+  ): Promise<PostsResponse> {
     try {
       return await this.retryWithBackoff(async () => {
         // Remove # symbol if present
-        const normalizedHashtag = hashtag.startsWith('#') ? hashtag.substring(1) : hashtag;
-        
+        const normalizedHashtag = hashtag.startsWith('#')
+          ? hashtag.substring(1)
+          : hashtag;
+
         // First try the dedicated hashtag route
         try {
-          const response = await api.get(`hashtags/search/${normalizedHashtag}`, {
-            params: { page }
-          });
+          const response = await api.get(
+            `hashtags/search/${normalizedHashtag}`,
+            {
+              params: { page },
+            }
+          );
           return response.data;
         } catch (err) {
           // Fall back to filtering posts by hashtag
           console.log('Fallback to filtering posts by hashtag');
           const allPosts = await api.get('posts', {
-            params: { 
-              page, 
-              limit: 100
-            }
+            params: {
+              page,
+              limit: 100,
+            },
           });
-          
+
           // Filter manually for posts with matching hashtag
           const filteredPosts = allPosts.data.posts.filter((post: any) => {
-            return post.hashtags && post.hashtags.some((tag: string) => 
-              tag.toLowerCase() === normalizedHashtag.toLowerCase()
+            return (
+              post.hashtags &&
+              post.hashtags.some(
+                (tag: string) =>
+                  tag.toLowerCase() === normalizedHashtag.toLowerCase()
+              )
             );
           });
-          
+
           return {
             posts: filteredPosts,
             currentPage: page,
             totalPages: 1,
             totalPosts: filteredPosts.length,
-            hashtag: normalizedHashtag
+            hashtag: normalizedHashtag,
           };
         }
       });
     } catch (error) {
-      console.error(`Failed to fetch recent posts for hashtag #${hashtag}:`, error);
+      console.error(
+        `Failed to fetch recent posts for hashtag #${hashtag}:`,
+        error
+      );
       throw this.handleError(error);
     }
   }
-  
+
   /**
    * Track when a post is viewed to update engagement metrics
    */
@@ -446,7 +518,7 @@ class PostService {
       console.error('Failed to track post view:', error);
     }
   }
-  
+
   /**
    * Track when a post is shared to update engagement metrics
    */
@@ -461,27 +533,36 @@ class PostService {
     }
   }
 
-  async getUserPosts(username?: string, page: number = 1): Promise<PostsResponse> {
+  async getUserPosts(
+    username?: string,
+    page: number = 1
+  ): Promise<PostsResponse> {
     try {
-      console.log('[PostService] Fetching posts for user:', username || 'current user');
-      
+      console.log(
+        '[PostService] Fetching posts for user:',
+        username || 'current user'
+      );
+
       return await this.retryWithBackoff(async () => {
         const endpoint = username ? `/posts/user/${username}` : '/posts/me';
         console.log('[PostService] Using endpoint:', endpoint);
-        
+
         const response = await api.get(endpoint, {
-          params: { page }
+          params: { page },
         });
-        
+
         // Log the raw response first
         console.log('[PostService] Raw response:', response.data);
-        
+
         // Validate response structure
         if (!response.data || !Array.isArray(response.data.posts)) {
-          console.error('[PostService] Invalid response structure:', response.data);
+          console.error(
+            '[PostService] Invalid response structure:',
+            response.data
+          );
           throw new Error('Invalid response format from server');
         }
-        
+
         // Transform response to ensure consistent format
         const transformedResponse: PostsResponse = {
           posts: response.data.posts.map((post: any) => ({
@@ -498,18 +579,18 @@ class PostService {
             comments: post.comments || [],
             commentsCount: post.commentsCount || 0,
             createdAt: post.createdAt,
-            updatedAt: post.updatedAt
+            updatedAt: post.updatedAt,
           })),
           currentPage: response.data.currentPage || 1,
           totalPages: response.data.totalPages || 1,
-          totalPosts: response.data.totalPosts || 0
+          totalPosts: response.data.totalPosts || 0,
         };
-        
+
         console.log('[PostService] Transformed response:', {
           postsCount: transformedResponse.posts.length,
-          firstPost: transformedResponse.posts[0]
+          firstPost: transformedResponse.posts[0],
         });
-        
+
         return transformedResponse;
       });
     } catch (error) {
@@ -548,7 +629,7 @@ class PostService {
     try {
       return await this.retryWithBackoff(async () => {
         const response = await api.get('/saved-posts', {
-          params: { page }
+          params: { page },
         });
         return response.data;
       });
@@ -558,7 +639,9 @@ class PostService {
     }
   }
 
-  async checkSavedStatus(postId: string): Promise<{ saved: boolean, bookmarked: boolean }> {
+  async checkSavedStatus(
+    postId: string
+  ): Promise<{ saved: boolean; bookmarked: boolean }> {
     try {
       return await this.retryWithBackoff(async () => {
         const response = await api.get(`/saved-posts/${postId}/check`);
@@ -566,7 +649,7 @@ class PostService {
         // to handle different property naming conventions
         return {
           saved: response.data.saved || false,
-          bookmarked: response.data.saved || response.data.bookmarked || false
+          bookmarked: response.data.saved || response.data.bookmarked || false,
         };
       });
     } catch (error) {
@@ -621,14 +704,16 @@ class PostService {
       }
 
       // Debug logging for FormData contents
-      console.log('[PostService] Scheduling post FormData parts before adding date:');
+      console.log(
+        '[PostService] Scheduling post FormData parts before adding date:'
+      );
       try {
         const parts = [...(data as any)._parts];
         for (const [key, value] of parts) {
           if (typeof value === 'object' && value !== null) {
             console.log(`  ${key}: [Object]`, {
               type: value.type,
-              uri: value.uri ? value.uri.substring(0, 30) + '...' : undefined
+              uri: value.uri ? value.uri.substring(0, 30) + '...' : undefined,
             });
           } else {
             console.log(`  ${key}: ${value}`);
@@ -640,13 +725,13 @@ class PostService {
 
       // Add scheduledFor field to the formData
       data.append('scheduledFor', scheduledDate);
-      
+
       const endpoint = '/posts/schedule'; // Add leading slash for consistency with other endpoints
-      
+
       const headers = {
-        'Accept': 'application/json',
+        Accept: 'application/json',
         // Let Axios set the Content-Type header automatically for FormData
-        // 'Content-Type': 'multipart/form-data' 
+        // 'Content-Type': 'multipart/form-data'
       };
 
       console.log('[PostService] Scheduling post for:', scheduledDate);
@@ -654,26 +739,31 @@ class PostService {
       // Create a clean FormData object with just the essential fields
       // This helps avoid sending duplicate fields that might cause "Too many files" error
       let cleanedData: FormData;
-      
+
       try {
         cleanedData = new FormData();
         const parts = [...(data as any)._parts];
-        
+
         // Find the media file entry
         const mediaEntry = parts.find(([key]) => key === 'media');
         if (mediaEntry) {
           cleanedData.append('media', mediaEntry[1]);
         }
-        
+
         // Add required text fields
-        const requiredFields = ['content', 'mediaType', 'caption', 'scheduledFor'];
+        const requiredFields = [
+          'content',
+          'mediaType',
+          'caption',
+          'scheduledFor',
+        ];
         for (const field of requiredFields) {
           const entry = parts.find(([key]) => key === field);
           if (entry) {
             cleanedData.append(field, entry[1]);
           }
         }
-        
+
         // Add any remaining important fields except duplicates
         const optionalFields = ['hashtags', 'mentions', 'location'];
         for (const field of optionalFields) {
@@ -709,7 +799,7 @@ class PostService {
             onProgress?.(progress);
             console.log(`Upload Progress: ${Math.round(progress * 100)}%`);
           }
-        }
+        },
       });
 
       const result = response.data;
@@ -731,10 +821,14 @@ class PostService {
     }
   }
 
-  async updateScheduledPost(postId: string, scheduledDate: string): Promise<Post> {
+  async updateScheduledPost(
+    postId: string,
+    scheduledDate: string
+  ): Promise<Post> {
     try {
-      const response = await api.put(`/posts/${postId}/schedule`, { // Added leading slash
-        scheduledFor: scheduledDate
+      const response = await api.put(`/posts/${postId}/schedule`, {
+        // Added leading slash
+        scheduledFor: scheduledDate,
       });
       return response.data;
     } catch (error) {
@@ -742,7 +836,7 @@ class PostService {
       throw this.handleError(error);
     }
   }
-  
+
   async cancelScheduledPost(postId: string): Promise<void> {
     try {
       await api.delete(`/posts/${postId}/schedule`);
@@ -752,57 +846,72 @@ class PostService {
     }
   }
 
-  async addComment(postId: string, content: string, replyToId?: string): Promise<Post> {
+  async addComment(
+    postId: string,
+    content: string,
+    replyToId?: string
+  ): Promise<Post> {
     try {
-      console.log(`[PostService] Adding ${replyToId ? 'reply' : 'comment'} to post ${postId}`, {
-        replyToId: replyToId || 'none',
-        contentLength: content.length
-      });
-      
+      console.log(
+        `[PostService] Adding ${replyToId ? 'reply' : 'comment'} to post ${postId}`,
+        {
+          replyToId: replyToId || 'none',
+          contentLength: content.length,
+        }
+      );
+
       return await this.retryWithBackoff(
         async () => {
           try {
             // Send the comment to the server
             const response = await api.post(`/posts/${postId}/comments`, {
               content,
-              replyToId
+              replyToId,
             });
-            
-            console.log(`[PostService] Successfully added ${replyToId ? 'reply' : 'comment'}`);
-            
+
+            console.log(
+              `[PostService] Successfully added ${replyToId ? 'reply' : 'comment'}`
+            );
+
             // Process the response to ensure correct parent-child relationships for replies
             if (replyToId && response.data.comments) {
               // Find the newly added reply
-              const newReply = response.data.comments.find((c: any) => 
-                c.content === content && 
-                !c.parentCommentId // It will be at the top level initially
+              const newReply = response.data.comments.find(
+                (c: any) => c.content === content && !c.parentCommentId // It will be at the top level initially
               );
-              
+
               if (newReply) {
-                console.log(`[PostService] Found new reply: ${newReply._id}, applying parentCommentId`);
-                
+                console.log(
+                  `[PostService] Found new reply: ${newReply._id}, applying parentCommentId`
+                );
+
                 // Add the parentCommentId to the reply for proper nesting
-                const processedComments = response.data.comments.map((c: any) => {
-                  if (c._id === newReply._id) {
-                    return { ...c, parentCommentId: replyToId };
+                const processedComments = response.data.comments.map(
+                  (c: any) => {
+                    if (c._id === newReply._id) {
+                      return { ...c, parentCommentId: replyToId };
+                    }
+                    return c;
                   }
-                  return c;
-                });
-                
+                );
+
                 // Return the updated post with properly structured comments
                 return { ...response.data, comments: processedComments };
               }
             }
-            
+
             // Return the original response if no processing was needed
             return response.data;
           } catch (innerError: any) {
-            console.error(`[PostService] Error adding ${replyToId ? 'reply' : 'comment'}:`, {
-              error: innerError,
-              message: innerError.message,
-              response: innerError.response?.data,
-              status: innerError.response?.status
-            });
+            console.error(
+              `[PostService] Error adding ${replyToId ? 'reply' : 'comment'}:`,
+              {
+                error: innerError,
+                message: innerError.message,
+                response: innerError.response?.data,
+                status: innerError.response?.status,
+              }
+            );
             throw innerError;
           }
         },
@@ -815,7 +924,7 @@ class PostService {
         error: error.error,
         message: error.message,
         response: error.response?.data,
-        status: error.response?.status
+        status: error.response?.status,
       });
       throw this.handleError(error);
     }
@@ -823,27 +932,37 @@ class PostService {
 
   async deleteComment(postId: string, commentId: string): Promise<Post> {
     try {
-      return await this.retryWithBackoff(async () => {
-        // Use a consistent URL format with leading slash
-        console.log(`Deleting comment: postId=${postId}, commentId=${commentId}`);
-        
-        // Fix URL format to use leading slash (baseURL should not end with slash)
-        const response = await api.delete(`/posts/${postId}/comments/${commentId}`);
-        
-        // Log response for debugging
-        console.log(`[PostService] Comment deletion successful, post has ${response.data.comments?.length || 0} comments remaining`);
-        
-        return response.data;
-      }, 4, 2000); // Increase to 4 retries with 2 second base delay
+      return await this.retryWithBackoff(
+        async () => {
+          // Use a consistent URL format with leading slash
+          console.log(
+            `Deleting comment: postId=${postId}, commentId=${commentId}`
+          );
+
+          // Fix URL format to use leading slash (baseURL should not end with slash)
+          const response = await api.delete(
+            `/posts/${postId}/comments/${commentId}`
+          );
+
+          // Log response for debugging
+          console.log(
+            `[PostService] Comment deletion successful, post has ${response.data.comments?.length || 0} comments remaining`
+          );
+
+          return response.data;
+        },
+        4,
+        2000
+      ); // Increase to 4 retries with 2 second base delay
     } catch (error: any) {
       console.error('Error submitting comment:', error);
-      
+
       // Detailed error logging
       if (error.response) {
         console.error('Error response data:', error.response.data);
         console.error('Error response status:', error.response.status);
       }
-      
+
       throw this.handleError(error);
     }
   }
@@ -873,13 +992,13 @@ class PostService {
           notificationType = notificationData.type;
       }
 
-    await this.retryWithBackoff(async () => {
-      await api.post('/notifications', {
-        type: notificationType,
-        comment: notificationData.commentId,
-        recipientId: notificationData.userId
+      await this.retryWithBackoff(async () => {
+        await api.post('/notifications', {
+          type: notificationType,
+          comment: notificationData.commentId,
+          recipientId: notificationData.userId,
+        });
       });
-    });
     } catch (error) {
       console.error('Failed to send notification:', error);
       throw this.handleError(error);
@@ -887,26 +1006,28 @@ class PostService {
   }
 
   async createPost(
-    data: FormData | {
-    timeout?: number;
-    adjustments?: {
-      brightness: number;
-      contrast: number;
-      saturation: number;
-      sharpness: number;
-      temperature: number;
-    };
-    caption: string;
-    filterType?: string;
-    hashtags: string[];
-    image: {
-      name: string;
-      type: string;
-      uri: string;
-    };
-    location?: string;
-    mentions: string[];
-  },
+    data:
+      | FormData
+      | {
+          timeout?: number;
+          adjustments?: {
+            brightness: number;
+            contrast: number;
+            saturation: number;
+            sharpness: number;
+            temperature: number;
+          };
+          caption: string;
+          filterType?: string;
+          hashtags: string[];
+          image: {
+            name: string;
+            type: string;
+            uri: string;
+          };
+          location?: string;
+          mentions: string[];
+        },
     onProgress?: (progress: number) => void,
     onSuccess?: () => void
   ): Promise<Post> {
@@ -917,28 +1038,28 @@ class PostService {
       }
 
       return await this.retryWithBackoff(async () => {
-      // Use the dedicated image upload endpoint
-      const endpoint = '/posts/image';
-      
-      const headers = { 'Accept': 'application/json' }; // Remove explicit Content-Type
+        // Use the dedicated image upload endpoint
+        const endpoint = '/posts/image';
 
-      // Ensure we're using FormData for image uploads
-      if (!(data instanceof FormData)) {
-        throw new Error('Image uploads require FormData');
-      }
+        const headers = { Accept: 'application/json' }; // Remove explicit Content-Type
 
-      // Log request details for debugging
-      console.log('[PostService] Creating image post:', {
-        endpoint,
-        headers,
-        formData: [...(data as any)._parts].map(([key, value]) => ({
-          key,
-          type: typeof value,
-          value: typeof value === 'string' ? value : '[File or Object]'
-        }))
-      });
+        // Ensure we're using FormData for image uploads
+        if (!(data instanceof FormData)) {
+          throw new Error('Image uploads require FormData');
+        }
 
-      const response = await api.post(endpoint, data, {
+        // Log request details for debugging
+        console.log('[PostService] Creating image post:', {
+          endpoint,
+          headers,
+          formData: [...(data as any)._parts].map(([key, value]) => ({
+            key,
+            type: typeof value,
+            value: typeof value === 'string' ? value : '[File or Object]',
+          })),
+        });
+
+        const response = await api.post(endpoint, data, {
           headers,
           timeout: 30000, // 30 seconds timeout
           onUploadProgress: (progressEvent) => {
@@ -947,7 +1068,7 @@ class PostService {
               onProgress?.(progress);
               console.log(`Upload Progress: ${Math.round(progress * 100)}%`);
             }
-          }
+          },
         });
 
         const result = response.data;
@@ -967,8 +1088,8 @@ class PostService {
             url: error.config?.url,
             method: error.config?.method,
             headers: error.config?.headers,
-            data: error.config?.data
-          }
+            data: error.config?.data,
+          },
         });
 
         // Log FormData contents if available
@@ -987,7 +1108,9 @@ class PostService {
     }
   }
 
-  async createMicroblogPreviewPost(formData: FormData & { content?: string }): Promise<Post> {
+  async createMicroblogPreviewPost(
+    formData: FormData & { content?: string }
+  ): Promise<Post> {
     try {
       // Log the FormData parts for debugging
       console.log('Creating microblog post with FormData:');
@@ -1011,8 +1134,10 @@ class PostService {
       let theme = 'light';
       try {
         // Try to get the theme from AsyncStorage (React Native)
-        const savedTheme = await AsyncStorage.getItem('@vestige_theme_preference');
-        if (savedTheme === 'dark' || savedTheme === 'light') {
+        const savedTheme = await AsyncStorage.getItem(
+          '@vestige_theme_preference'
+        );
+        if (savedthemeMode === 'dark' || savedTheme === 'light') {
           theme = savedTheme;
         } else {
           // Fallback to checking platform color scheme
@@ -1048,30 +1173,39 @@ class PostService {
       newFormData.append('mediaType', 'microblog');
       // --- End FormData Rebuild ---
 
-      console.log(`Creating microblog post with theme: ${theme} and forced mediaType: microblog`);
+      console.log(
+        `Creating microblog post with theme: ${theme} and forced mediaType: microblog`
+      );
       // Log the final parts being sent
       console.log('[PostService] Final FormData parts for microblog:');
-       try {
-         const finalParts = [...(newFormData as any)._parts];
-         finalParts.forEach(([key, value]) => {
-            // Basic logging to avoid large objects in console
-            console.log(`  ${key}: ${typeof value === 'object' ? '[Object/File]' : value}`);
-         });
-       } catch (e) { console.error('Error logging final FormData parts:', e); }
+      try {
+        const finalParts = [...(newFormData as any)._parts];
+        finalParts.forEach(([key, value]) => {
+          // Basic logging to avoid large objects in console
+          console.log(
+            `  ${key}: ${typeof value === 'object' ? '[Object/File]' : value}`
+          );
+        });
+      } catch (e) {
+        console.error('Error logging final FormData parts:', e);
+      }
 
       // --- START: Final check before sending ---
-      console.log('[PostService] Sending microblog request to /posts with final FormData.');
+      console.log(
+        '[PostService] Sending microblog request to /posts with final FormData.'
+      );
       // --- END: Final check ---
 
       return await this.retryWithBackoff(async () => {
         // Use the standard post creation endpoint instead of the preview endpoint
         // This ensures the post is actually saved to the database
-        const response = await api.post('posts', newFormData, { // Use the rebuilt FormData
+        const response = await api.post('posts', newFormData, {
+          // Use the rebuilt FormData
           headers: {
             // Let Axios handle Content-Type for FormData
-            // 'Content-Type': 'multipart/form-data', 
-            Accept: 'application/json'
-          }
+            // 'Content-Type': 'multipart/form-data',
+            Accept: 'application/json',
+          },
         });
         return response.data;
       });
@@ -1090,7 +1224,7 @@ class PostService {
       title: string;
       thumbnailUri: string;
     };
-    attachments?: Array<{ type: 'photo' | 'link', uri: string }>;
+    attachments?: Array<{ type: 'photo' | 'link'; uri: string }>;
     hashtags?: string[];
     mentions?: string[];
   }): Promise<Post> {
@@ -1115,14 +1249,14 @@ class PostService {
 
       console.log('Creating video post with data:', postData);
 
-    return await this.retryWithBackoff(async () => {
-      // Send the mediaType received in postData to the backend
-      const response = await api.post('/posts/video', {
-        type: 'video', // Content type is still 'video'
-        mediaType: postData.mediaType, // Use the passed mediaType ('video' or 'six')
-        content: postData.content,
-        hashtags: postData.hashtags || [],
-        mentions: postData.mentions || []
+      return await this.retryWithBackoff(async () => {
+        // Send the mediaType received in postData to the backend
+        const response = await api.post('/posts/video', {
+          type: 'video', // Content type is still 'video'
+          mediaType: postData.mediaType, // Use the passed mediaType ('video' or 'six')
+          content: postData.content,
+          hashtags: postData.hashtags || [],
+          mentions: postData.mentions || [],
         });
         console.log('Video post creation response:', response.data);
         return response.data;
@@ -1135,12 +1269,14 @@ class PostService {
 
   // --- New methods for Shared Video ---
 
-  async getVideoThumbnail(url: string): Promise<{ thumbnailUrl: string; title: string }> {
+  async getVideoThumbnail(
+    url: string
+  ): Promise<{ thumbnailUrl: string; title: string }> {
     try {
       console.log('[PostService] Fetching thumbnail for URL:', url);
       // Use GET request with query parameter for URL
-      const response = await api.get('/posts/video-thumbnail', { 
-        params: { url } 
+      const response = await api.get('/posts/video-thumbnail', {
+        params: { url },
       });
       console.log('[PostService] Thumbnail response:', response.data);
       return response.data;
@@ -1148,15 +1284,17 @@ class PostService {
       console.error('Failed to fetch video thumbnail:', error);
       // Return null or throw a specific error if thumbnail not found (404)
       if (error instanceof AxiosError && error.response?.status === 404) {
-        throw new Error('Could not automatically fetch thumbnail for this URL.');
+        throw new Error(
+          'Could not automatically fetch thumbnail for this URL.'
+        );
       }
       throw this.handleError(error);
     }
   }
 
-  async createSharedVideoPost(data: { 
-    videoUrl: string; 
-    thumbnailUrl: string; 
+  async createSharedVideoPost(data: {
+    videoUrl: string;
+    thumbnailUrl: string;
     caption?: string;
     hashtags?: string[];
     mentions?: string[];
@@ -1164,7 +1302,10 @@ class PostService {
     try {
       console.log('[PostService] Creating shared video post:', data);
       const response = await api.post('/posts/share-video', data);
-      console.log('[PostService] Shared video post creation response:', response.data);
+      console.log(
+        '[PostService] Shared video post creation response:',
+        response.data
+      );
       return response.data;
     } catch (error) {
       console.error('Failed to create shared video post:', error);
@@ -1173,7 +1314,6 @@ class PostService {
   }
 
   // --- End new methods ---
-
 
   async createTextPost(postData: {
     mediaType: 'text';
@@ -1186,7 +1326,7 @@ class PostService {
       formatting?: Array<{ type: string; start: number; end: number }>;
       location?: string;
     };
-    attachments?: Array<{ type: 'photo' | 'link', uri: string }>;
+    attachments?: Array<{ type: 'photo' | 'link'; uri: string }>;
     hashtags?: string[];
     mentions?: string[];
   }): Promise<Post> {
@@ -1203,19 +1343,22 @@ class PostService {
       console.log('Creating text post with data:', postData);
 
       // If it's a longform post with a cover image attachment
-      if (postData.content.format === 'longform' && postData.attachments?.[0]?.type === 'photo') {
+      if (
+        postData.content.format === 'longform' &&
+        postData.attachments?.[0]?.type === 'photo'
+      ) {
         const formData = new FormData();
-        
+
         // Add the cover image
         const coverImage = postData.attachments[0];
-        
+
         // @ts-ignore: React Native specific
         formData.append('media', {
           uri: coverImage.uri,
           type: 'image/jpeg',
-          name: 'cover-image.jpg'
+          name: 'cover-image.jpg',
         });
-        
+
         // Add the post data
         formData.append('content', JSON.stringify(postData.content));
         formData.append('mediaType', postData.mediaType);
@@ -1236,7 +1379,7 @@ class PostService {
             content: postData.content,
             caption: postData.content.body.trim(),
             hashtags: postData.hashtags || [],
-            mentions: postData.mentions || []
+            mentions: postData.mentions || [],
           });
           console.log('Text post creation response:', response.data);
           return response.data;
@@ -1254,23 +1397,32 @@ class PostService {
       message: error.message,
       response: error.response?.data,
       status: error.response?.status,
-      code: error.code
+      code: error.code,
     });
 
     // Handle special feature unavailable errors
     if (error.message?.startsWith('POST_SCHEDULING_NOT_AVAILABLE:')) {
-      const cleanMessage = error.message.split('POST_SCHEDULING_NOT_AVAILABLE:')[1];
+      const cleanMessage = error.message.split(
+        'POST_SCHEDULING_NOT_AVAILABLE:'
+      )[1];
       return new Error(cleanMessage || 'Post scheduling is not available yet.');
     }
 
-    if (error.message === 'Network request failed' || error.code === 'ECONNABORTED') {
-      return new Error('Network error: Unable to connect to the server. Please check your connection and try again.');
+    if (
+      error.message === 'Network request failed' ||
+      error.code === 'ECONNABORTED'
+    ) {
+      return new Error(
+        'Network error: Unable to connect to the server. Please check your connection and try again.'
+      );
     }
-    
+
     if (error instanceof AxiosError) {
       if (error.response?.status === 401) {
         if (error.response.data?.code === 'USER_DELETED') {
-          return new Error('Your account has been deleted. Please sign up for a new account if you wish to continue using the service.');
+          return new Error(
+            'Your account has been deleted. Please sign up for a new account if you wish to continue using the service.'
+          );
         }
         return new Error('Session expired. Please log in again.');
       }
@@ -1282,11 +1434,13 @@ class PostService {
       if (error.response?.status === 500) {
         return new Error('Server error. Please try again later.');
       }
-      
+
       if (error.response?.data?.errors?.[0]) {
-        return new Error(error.response.data.errors[0].message || error.response.data.errors[0]);
+        return new Error(
+          error.response.data.errors[0].message || error.response.data.errors[0]
+        );
       }
-      
+
       if (error.response?.data?.message) {
         return new Error(error.response.data.message);
       }
@@ -1295,11 +1449,11 @@ class PostService {
         return new Error(error.response.data.error);
       }
     }
-    
+
     if (error.message) {
       return new Error(error.message);
     }
-    
+
     return new Error('An unexpected error occurred. Please try again.');
   }
 }

@@ -21,10 +21,11 @@ import draftService from '../services/draftService';
 import { useRoute } from '@react-navigation/native';
 
 const DraftsScreen: React.FC = () => {
-  const navigation = useNavigation<MainStackScreenProps<'Drafts'>['navigation']>();
+  const navigation =
+    useNavigation<MainStackScreenProps<'Drafts'>['navigation']>();
   const route = useRoute<MainStackScreenProps<'Drafts'>['route']>();
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   const [drafts, setDrafts] = useState<DraftPreview[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -58,7 +59,7 @@ const DraftsScreen: React.FC = () => {
             caption: newDraft.caption,
             location: newDraft.location,
             createdAt: newDraft.timestamp,
-            updatedAt: newDraft.timestamp
+            updatedAt: newDraft.timestamp,
           };
           await draftService.createDraft(draft);
           // Reload drafts to show the new one
@@ -79,60 +80,61 @@ const DraftsScreen: React.FC = () => {
     loadDrafts();
   }, [loadDrafts]);
 
-  const handleEditDraft = useCallback(async (draftId: string) => {
-    try {
-      const draft = await draftService.getDraft(draftId);
-      if (!draft) {
-        throw new Error('Draft not found');
-      }
+  const handleEditDraft = useCallback(
+    async (draftId: string) => {
+      try {
+        const draft = await draftService.getDraft(draftId);
+        if (!draft) {
+          throw new Error('Draft not found');
+        }
 
-      // Navigate to PostReview with all draft data
-      navigation.navigate('PostReview', {
-        images: draft.images.map(image => ({
-          ...image,
-          adjustments: image.adjustments || {
-            brightness: 0,
-            contrast: 0,
-            saturation: 0,
-            temperature: 0,
-            fade: 0,
-            highlights: 0,
-            shadows: 0,
-            vignette: 0
-          },
-          filter: image.filter || 'normal'
-        })),
-        caption: draft.caption,
-        location: draft.location,
-        draftId
-      });
-    } catch (error) {
-      console.error('[DraftsScreen] Failed to edit draft:', error);
-      Alert.alert('Error', 'Failed to load draft');
-    }
-  }, [navigation]);
+        // Navigate to PostReview with all draft data
+        navigation.navigate('PostReview', {
+          images: draft.images.map((image) => ({
+            ...image,
+            adjustments: image.adjustments || {
+              brightness: 0,
+              contrast: 0,
+              saturation: 0,
+              temperature: 0,
+              fade: 0,
+              highlights: 0,
+              shadows: 0,
+              vignette: 0,
+            },
+            filter: image.filter || 'normal',
+          })),
+          caption: draft.caption,
+          location: draft.location,
+          draftId,
+        });
+      } catch (error) {
+        console.error('[DraftsScreen] Failed to edit draft:', error);
+        Alert.alert('Error', 'Failed to load draft');
+      }
+    },
+    [navigation]
+  );
 
   const handleDeleteDraft = useCallback((draft: DraftPreview) => {
-    Alert.alert(
-      'Delete Draft',
-      'Are you sure you want to delete this draft?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await draftService.deleteDraft(draft.id);
-              setDrafts(prevDrafts => prevDrafts.filter(d => d.id !== draft.id));
-            } catch (error) {
-              console.error('[DraftsScreen] Failed to delete draft:', error);
-              Alert.alert('Error', 'Failed to delete draft');
-            }
-          },
+    Alert.alert('Delete Draft', 'Are you sure you want to delete this draft?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await draftService.deleteDraft(draft.id);
+            setDrafts((prevDrafts) =>
+              prevDrafts.filter((d) => d.id !== draft.id)
+            );
+          } catch (error) {
+            console.error('[DraftsScreen] Failed to delete draft:', error);
+            Alert.alert('Error', 'Failed to delete draft');
+          }
         },
-      ]
-    );
+      },
+    ]);
   }, []);
 
   // Keep track of open swipeable items to close them when another one is opened
@@ -149,7 +151,7 @@ const DraftsScreen: React.FC = () => {
       outputRange: [0, 80],
       extrapolate: 'clamp',
     });
-    
+
     // Add scale animation for better feedback
     const scale = progress.interpolate({
       inputRange: [0, 1],
@@ -169,10 +171,7 @@ const DraftsScreen: React.FC = () => {
         style={[
           styles.deleteActionContainer,
           {
-            transform: [
-              { translateX: trans },
-              { scale: scale }
-            ],
+            transform: [{ translateX: trans }, { scale: scale }],
             opacity: opacity,
           },
         ]}
@@ -182,73 +181,91 @@ const DraftsScreen: React.FC = () => {
           onPress={() => handleDeleteDraft(draft)}
           activeOpacity={0.8}
         >
-          <MaterialCommunityIcons name="trash-can-outline" size={24} color="#FFFFFF" />
+          <MaterialCommunityIcons
+            name="trash-can-outline"
+            size={24}
+            color="#FFFFFF"
+          />
           <Text style={styles.actionText}>Delete</Text>
         </TouchableOpacity>
       </Animated.View>
     );
   };
 
-  const renderDraftItem = useCallback(({ item: draft }: { item: DraftPreview }) => {
-    const date = new Date(draft.updatedAt);
-    const formattedDate = date.toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
+  const renderDraftItem = useCallback(
+    ({ item: draft }: { item: DraftPreview }) => {
+      const date = new Date(draft.updatedAt);
+      const formattedDate = date.toLocaleDateString(undefined, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      });
 
-    return (
-      <Swipeable
-        ref={(ref) => {
-          if (ref) {
-            swipeableRefs.current.set(draft.id, ref);
-          } else {
-            swipeableRefs.current.delete(draft.id);
-          }
-        }}
-        renderRightActions={(progress, dragX) => renderRightActions(progress, dragX, draft)}
-        onSwipeableOpen={() => {
-          // Close other open swipeables
-          swipeableRefs.current.forEach((ref, id) => {
-            if (id !== draft.id) {
-              ref.close();
+      return (
+        <Swipeable
+          ref={(ref) => {
+            if (ref) {
+              swipeableRefs.current.set(draft.id, ref);
+            } else {
+              swipeableRefs.current.delete(draft.id);
             }
-          });
-        }}
-        friction={2} // Add some resistance for better feel
-        overshootRight={false} // Prevent overshooting to the right
-        rightThreshold={30} // Make it easier to trigger
-        containerStyle={styles.swipeableContainer} // Added container style
-      >
-        <TouchableOpacity
-          style={[styles.draftItem, isDark ? styles.draftItemDark : styles.draftItemLight]}
-          onPress={() => handleEditDraft(draft.id)}
-          activeOpacity={0.7}
+          }}
+          renderRightActions={(progress, dragX) =>
+            renderRightActions(progress, dragX, draft)
+          }
+          onSwipeableOpen={() => {
+            // Close other open swipeables
+            swipeableRefs.current.forEach((ref, id) => {
+              if (id !== draft.id) {
+                ref.close();
+              }
+            });
+          }}
+          friction={2} // Add some resistance for better feel
+          overshootRight={false} // Prevent overshooting to the right
+          rightThreshold={30} // Make it easier to trigger
+          containerStyle={styles.swipeableContainer} // Added container style
         >
-          <Image
-            source={{ uri: draft.thumbnailUri }}
-            style={styles.thumbnail}
-            resizeMode="cover"
-          />
-          <View style={styles.draftInfo}>
-            <Text style={[styles.draftTitle, { color: isDark ? '#FFFFFF' : '#000000' }]}>
-              {draft.caption?.slice(0, 50) || 'Untitled Draft'}
-              {(draft.caption?.length || 0) > 50 ? '...' : ''}
-            </Text>
-            <Text style={styles.draftMeta}>
-              {draft.imageCount} {draft.imageCount === 1 ? 'photo' : 'photos'} • {formattedDate}
-            </Text>
-            {draft.location && (
-              <Text style={styles.draftLocation}>
-                <MaterialCommunityIcons name="map-marker" size={14} />
-                {' ' + draft.location}
+          <TouchableOpacity
+            style={[
+              styles.draftItem,
+              isDark ? styles.draftItemDark : styles.draftItemLight,
+            ]}
+            onPress={() => handleEditDraft(draft.id)}
+            activeOpacity={0.7}
+          >
+            <Image
+              source={{ uri: draft.thumbnailUri }}
+              style={styles.thumbnail}
+              resizeMode="cover"
+            />
+            <View style={styles.draftInfo}>
+              <Text
+                style={[
+                  styles.draftTitle,
+                  { color: isDark ? '#FFFFFF' : '#000000' },
+                ]}
+              >
+                {draft.caption?.slice(0, 50) || 'Untitled Draft'}
+                {(draft.caption?.length || 0) > 50 ? '...' : ''}
               </Text>
-            )}
-          </View>
-        </TouchableOpacity>
-      </Swipeable>
-    );
-  }, [handleEditDraft, handleDeleteDraft, isDark]);
+              <Text style={styles.draftMeta}>
+                {draft.imageCount} {draft.imageCount === 1 ? 'photo' : 'photos'}{' '}
+                • {formattedDate}
+              </Text>
+              {draft.location && (
+                <Text style={styles.draftLocation}>
+                  <MaterialCommunityIcons name="map-marker" size={14} />
+                  {' ' + draft.location}
+                </Text>
+              )}
+            </View>
+          </TouchableOpacity>
+        </Swipeable>
+      );
+    },
+    [handleEditDraft, handleDeleteDraft, isDark]
+  );
 
   if (isLoading) {
     return (
@@ -259,8 +276,18 @@ const DraftsScreen: React.FC = () => {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: isDark ? '#000000' : '#FFFFFF' }]}>
-      <View style={[styles.header, { backgroundColor: isDark ? '#000000' : '#FFFFFF' }]}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: isDark ? '#000000' : '#FFFFFF' },
+      ]}
+    >
+      <View
+        style={[
+          styles.header,
+          { backgroundColor: isDark ? '#000000' : '#FFFFFF' },
+        ]}
+      >
         <TouchableOpacity
           onPress={() => navigation.goBack()}
           hitSlop={{ top: 10, right: 10, bottom: 10, left: 10 }}
@@ -272,14 +299,19 @@ const DraftsScreen: React.FC = () => {
             color={isDark ? '#FFFFFF' : '#000000'}
           />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+        <Text
+          style={[
+            styles.headerTitle,
+            { color: isDark ? '#FFFFFF' : '#000000' },
+          ]}
+        >
           Drafts
         </Text>
       </View>
       <FlatList
         data={drafts}
         renderItem={renderDraftItem}
-        keyExtractor={item => item.id}
+        keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
         refreshControl={
           <RefreshControl
@@ -295,7 +327,12 @@ const DraftsScreen: React.FC = () => {
               size={40}
               color={isDark ? '#666666' : '#999999'}
             />
-            <Text style={[styles.emptyText, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+            <Text
+              style={[
+                styles.emptyText,
+                { color: isDark ? '#FFFFFF' : '#000000' },
+              ]}
+            >
               No drafts yet
             </Text>
             <Text style={styles.emptySubtext}>
@@ -350,7 +387,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   headerTitle: {
-    fontFamily:'Roobert-Medium',
+    fontFamily: 'Roobert-Medium',
     fontSize: 20,
     fontWeight: '600',
   },
@@ -385,20 +422,20 @@ const styles = StyleSheet.create({
     marginLeft: 12,
   },
   draftTitle: {
-    fontFamily:'Roobert-Medium',
+    fontFamily: 'Roobert-Medium',
     fontSize: 16,
     marginBottom: 8,
     lineHeight: 22,
   },
   draftMeta: {
-    fontFamily:'Roobert-Regular',
+    fontFamily: 'Roobert-Regular',
     color: '#999999',
     fontSize: 14,
     marginBottom: 6,
     lineHeight: 20,
   },
   draftLocation: {
-    fontFamily:'Roobert-Regular',
+    fontFamily: 'Roobert-Regular',
     color: '#999999',
     fontSize: 14,
     lineHeight: 20,

@@ -1,16 +1,16 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { 
-  View, 
-  Text, 
-  ScrollView, 
-  StyleSheet, 
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
   TouchableOpacity,
   Platform,
   ActivityIndicator,
   TextInput,
   Alert,
   Image,
-  Share
+  Share,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -25,12 +25,13 @@ import ProfileAvatar from '../components/Common/ProfileAvatar';
 type TextPostDetailRouteProp = RouteProp<MainStackParamList, 'TextPostDetail'>;
 
 const TextPostDetailScreen: React.FC = () => {
-  const navigation = useNavigation<NativeStackNavigationProp<MainStackParamList>>();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<MainStackParamList>>();
   const route = useRoute<TextPostDetailRouteProp>();
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   const scrollViewRef = useRef<ScrollView>(null);
-  
+
   const [post, setPost] = useState<Post | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +48,7 @@ const TextPostDetailScreen: React.FC = () => {
   const isTextPost = (content: unknown): content is ExtendedTextPost => {
     if (!content || typeof content !== 'object') return false;
     return (
-      'type' in content && 
+      'type' in content &&
       content.type === 'text' &&
       'title' in content &&
       typeof content.title === 'string'
@@ -56,18 +57,23 @@ const TextPostDetailScreen: React.FC = () => {
 
   const normalizePost = (post: Post): Post => {
     // If content exists but missing type field
-    if (post.content && typeof post.content === 'object' && !('type' in post.content) && ('title' in (post.content as any) || 'body' in (post.content as any))) {
+    if (
+      post.content &&
+      typeof post.content === 'object' &&
+      !('type' in post.content) &&
+      ('title' in (post.content as any) || 'body' in (post.content as any))
+    ) {
       const content = post.content as any;
       return {
         ...post,
         content: {
           type: 'text' as const,
           title: content.title ?? '',
-          body: content.body ?? ''
-        }
+          body: content.body ?? '',
+        },
       };
     }
-    
+
     // If no content but has title/body at root
     if (!post.content && (post.title || post.body)) {
       return {
@@ -75,8 +81,8 @@ const TextPostDetailScreen: React.FC = () => {
         content: {
           type: 'text' as const,
           title: post.title ?? '',
-          body: post.body ?? ''
-        }
+          body: post.body ?? '',
+        },
       };
     }
 
@@ -91,8 +97,8 @@ const TextPostDetailScreen: React.FC = () => {
       content: {
         type: 'text' as const,
         title: '',
-        body: ''
-      }
+        body: '',
+      },
     };
   };
 
@@ -106,11 +112,11 @@ const TextPostDetailScreen: React.FC = () => {
       setError(null);
       const fetchedPost = await postService.getPost(route.params.postId);
       const normalizedPost = normalizePost(fetchedPost);
-      
+
       if (!isTextPost(normalizedPost.content)) {
         throw new Error('Invalid post type');
       }
-      
+
       setPost(normalizedPost);
     } catch (error) {
       console.error('Failed to load post:', error);
@@ -160,7 +166,7 @@ const TextPostDetailScreen: React.FC = () => {
       if (!post?._id || !isTextPost(post.content)) return;
       await Share.share({
         message: `Check out this post: ${post.content.title}`,
-        url: `https://yourapp.com/posts/${post._id}`
+        url: `https://yourapp.com/posts/${post._id}`,
       });
     } catch (error) {
       console.error('Failed to share post:', error);
@@ -173,7 +179,10 @@ const TextPostDetailScreen: React.FC = () => {
 
     try {
       setSubmittingComment(true);
-      const updatedPost = await postService.addComment(post._id, newComment.trim());
+      const updatedPost = await postService.addComment(
+        post._id,
+        newComment.trim()
+      );
       setPost(updatedPost);
       setNewComment('');
     } catch (error) {
@@ -184,211 +193,220 @@ const TextPostDetailScreen: React.FC = () => {
     }
   };
 
-  const styles = React.useMemo(() => StyleSheet.create({
-    container: {
-      flex: 1,
-    },
-    coverSection: {
-      width: '100%',
-      height: undefined,
-      aspectRatio: 4/5,
-      position: 'relative',
-    },
-    coverImage: {
-      width: '100%',
-      height: '100%',
-      position: 'absolute',
-      top: 0,
-      left: 0,
-    },
-    coverGradient: {
-      position: 'absolute',
-      bottom: 0,
-      left: 0,
-      right: 0,
-      height: 120,
-      padding: 16,
-      justifyContent: 'flex-end',
-    },
-    coverTitle: {
-      color: '#FFFFFF',
-      fontSize: 24,
-      fontWeight: '600',
-      marginBottom: 8,
-      fontFamily: 'Roobert-Medium',
-    },
-    coverMetadata: {
-      flexDirection: 'row',
-      alignItems: 'center',
-    },
-    coverLocation: {
-      color: '#FFFFFF',
-      fontSize: 14,
-      marginRight: 8,
-      fontFamily: 'Roobert-Regular',
-    },
-    coverDate: {
-      color: '#FFFFFF',
-      fontSize: 14,
-      fontFamily: 'Roobert-Regular',
-    },
-    actionButtons: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      padding: 16,
-      borderBottomWidth: 1,
-      borderBottomColor: isDark ? '#262626' : '#E5E5E5',
-    },
-    leftActions: {
-      flexDirection: 'row',
-      gap: 16,
-    },
-    actionButton: {
-      padding: 8,
-    },
-    header: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      padding: 16,
-      borderBottomWidth: 1,
-      borderBottomColor: isDark ? '#262626' : '#E5E5E5',
-    },
-    backButton: {
-      padding: 8,
-    },
-    userInfo: {
-      flexDirection: 'row',
-      alignItems: 'center',
-    },
-    avatar: {
-      marginRight: 8,
-      borderRadius: 16,
-    },
-    username: {
-      fontSize: 16,
-      fontWeight: '600',
-    },
-    moreButton: {
-      padding: 8,
-    },
-    scrollView: {
-      flex: 1,
-    },
-    content: {
-      padding: 16,
-    },
-    title: {
-      fontSize: 24,
-      fontWeight: '600',
-      marginBottom: 16,
-    },
-    body: {
-      fontSize: 16,
-      lineHeight: 24,
-    },
-    comments: {
-      padding: 16,
-      paddingBottom: 100,
-    },
-    commentsHeader: {
-      fontSize: 18,
-      fontWeight: '600',
-      marginBottom: 16,
-    },
-    comment: {
-      flexDirection: 'row',
-      marginBottom: 16,
-    },
-    commentAvatar: {
-      marginRight: 12,
-      borderRadius: 16,
-    },
-    commentContent: {
-      flex: 1,
-    },
-    commentUsername: {
-      fontSize: 14,
-      fontWeight: '600',
-      marginBottom: 4,
-    },
-    commentText: {
-      fontSize: 14,
-      lineHeight: 20,
-    },
-    gradient: {
-      position: 'absolute',
-      bottom: 0,
-      left: 0,
-      right: 0,
-      height: 100,
-    },
-    jumpButton: {
-      position: 'absolute',
-      bottom: 100,
-      right: 16,
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      justifyContent: 'center',
-      alignItems: 'center',
-      ...Platform.select({
-        ios: {
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: 0.25,
-          shadowRadius: 4,
+  const styles = React.useMemo(
+    () =>
+      StyleSheet.create({
+        container: {
+          flex: 1,
         },
-        android: {
-          elevation: 4,
+        coverSection: {
+          width: '100%',
+          height: undefined,
+          aspectRatio: 4 / 5,
+          position: 'relative',
+        },
+        coverImage: {
+          width: '100%',
+          height: '100%',
+          position: 'absolute',
+          top: 0,
+          left: 0,
+        },
+        coverGradient: {
+          position: 'absolute',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: 120,
+          padding: 16,
+          justifyContent: 'flex-end',
+        },
+        coverTitle: {
+          color: '#FFFFFF',
+          fontSize: 24,
+          fontWeight: '600',
+          marginBottom: 8,
+          fontFamily: 'Roobert-Medium',
+        },
+        coverMetadata: {
+          flexDirection: 'row',
+          alignItems: 'center',
+        },
+        coverLocation: {
+          color: '#FFFFFF',
+          fontSize: 14,
+          marginRight: 8,
+          fontFamily: 'Roobert-Regular',
+        },
+        coverDate: {
+          color: '#FFFFFF',
+          fontSize: 14,
+          fontFamily: 'Roobert-Regular',
+        },
+        actionButtons: {
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          padding: 16,
+          borderBottomWidth: 1,
+          borderBottomColor: isDark ? '#262626' : '#E5E5E5',
+        },
+        leftActions: {
+          flexDirection: 'row',
+          gap: 16,
+        },
+        actionButton: {
+          padding: 8,
+        },
+        header: {
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          padding: 16,
+          borderBottomWidth: 1,
+          borderBottomColor: isDark ? '#262626' : '#E5E5E5',
+        },
+        backButton: {
+          padding: 8,
+        },
+        userInfo: {
+          flexDirection: 'row',
+          alignItems: 'center',
+        },
+        avatar: {
+          marginRight: 8,
+          borderRadius: 16,
+        },
+        username: {
+          fontSize: 16,
+          fontWeight: '600',
+        },
+        moreButton: {
+          padding: 8,
+        },
+        scrollView: {
+          flex: 1,
+        },
+        content: {
+          padding: 16,
+        },
+        title: {
+          fontSize: 24,
+          fontWeight: '600',
+          marginBottom: 16,
+        },
+        body: {
+          fontSize: 16,
+          lineHeight: 24,
+        },
+        comments: {
+          padding: 16,
+          paddingBottom: 100,
+        },
+        commentsHeader: {
+          fontSize: 18,
+          fontWeight: '600',
+          marginBottom: 16,
+        },
+        comment: {
+          flexDirection: 'row',
+          marginBottom: 16,
+        },
+        commentAvatar: {
+          marginRight: 12,
+          borderRadius: 16,
+        },
+        commentContent: {
+          flex: 1,
+        },
+        commentUsername: {
+          fontSize: 14,
+          fontWeight: '600',
+          marginBottom: 4,
+        },
+        commentText: {
+          fontSize: 14,
+          lineHeight: 20,
+        },
+        gradient: {
+          position: 'absolute',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: 100,
+        },
+        jumpButton: {
+          position: 'absolute',
+          bottom: 100,
+          right: 16,
+          width: 40,
+          height: 40,
+          borderRadius: 20,
+          justifyContent: 'center',
+          alignItems: 'center',
+          ...Platform.select({
+            ios: {
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.25,
+              shadowRadius: 4,
+            },
+            android: {
+              elevation: 4,
+            },
+          }),
+        },
+        commentInput: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          padding: 12,
+          borderTopWidth: 1,
+          borderTopColor: isDark ? '#262626' : '#E5E5E5',
+        },
+        input: {
+          flex: 1,
+          minHeight: 36,
+          maxHeight: 100,
+          paddingHorizontal: 12,
+          paddingVertical: 8,
+          borderRadius: 18,
+          marginRight: 8,
+        },
+        sendButton: {
+          padding: 8,
+        },
+        sendButtonDisabled: {
+          opacity: 0.5,
+        },
+        errorContainer: {
+          flex: 1,
+          justifyContent: 'center',
+          alignItems: 'center',
+          padding: 16,
+        },
+        errorText: {
+          fontSize: 16,
+          textAlign: 'center',
+          marginBottom: 16,
+        },
+        retryButton: {
+          padding: 8,
+        },
+        retryText: {
+          fontSize: 16,
         },
       }),
-    },
-    commentInput: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      padding: 12,
-      borderTopWidth: 1,
-      borderTopColor: isDark ? '#262626' : '#E5E5E5',
-    },
-    input: {
-      flex: 1,
-      minHeight: 36,
-      maxHeight: 100,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      borderRadius: 18,
-      marginRight: 8,
-    },
-    sendButton: {
-      padding: 8,
-    },
-    sendButtonDisabled: {
-      opacity: 0.5,
-    },
-    errorContainer: {
-      flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
-      padding: 16,
-    },
-    errorText: {
-      fontSize: 16,
-      textAlign: 'center',
-      marginBottom: 16,
-    },
-    retryButton: {
-      padding: 8,
-    },
-    retryText: {
-      fontSize: 16,
-    },
-  }), [isDark]);
+    [isDark]
+  );
 
   if (loading) {
     return (
-      <View style={[styles.container, { backgroundColor: isDark ? '#000' : '#fff' }]}>
+      <View
+        style={[
+          styles.container,
+          { backgroundColor: isDark ? '#000' : '#fff' },
+        ]}
+      >
         <ActivityIndicator size="large" color={isDark ? '#fff' : '#000'} />
       </View>
     );
@@ -396,10 +414,19 @@ const TextPostDetailScreen: React.FC = () => {
 
   if (error || !post || !isTextPost(post.content)) {
     return (
-      <View style={[styles.container, { backgroundColor: isDark ? '#000' : '#fff' }]}>
+      <View
+        style={[
+          styles.container,
+          { backgroundColor: isDark ? '#000' : '#fff' },
+        ]}
+      >
         <View style={styles.header}>
           <TouchableOpacity onPress={handleBack} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={24} color={isDark ? '#fff' : '#000'} />
+            <Ionicons
+              name="arrow-back"
+              size={24}
+              color={isDark ? '#fff' : '#000'}
+            />
           </TouchableOpacity>
         </View>
         <View style={styles.errorContainer}>
@@ -415,11 +442,17 @@ const TextPostDetailScreen: React.FC = () => {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: isDark ? '#000' : '#fff' }]}>
+    <View
+      style={[styles.container, { backgroundColor: isDark ? '#000' : '#fff' }]}
+    >
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={handleBack} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color={isDark ? '#fff' : '#000'} />
+          <Ionicons
+            name="arrow-back"
+            size={24}
+            color={isDark ? '#fff' : '#000'}
+          />
         </TouchableOpacity>
         <View style={styles.userInfo}>
           <ProfileAvatar
@@ -433,42 +466,42 @@ const TextPostDetailScreen: React.FC = () => {
             {post.user.username}
           </Text>
         </View>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.moreButton}
           onPress={() => {
-            Alert.alert(
-              'Post Options',
-              '',
-              [
-                {
-                  text: 'Cancel',
-                  style: 'cancel',
-                },
-                {
-                  text: 'Delete',
-                  style: 'destructive',
-                  onPress: async () => {
-                    try {
-                      if (post?._id) {
-                        await postService.deletePost(post._id);
-                        navigation.goBack();
-                      }
-                    } catch (error) {
-                      console.error('Failed to delete post:', error);
-                      Alert.alert('Error', 'Failed to delete post');
+            Alert.alert('Post Options', '', [
+              {
+                text: 'Cancel',
+                style: 'cancel',
+              },
+              {
+                text: 'Delete',
+                style: 'destructive',
+                onPress: async () => {
+                  try {
+                    if (post?._id) {
+                      await postService.deletePost(post._id);
+                      navigation.goBack();
                     }
+                  } catch (error) {
+                    console.error('Failed to delete post:', error);
+                    Alert.alert('Error', 'Failed to delete post');
                   }
-                }
-              ]
-            );
+                },
+              },
+            ]);
           }}
         >
-          <Ionicons name="ellipsis-horizontal" size={24} color={isDark ? '#fff' : '#000'} />
+          <Ionicons
+            name="ellipsis-horizontal"
+            size={24}
+            color={isDark ? '#fff' : '#000'}
+          />
         </TouchableOpacity>
       </View>
 
       {/* Content */}
-      <ScrollView 
+      <ScrollView
         ref={scrollViewRef}
         style={styles.scrollView}
         onScroll={handleScroll}
@@ -478,8 +511,10 @@ const TextPostDetailScreen: React.FC = () => {
         <View style={styles.coverSection}>
           {post.content.format === 'longform' && post.content.coverImage && (
             <>
-              <Image 
-                source={{ uri: post.content.coverImage.variants.original.urls.jpeg }}
+              <Image
+                source={{
+                  uri: post.content.coverImage.variants.original.urls.jpeg,
+                }}
                 style={styles.coverImage}
                 resizeMode="cover"
               />
@@ -490,7 +525,9 @@ const TextPostDetailScreen: React.FC = () => {
                 <Text style={styles.coverTitle}>{post.content.title}</Text>
                 <View style={styles.coverMetadata}>
                   {post.content.location && (
-                    <Text style={styles.coverLocation}>{post.content.location}</Text>
+                    <Text style={styles.coverLocation}>
+                      {post.content.location}
+                    </Text>
                   )}
                   <Text style={styles.coverDate}>
                     {new Date(post.createdAt).toLocaleDateString()}
@@ -505,32 +542,38 @@ const TextPostDetailScreen: React.FC = () => {
         <View style={styles.actionButtons}>
           <View style={styles.leftActions}>
             <TouchableOpacity style={styles.actionButton} onPress={handleLike}>
-              <Ionicons 
-                name={post.liked ? "heart" : "heart-outline"} 
-                size={24} 
-                color={post.liked ? "#FF3B30" : isDark ? '#fff' : '#000'} 
+              <Ionicons
+                name={post.liked ? 'heart' : 'heart-outline'}
+                size={24}
+                color={post.liked ? '#FF3B30' : isDark ? '#fff' : '#000'}
               />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.actionButton} onPress={() => setShowComments(true)}>
-              <Ionicons 
-                name="chatbubble-outline" 
-                size={24} 
-                color={isDark ? '#fff' : '#000'} 
+            <TouchableOpacity
+              style={styles.actionButton}
+              onPress={() => setShowComments(true)}
+            >
+              <Ionicons
+                name="chatbubble-outline"
+                size={24}
+                color={isDark ? '#fff' : '#000'}
               />
             </TouchableOpacity>
             <TouchableOpacity style={styles.actionButton} onPress={handleShare}>
-              <Ionicons 
-                name="share-outline" 
-                size={24} 
-                color={isDark ? '#fff' : '#000'} 
+              <Ionicons
+                name="share-outline"
+                size={24}
+                color={isDark ? '#fff' : '#000'}
               />
             </TouchableOpacity>
           </View>
-          <TouchableOpacity style={styles.actionButton} onPress={handleBookmark}>
-            <Ionicons 
-              name={post.bookmarked ? "bookmark" : "bookmark-outline"} 
-              size={24} 
-              color={isDark ? '#fff' : '#000'} 
+          <TouchableOpacity
+            style={styles.actionButton}
+            onPress={handleBookmark}
+          >
+            <Ionicons
+              name={post.bookmarked ? 'bookmark' : 'bookmark-outline'}
+              size={24}
+              color={isDark ? '#fff' : '#000'}
             />
           </TouchableOpacity>
         </View>
@@ -555,7 +598,9 @@ const TextPostDetailScreen: React.FC = () => {
 
         {/* Comments */}
         <View style={styles.comments}>
-          <Text style={[styles.commentsHeader, { color: isDark ? '#fff' : '#000' }]}>
+          <Text
+            style={[styles.commentsHeader, { color: isDark ? '#fff' : '#000' }]}
+          >
             Comments ({post.commentsCount})
           </Text>
           {post.comments.map((comment) => (
@@ -568,10 +613,20 @@ const TextPostDetailScreen: React.FC = () => {
                 containerStyle={styles.commentAvatar}
               />
               <View style={styles.commentContent}>
-                <Text style={[styles.commentUsername, { color: isDark ? '#fff' : '#000' }]}>
+                <Text
+                  style={[
+                    styles.commentUsername,
+                    { color: isDark ? '#fff' : '#000' },
+                  ]}
+                >
                   {comment.user.username}
                 </Text>
-                <Text style={[styles.commentText, { color: isDark ? '#999' : '#666' }]}>
+                <Text
+                  style={[
+                    styles.commentText,
+                    { color: isDark ? '#999' : '#666' },
+                  ]}
+                >
                   {comment.content}
                 </Text>
               </View>
@@ -582,23 +637,38 @@ const TextPostDetailScreen: React.FC = () => {
 
       {/* Bottom Gradient */}
       <LinearGradient
-        colors={['transparent', isDark ? 'rgba(0,0,0,0.9)' : 'rgba(255,255,255,0.9)']}
+        colors={[
+          'transparent',
+          isDark ? 'rgba(0,0,0,0.9)' : 'rgba(255,255,255,0.9)',
+        ]}
         style={styles.gradient}
         pointerEvents="none"
       />
 
       {/* Jump to Bottom Button */}
       {showJumpButton && (
-        <TouchableOpacity 
-          style={[styles.jumpButton, { backgroundColor: isDark ? '#222' : '#eee' }]}
+        <TouchableOpacity
+          style={[
+            styles.jumpButton,
+            { backgroundColor: isDark ? '#222' : '#eee' },
+          ]}
           onPress={jumpToBottom}
         >
-          <Ionicons name="arrow-down" size={24} color={isDark ? '#fff' : '#000'} />
+          <Ionicons
+            name="arrow-down"
+            size={24}
+            color={isDark ? '#fff' : '#000'}
+          />
         </TouchableOpacity>
       )}
 
       {/* Comment Input */}
-      <View style={[styles.commentInput, { backgroundColor: isDark ? '#111' : '#f5f5f5' }]}>
+      <View
+        style={[
+          styles.commentInput,
+          { backgroundColor: isDark ? '#111' : '#f5f5f5' },
+        ]}
+      >
         <TextInput
           style={[styles.input, { color: isDark ? '#fff' : '#000' }]}
           placeholder="Add a comment..."
@@ -608,15 +678,18 @@ const TextPostDetailScreen: React.FC = () => {
           multiline
           editable={!submittingComment}
         />
-        <TouchableOpacity 
-          style={[styles.sendButton, submittingComment && styles.sendButtonDisabled]}
+        <TouchableOpacity
+          style={[
+            styles.sendButton,
+            submittingComment && styles.sendButtonDisabled,
+          ]}
           onPress={handleSubmitComment}
           disabled={submittingComment || !newComment.trim()}
         >
-          <Ionicons 
-            name="send" 
-            size={24} 
-            color={submittingComment || !newComment.trim() ? '#666' : '#007AFF'} 
+          <Ionicons
+            name="send"
+            size={24}
+            color={submittingComment || !newComment.trim() ? '#666' : '#007AFF'}
           />
         </TouchableOpacity>
       </View>

@@ -8,8 +8,8 @@ import type { DrawerParamList } from '../navigation/DrawerNavigator';
 type Props = DrawerScreenProps<DrawerParamList, 'Roadmap'>;
 
 const RoadmapScreen: React.FC<Props> = () => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
 
   const styles = StyleSheet.create({
     container: {

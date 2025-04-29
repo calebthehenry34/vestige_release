@@ -24,8 +24,8 @@ import { SettingsStackParamList } from '../../types/navigation';
 type Props = NativeStackScreenProps<SettingsStackParamList, 'Profile'>;
 
 const EditProfile = ({ navigation }: Props) => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   const { user, refreshToken } = useAuth();
   const [uploading, setUploading] = useState(false);
   const [username, setUsername] = useState(user?.username || '');
@@ -41,17 +41,19 @@ const EditProfile = ({ navigation }: Props) => {
   const validateUsername = (value: string) => {
     // Username should be 3-20 characters, alphanumeric, can include underscores and periods
     const regex = /^[a-zA-Z0-9._]{3,20}$/;
-    
+
     if (!value.trim()) {
       setUsernameError('Username is required');
       return false;
     }
-    
+
     if (!regex.test(value)) {
-      setUsernameError('Username must be 3-20 characters and can only contain letters, numbers, periods, and underscores');
+      setUsernameError(
+        'Username must be 3-20 characters and can only contain letters, numbers, periods, and underscores'
+      );
       return false;
     }
-    
+
     setUsernameError('');
     return true;
   };
@@ -77,12 +79,12 @@ const EditProfile = ({ navigation }: Props) => {
 
     try {
       setIsSaving(true);
-      
+
       // Update username using name field which accepts the username
       await userService.updateUserProfile({
-        name: username
+        name: username,
       });
-      
+
       // Refresh auth token to get updated user info
       const refreshed = await refreshToken();
       if (refreshed) {
@@ -93,7 +95,7 @@ const EditProfile = ({ navigation }: Props) => {
       }
     } catch (error: any) {
       console.error('Profile update error:', error);
-      
+
       let errorMessage = 'Failed to update profile';
       if (error?.response?.data?.error) {
         errorMessage = error.response.data.error;
@@ -102,8 +104,11 @@ const EditProfile = ({ navigation }: Props) => {
       } else if (error?.message) {
         errorMessage = error.message;
       }
-      
-      if (errorMessage.includes('username') || errorMessage.includes('Username')) {
+
+      if (
+        errorMessage.includes('username') ||
+        errorMessage.includes('Username')
+      ) {
         setUsernameError(errorMessage);
       } else {
         Alert.alert('Error', errorMessage);
@@ -115,9 +120,13 @@ const EditProfile = ({ navigation }: Props) => {
 
   const handlePickImage = async () => {
     try {
-      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const { status } =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Permission Required', 'Sorry, we need camera roll permissions to make this work!');
+        Alert.alert(
+          'Permission Required',
+          'Sorry, we need camera roll permissions to make this work!'
+        );
         return;
       }
 
@@ -127,13 +136,13 @@ const EditProfile = ({ navigation }: Props) => {
         aspect: [1, 1],
         quality: 1,
         allowsMultipleSelection: false,
-        exif: false
+        exif: false,
       });
 
       if (!result.canceled && result.assets?.[0]?.uri) {
         const asset = result.assets[0];
         const fileType = asset.uri.split('.').pop()?.toLowerCase();
-        
+
         if (!fileType || !['jpg', 'jpeg', 'png'].includes(fileType)) {
           Alert.alert('Error', 'Please select a JPG or PNG image.');
           return;
@@ -144,25 +153,28 @@ const EditProfile = ({ navigation }: Props) => {
           Alert.alert('Error', `Image size must be less than ${maxMB}MB.`);
           return;
         }
-        
+
         setUploading(true);
-        
+
         try {
           const imageUri = result.assets[0].uri;
-          
+
           // Upload the profile picture
           const response = await userService.uploadProfilePicture(imageUri);
-          
+
           // Get the profile picture URL from the response
           // The actual property name may vary, so we try several possibilities
-          const profilePicUrl = response.profilePicture || response.picture || (response as any).url;
-          
+          const profilePicUrl =
+            response.profilePicture ||
+            response.picture ||
+            (response as any).url;
+
           if (profilePicUrl) {
             // Update the user profile with the new picture
             await userService.updateUserProfile({
-              picture: profilePicUrl
+              picture: profilePicUrl,
             });
-            
+
             // Refresh the auth token to update the user data
             const refreshed = await refreshToken();
             if (refreshed) {
@@ -182,7 +194,7 @@ const EditProfile = ({ navigation }: Props) => {
           } else if (error?.message) {
             errorMessage += `: ${error.message}`;
           }
-          
+
           Alert.alert('Error', errorMessage);
         } finally {
           setUploading(false);
@@ -196,26 +208,48 @@ const EditProfile = ({ navigation }: Props) => {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: isDark ? '#121212' : '#FFFFFF' }]}>
-      <View style={[styles.header, { borderBottomColor: isDark ? '#1E1E1E' : '#E5E5E5' }]}>
-        <TouchableOpacity 
+    <SafeAreaView
+      style={[
+        styles.container,
+        { backgroundColor: isDark ? '#121212' : '#FFFFFF' },
+      ]}
+    >
+      <View
+        style={[
+          styles.header,
+          { borderBottomColor: isDark ? '#1E1E1E' : '#E5E5E5' },
+        ]}
+      >
+        <TouchableOpacity
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
-          <Feather name="arrow-left" size={24} color={isDark ? '#F4F4F5' : '#000000'} />
+          <Feather
+            name="arrow-left"
+            size={24}
+            color={isDark ? '#F4F4F5' : '#000000'}
+          />
         </TouchableOpacity>
         <Text style={[styles.title, { color: isDark ? '#F4F4F5' : '#000000' }]}>
           Edit Profile
         </Text>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.saveButton}
           onPress={handleSaveProfile}
           disabled={isSaving}
         >
           {isSaving ? (
-            <ActivityIndicator size="small" color={isDark ? '#F4F4F5' : '#000000'} />
+            <ActivityIndicator
+              size="small"
+              color={isDark ? '#F4F4F5' : '#000000'}
+            />
           ) : (
-            <Text style={[styles.saveText, { color: isDark ? '#F4F4F5' : '#000000' }]}>
+            <Text
+              style={[
+                styles.saveText,
+                { color: isDark ? '#F4F4F5' : '#000000' },
+              ]}
+            >
               Save
             </Text>
           )}
@@ -223,7 +257,7 @@ const EditProfile = ({ navigation }: Props) => {
       </View>
 
       <View style={styles.content}>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.profilePhotoContainer}
           onPress={handlePickImage}
           disabled={uploading}
@@ -244,17 +278,26 @@ const EditProfile = ({ navigation }: Props) => {
         </TouchableOpacity>
 
         <View style={styles.formContainer}>
-          <Text style={[styles.inputLabel, { color: isDark ? '#A1A1AA' : '#71717A' }]}>
+          <Text
+            style={[
+              styles.inputLabel,
+              { color: isDark ? '#A1A1AA' : '#71717A' },
+            ]}
+          >
             Username
           </Text>
           <TextInput
             style={[
               styles.input,
-              { 
+              {
                 color: isDark ? '#F4F4F5' : '#000000',
                 backgroundColor: isDark ? '#1E1E1E' : '#F5F5F5',
-                borderColor: usernameError ? '#EF4444' : isDark ? '#333333' : '#E5E5E5'
-              }
+                borderColor: usernameError
+                  ? '#EF4444'
+                  : isDark
+                    ? '#333333'
+                    : '#E5E5E5',
+              },
             ]}
             value={username}
             onChangeText={handleUsernameChange}

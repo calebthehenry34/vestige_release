@@ -8,7 +8,7 @@ const AnimatedView = Animated.createAnimatedComponent(View);
 
 const UploadIndicator: React.FC = () => {
   const { uploadState } = useUpload();
-  const { theme } = useTheme();
+  const { themeMode } = useTheme();
   const [showSuccess, setShowSuccess] = useState(false);
 
   const { isUploading, success, error, lastUploadTimestamp } = uploadState;
@@ -38,16 +38,30 @@ const UploadIndicator: React.FC = () => {
 
     if (showSuccess) {
       return (
-        <AnimatedView entering={FadeIn} exiting={FadeOut.duration(500)} key="success">
-          <Icon name="check-circle" type="material-community" color={theme.colors.success} size={24} />
+        <AnimatedView
+          entering={FadeIn}
+          exiting={FadeOut.duration(500)}
+          key="success"
+        >
+          <Icon
+            name="check-circle"
+            type="material-community"
+            color={theme.colors.success}
+            size={24}
+          />
         </AnimatedView>
       );
     }
 
     if (error) {
-       return (
+      return (
         <AnimatedView entering={FadeIn} exiting={FadeOut} key="error">
-          <Icon name="cloud-off-outline" type="material-community" color={theme.colors.error} size={24} />
+          <Icon
+            name="cloud-off-outline"
+            type="material-community"
+            color={theme.colors.error}
+            size={24}
+          />
         </AnimatedView>
       );
     }
@@ -67,7 +81,12 @@ const UploadIndicator: React.FC = () => {
 
   // Add a Pressable wrapper if interaction is needed later (e.g., show upload details)
   return (
-    <Pressable style={styles.container} onPress={() => console.log('Upload Indicator Pressed. State:', uploadState)}>
+    <Pressable
+      style={styles.container}
+      onPress={() =>
+        console.log('Upload Indicator Pressed. State:', uploadState)
+      }
+    >
       {renderIndicator()}
     </Pressable>
   );

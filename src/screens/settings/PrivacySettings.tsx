@@ -1,13 +1,21 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Switch, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Switch,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
 import { useSettings } from '../../context/SettingsContext';
 import { Icon } from '@rneui/themed';
 
 const PrivacySettings = () => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   const { settings, loading, error, updateSettings } = useSettings();
   const [updating, setUpdating] = useState(false);
 
@@ -18,8 +26,8 @@ const PrivacySettings = () => {
       setUpdating(true);
       await updateSettings({
         privacy: {
-          profileVisibility: value
-        }
+          profileVisibility: value,
+        },
       });
     } catch (err) {
       console.error('Failed to update profile visibility setting:', err);
@@ -35,8 +43,8 @@ const PrivacySettings = () => {
       await updateSettings({
         privacy: {
           profileVisibility: settings.privacy.profileVisibility,
-          showFollowersFollowing: value
-        }
+          showFollowersFollowing: value,
+        },
       });
     } catch (err) {
       console.error('Failed to update followers visibility setting:', err);
@@ -46,41 +54,78 @@ const PrivacySettings = () => {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: isDark ? '#121212' : '#FFFFFF' }]}>
+    <SafeAreaView
+      style={[
+        styles.container,
+        { backgroundColor: isDark ? '#121212' : '#FFFFFF' },
+      ]}
+    >
       <ScrollView>
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: isDark ? '#A1A1AA' : '#71717A' }]}>
+          <Text
+            style={[
+              styles.sectionTitle,
+              { color: isDark ? '#A1A1AA' : '#71717A' },
+            ]}
+          >
             Profile Visibility
           </Text>
-          <View style={[styles.menuItem, { borderColor: isDark ? '#1E1E1E' : '#E5E5E5' }]}>
-            <Icon name="lock" type="feather" color={isDark ? '#F4F4F5' : '#000000'} size={20} />
-            <Text style={[styles.menuText, { color: isDark ? '#F4F4F5' : '#000000' }]}>
+          <View
+            style={[
+              styles.menuItem,
+              { borderColor: isDark ? '#1E1E1E' : '#E5E5E5' },
+            ]}
+          >
+            <Icon
+              name="lock"
+              type="feather"
+              color={isDark ? '#F4F4F5' : '#000000'}
+              size={20}
+            />
+            <Text
+              style={[
+                styles.menuText,
+                { color: isDark ? '#F4F4F5' : '#000000' },
+              ]}
+            >
               Profile Privacy
             </Text>
             <View style={styles.radioGroup}>
               <TouchableOpacity
                 style={[
                   styles.radioButton,
-                  settings.privacy.profileVisibility === 'public' && styles.radioButtonSelected,
-                  { borderColor: isDark ? '#F4F4F5' : '#000000' }
+                  settings.privacy.profileVisibility === 'public' &&
+                    styles.radioButtonSelected,
+                  { borderColor: isDark ? '#F4F4F5' : '#000000' },
                 ]}
                 onPress={() => handleUpdateProfileVisibility('public')}
                 disabled={updating}
               >
-                <Text style={[styles.radioText, { color: isDark ? '#F4F4F5' : '#000000' }]}>
+                <Text
+                  style={[
+                    styles.radioText,
+                    { color: isDark ? '#F4F4F5' : '#000000' },
+                  ]}
+                >
                   Public
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[
                   styles.radioButton,
-                  settings.privacy.profileVisibility === 'private' && styles.radioButtonSelected,
-                  { borderColor: isDark ? '#F4F4F5' : '#000000' }
+                  settings.privacy.profileVisibility === 'private' &&
+                    styles.radioButtonSelected,
+                  { borderColor: isDark ? '#F4F4F5' : '#000000' },
                 ]}
                 onPress={() => handleUpdateProfileVisibility('private')}
                 disabled={updating}
               >
-                <Text style={[styles.radioText, { color: isDark ? '#F4F4F5' : '#000000' }]}>
+                <Text
+                  style={[
+                    styles.radioText,
+                    { color: isDark ? '#F4F4F5' : '#000000' },
+                  ]}
+                >
                   Private
                 </Text>
               </TouchableOpacity>
@@ -89,12 +134,32 @@ const PrivacySettings = () => {
         </View>
 
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: isDark ? '#A1A1AA' : '#71717A' }]}>
+          <Text
+            style={[
+              styles.sectionTitle,
+              { color: isDark ? '#A1A1AA' : '#71717A' },
+            ]}
+          >
             Followers & Following
           </Text>
-          <View style={[styles.menuItem, { borderColor: isDark ? '#1E1E1E' : '#E5E5E5' }]}>
-            <Icon name="users" type="feather" color={isDark ? '#F4F4F5' : '#000000'} size={20} />
-            <Text style={[styles.menuText, { color: isDark ? '#F4F4F5' : '#000000' }]}>
+          <View
+            style={[
+              styles.menuItem,
+              { borderColor: isDark ? '#1E1E1E' : '#E5E5E5' },
+            ]}
+          >
+            <Icon
+              name="users"
+              type="feather"
+              color={isDark ? '#F4F4F5' : '#000000'}
+              size={20}
+            />
+            <Text
+              style={[
+                styles.menuText,
+                { color: isDark ? '#F4F4F5' : '#000000' },
+              ]}
+            >
               Show Followers & Following
             </Text>
             <View style={styles.settingControl}>
@@ -111,25 +176,56 @@ const PrivacySettings = () => {
               )}
             </View>
           </View>
-          <Text style={[styles.settingDescription, { color: isDark ? '#A1A1AA' : '#71717A' }]}>
+          <Text
+            style={[
+              styles.settingDescription,
+              { color: isDark ? '#A1A1AA' : '#71717A' },
+            ]}
+          >
             When turned off, only you can see your followers and following lists
           </Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: isDark ? '#A1A1AA' : '#71717A' }]}>
+          <Text
+            style={[
+              styles.sectionTitle,
+              { color: isDark ? '#A1A1AA' : '#71717A' },
+            ]}
+          >
             About Private Accounts
           </Text>
-          <Text style={[styles.settingDescription, { color: isDark ? '#A1A1AA' : '#71717A' }]}>
+          <Text
+            style={[
+              styles.settingDescription,
+              { color: isDark ? '#A1A1AA' : '#71717A' },
+            ]}
+          >
             When your account is private:
           </Text>
-          <Text style={[styles.bulletPoint, { color: isDark ? '#A1A1AA' : '#71717A' }]}>
+          <Text
+            style={[
+              styles.bulletPoint,
+              { color: isDark ? '#A1A1AA' : '#71717A' },
+            ]}
+          >
             • Only approved followers can see your posts
           </Text>
-          <Text style={[styles.bulletPoint, { color: isDark ? '#A1A1AA' : '#71717A' }]}>
-            • New followers must send a follow request that you can approve or ignore
+          <Text
+            style={[
+              styles.bulletPoint,
+              { color: isDark ? '#A1A1AA' : '#71717A' },
+            ]}
+          >
+            • New followers must send a follow request that you can approve or
+            ignore
           </Text>
-          <Text style={[styles.bulletPoint, { color: isDark ? '#A1A1AA' : '#71717A' }]}>
+          <Text
+            style={[
+              styles.bulletPoint,
+              { color: isDark ? '#A1A1AA' : '#71717A' },
+            ]}
+          >
             • Your posts won't appear in the Explore feed to non-followers
           </Text>
         </View>

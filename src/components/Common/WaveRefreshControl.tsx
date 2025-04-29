@@ -15,8 +15,8 @@ const WaveRefreshControl: React.FC<WaveRefreshControlProps> = ({
   onRefresh,
   progressViewOffset = 0,
 }) => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   const waveAnimation = useRef(new Animated.Value(0)).current;
 
   // Start the wave animation when refreshing starts
@@ -24,7 +24,7 @@ const WaveRefreshControl: React.FC<WaveRefreshControlProps> = ({
     if (refreshing) {
       // Reset to starting position
       waveAnimation.setValue(0);
-      
+
       // Start the continuous animation
       Animated.loop(
         Animated.timing(waveAnimation, {
@@ -62,7 +62,12 @@ const WaveRefreshControl: React.FC<WaveRefreshControlProps> = ({
       // Custom refresh component
       progressComponent={
         <View style={styles.container}>
-          <View style={[styles.waveContainer, { backgroundColor: isDark ? '#1A1A1A' : '#F5F5F5' }]}>
+          <View
+            style={[
+              styles.waveContainer,
+              { backgroundColor: isDark ? '#1A1A1A' : '#F5F5F5' },
+            ]}
+          >
             <Svg height="40" width="100%" viewBox="0 0 100 20">
               <AnimatedPath
                 d="M 0 10 Q 25 0, 50 10 T 100 10 V 20 H 0 Z"

@@ -17,7 +17,12 @@ import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons'; // Added 
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { MainStackScreenProps } from '../types/navigation';
-import { Post as PostType, isMediaPost, isVideoPost, isSharedVideoPost } from '../types/post'; // Import isSharedVideoPost
+import {
+  Post as PostType,
+  isMediaPost,
+  isVideoPost,
+  isSharedVideoPost,
+} from '../types/post'; // Import isSharedVideoPost
 import ProfileAvatar from '../components/Common/ProfileAvatar';
 import { format } from 'date-fns';
 import PostComments from '../components/Post/PostComments';
@@ -32,9 +37,9 @@ const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 type Props = MainStackScreenProps<'VideoPost'>;
 
 const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
-  const { theme } = useTheme();
+  const { themeMode } = useTheme();
   const { user } = useAuth();
-  const isDark = theme === 'dark';
+  const isDark = themeMode === 'dark';
   const [post, setPost] = useState<PostType | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -79,27 +84,38 @@ const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
     Alert.alert('Report', 'Post has been reported');
   };
 
-  const menuItems = isOwner || isAdmin ? [
-    {
-      icon: 'delete-outline' as const,
-      label: 'Delete Post',
-      onPress: handleDelete,
-      destructive: true,
-    }
-  ] : [
-    {
-      icon: 'flag-outline' as const,
-      label: 'Report Post',
-      onPress: handleReport,
-      destructive: true,
-    }
-  ];
+  const menuItems =
+    isOwner || isAdmin
+      ? [
+          {
+            icon: 'delete-outline' as const,
+            label: 'Delete Post',
+            onPress: handleDelete,
+            destructive: true,
+          },
+        ]
+      : [
+          {
+            icon: 'flag-outline' as const,
+            label: 'Report Post',
+            onPress: handleReport,
+            destructive: true,
+          },
+        ];
 
   if (loading) {
     return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: isDark ? '#000000' : '#FFFFFF' }]}>
+      <SafeAreaView
+        style={[
+          styles.safeArea,
+          { backgroundColor: isDark ? '#000000' : '#FFFFFF' },
+        ]}
+      >
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color={isDark ? '#FFFFFF' : '#000000'} />
+          <ActivityIndicator
+            size="large"
+            color={isDark ? '#FFFFFF' : '#000000'}
+          />
         </View>
       </SafeAreaView>
     );
@@ -107,9 +123,19 @@ const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
 
   if (error || !post) {
     return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: isDark ? '#000000' : '#FFFFFF' }]}>
+      <SafeAreaView
+        style={[
+          styles.safeArea,
+          { backgroundColor: isDark ? '#000000' : '#FFFFFF' },
+        ]}
+      >
         <View style={styles.centered}>
-          <Text style={[styles.errorText, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+          <Text
+            style={[
+              styles.errorText,
+              { color: isDark ? '#FFFFFF' : '#000000' },
+            ]}
+          >
             {error || 'Post not found'}
           </Text>
         </View>
@@ -125,15 +151,26 @@ const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
 
     // Handle SharedVideoPost first
     if (isSharedVideoPost(post.content) && post.content.videoUrl) {
-      if (post.content.videoUrl.includes('youtube.com') || post.content.videoUrl.includes('youtu.be')) {
-        const videoId = post.content.videoUrl.match(/(?:youtube\.com\/(?:.*?[?&]v=|embed\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i)?.[1];
+      if (
+        post.content.videoUrl.includes('youtube.com') ||
+        post.content.videoUrl.includes('youtu.be')
+      ) {
+        const videoId = post.content.videoUrl.match(
+          /(?:youtube\.com\/(?:.*?[?&]v=|embed\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i
+        )?.[1];
         if (videoId) {
-          return { type: 'youtube' as const, url: `https://www.youtube.com/embed/${videoId}?playsinline=1&autoplay=1` };
+          return {
+            type: 'youtube' as const,
+            url: `https://www.youtube.com/embed/${videoId}?playsinline=1&autoplay=1`,
+          };
         }
       } else if (post.content.videoUrl.includes('vimeo.com')) {
         const videoId = post.content.videoUrl.match(/vimeo\.com\/(\d+)/)?.[1];
         if (videoId) {
-          return { type: 'vimeo' as const, url: `https://player.vimeo.com/video/${videoId}?autoplay=1` };
+          return {
+            type: 'vimeo' as const,
+            url: `https://player.vimeo.com/video/${videoId}?autoplay=1`,
+          };
         }
       } else {
         // Assume direct URL if not YouTube/Vimeo
@@ -147,7 +184,7 @@ const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
       if (mediaItem?.variants?.original?.urls?.video) {
         return {
           type: 'direct' as const,
-          url: mediaItem.variants.original.urls.video
+          url: mediaItem.variants.original.urls.video,
         };
       }
     }
@@ -155,22 +192,30 @@ const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
     // For legacy VideoPost format - Handle separately now
     else if (isVideoPost(post.content) && post.content.videoUrl) {
       // For YouTube videos
-      if (post.content.videoUrl.includes('youtube.com') || post.content.videoUrl.includes('youtu.be')) {
-        const videoId = post.content.videoUrl.match(/(?:youtube\.com\/(?:.*?[?&]v=|embed\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i)?.[1];
+      if (
+        post.content.videoUrl.includes('youtube.com') ||
+        post.content.videoUrl.includes('youtu.be')
+      ) {
+        const videoId = post.content.videoUrl.match(
+          /(?:youtube\.com\/(?:.*?[?&]v=|embed\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i
+        )?.[1];
         if (videoId) {
           return {
             type: 'youtube' as const,
-            url: `https://www.youtube.com/embed/${videoId}?playsinline=1&autoplay=1`
+            url: `https://www.youtube.com/embed/${videoId}?playsinline=1&autoplay=1`,
           };
         }
       }
       // For Vimeo videos
-      else if (post.content.videoUrl && post.content.videoUrl.includes('vimeo.com')) {
+      else if (
+        post.content.videoUrl &&
+        post.content.videoUrl.includes('vimeo.com')
+      ) {
         const videoId = post.content.videoUrl.match(/vimeo\.com\/(\d+)/)?.[1];
         if (videoId) {
           return {
             type: 'vimeo' as const,
-            url: `https://player.vimeo.com/video/${videoId}?autoplay=1`
+            url: `https://player.vimeo.com/video/${videoId}?autoplay=1`,
           };
         }
       }
@@ -178,7 +223,7 @@ const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
       else {
         return {
           type: 'direct' as const,
-          url: post.content.videoUrl
+          url: post.content.videoUrl,
         };
       }
     }
@@ -189,15 +234,20 @@ const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
   const videoInfo = getVideoInfo();
 
   return (
-    <SafeAreaView 
-      style={[styles.safeArea, { backgroundColor: isDark ? '#000000' : '#FFFFFF' }]}
+    <SafeAreaView
+      style={[
+        styles.safeArea,
+        { backgroundColor: isDark ? '#000000' : '#FFFFFF' },
+      ]}
       edges={['bottom', 'left', 'right']} // Changed edges
     >
       {/* Header copied from PostScreen */}
-      <View style={[
-        styles.emptyHeader,
-        { backgroundColor: isDark ? '#000000' : '#ffffff' }
-      ]}>
+      <View
+        style={[
+          styles.emptyHeader,
+          { backgroundColor: isDark ? '#000000' : '#ffffff' },
+        ]}
+      >
         <View style={styles.headerContent}>
           <TouchableOpacity
             onPress={() => navigation.goBack()}
@@ -243,7 +293,10 @@ const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
                 if (!status.isLoaded) {
                   if ('error' in status) {
                     console.error('Video playback error:', status.error);
-                    Alert.alert('Error', 'Failed to load video. Please try again later.');
+                    Alert.alert(
+                      'Error',
+                      'Failed to load video. Please try again later.'
+                    );
                   }
                   return;
                 }
@@ -283,11 +336,13 @@ const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
             </View>
           )}
         </View>
-        
+
         <View style={styles.metadataContainer}>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.userInfo}
-            onPress={() => navigation.navigate('Profile', { userId: post.user._id })}
+            onPress={() =>
+              navigation.navigate('Profile', { userId: post.user._id })
+            }
           >
             <ProfileAvatar
               username={post.user.username}
@@ -296,11 +351,21 @@ const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
               avatarStyle={styles.avatar}
             />
             <View style={styles.userMetadata}>
-              <Text style={[styles.username, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+              <Text
+                style={[
+                  styles.username,
+                  { color: isDark ? '#FFFFFF' : '#000000' },
+                ]}
+              >
                 {post.user.username}
               </Text>
               <View style={styles.postMetadata}>
-                <Text style={[styles.metadataText, { color: isDark ? '#A1A1AA' : '#71717A' }]}>
+                <Text
+                  style={[
+                    styles.metadataText,
+                    { color: isDark ? '#A1A1AA' : '#71717A' },
+                  ]}
+                >
                   {format(new Date(post.createdAt), 'MMM d, yyyy')}
                 </Text>
               </View>
@@ -308,17 +373,17 @@ const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
           </TouchableOpacity>
 
           <View style={styles.actions}>
-            <TouchableOpacity 
+            <TouchableOpacity
               onPress={async () => {
                 if (isLiking || !post?._id || !user?.id) return;
                 try {
                   setIsLiking(true);
                   const updatedPost = await postService.likePost(post._id);
-                  setPost(prev => ({
+                  setPost((prev) => ({
                     ...prev!,
                     liked: updatedPost.liked,
                     likesCount: updatedPost.likesCount,
-                    likes: updatedPost.likes
+                    likes: updatedPost.likes,
                   }));
                 } catch (error) {
                   console.error('Error liking post:', error);
@@ -329,19 +394,24 @@ const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
               style={styles.actionButton}
               disabled={isLiking}
             >
-              <MaterialCommunityIcons 
-                name={post.liked ? "heart" : "heart-outline"}
-                size={24} 
-                color={post.liked ? '#EF4444' : (isDark ? '#FFFFFF' : '#000000')}
+              <MaterialCommunityIcons
+                name={post.liked ? 'heart' : 'heart-outline'}
+                size={24}
+                color={post.liked ? '#EF4444' : isDark ? '#FFFFFF' : '#000000'}
               />
               {post.likesCount > 0 && (
-                <Text style={[styles.actionCount, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+                <Text
+                  style={[
+                    styles.actionCount,
+                    { color: isDark ? '#FFFFFF' : '#000000' },
+                  ]}
+                >
                   {post.likesCount}
                 </Text>
               )}
             </TouchableOpacity>
 
-            <TouchableOpacity 
+            <TouchableOpacity
               onPress={() => {
                 setCommentsVisible(true);
                 Animated.spring(commentsHeight, {
@@ -351,19 +421,24 @@ const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
               }}
               style={styles.actionButton}
             >
-              <MaterialCommunityIcons 
-                name="comment-outline" 
-                size={24} 
-                color={isDark ? '#FFFFFF' : '#000000'} 
+              <MaterialCommunityIcons
+                name="comment-outline"
+                size={24}
+                color={isDark ? '#FFFFFF' : '#000000'}
               />
               {post.commentsCount > 0 && (
-                <Text style={[styles.actionCount, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+                <Text
+                  style={[
+                    styles.actionCount,
+                    { color: isDark ? '#FFFFFF' : '#000000' },
+                  ]}
+                >
                   {post.commentsCount}
                 </Text>
               )}
             </TouchableOpacity>
 
-            <TouchableOpacity 
+            <TouchableOpacity
               onPress={async () => {
                 try {
                   const postUrl = `https://vestigeapp.com/post/${post._id}`;
@@ -377,10 +452,10 @@ const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
               }}
               style={styles.actionButton}
             >
-              <MaterialCommunityIcons 
-                name="share-variant" 
-                size={24} 
-                color={isDark ? '#FFFFFF' : '#000000'} 
+              <MaterialCommunityIcons
+                name="share-variant"
+                size={24}
+                color={isDark ? '#FFFFFF' : '#000000'}
               />
             </TouchableOpacity>
           </View>
@@ -388,7 +463,9 @@ const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
 
         {post.content && 'title' in post.content && post.content.title && (
           <View style={styles.titleContainer}>
-            <Text style={[styles.title, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+            <Text
+              style={[styles.title, { color: isDark ? '#FFFFFF' : '#000000' }]}
+            >
               {post.content.title}
             </Text>
           </View>
@@ -411,18 +488,27 @@ const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
             style={[
               styles.commentsContent,
               {
-                transform: [{
-                  translateY: commentsHeight.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [SCREEN_HEIGHT * 0.3, 0],
-                  })
-                }]
-              }
+                transform: [
+                  {
+                    translateY: commentsHeight.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [SCREEN_HEIGHT * 0.3, 0],
+                    }),
+                  },
+                ],
+              },
             ]}
           >
             <View style={styles.commentsHeader}>
-              <Text style={[styles.commentsTitle, { color: isDark ? '#FFFFFF' : '#000000' }]}>Comments</Text>
-              <TouchableOpacity 
+              <Text
+                style={[
+                  styles.commentsTitle,
+                  { color: isDark ? '#FFFFFF' : '#000000' },
+                ]}
+              >
+                Comments
+              </Text>
+              <TouchableOpacity
                 style={styles.chevronButton}
                 onPress={() => {
                   setCommentsVisible(false);
@@ -443,13 +529,18 @@ const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
             <View style={styles.likesContainer}>
               <View>
                 {post.likes && post.likes.length > 0 ? (
-                  <LikeAvatarGroup 
-                    likes={post.likes} 
-                    maxDisplay={8} 
+                  <LikeAvatarGroup
+                    likes={post.likes}
+                    maxDisplay={8}
                     isDarkMode={isDark}
                   />
                 ) : (
-                  <Text style={[styles.noLikesText, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+                  <Text
+                    style={[
+                      styles.noLikesText,
+                      { color: isDark ? '#FFFFFF' : '#000000' },
+                    ]}
+                  >
                     Nobody has liked this yet
                   </Text>
                 )}
@@ -459,10 +550,10 @@ const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
             <PostComments
               post={post}
               onComment={(updatedPost) => {
-                setPost(prev => ({
+                setPost((prev) => ({
                   ...prev!,
                   ...updatedPost,
-                  user: prev!.user
+                  user: prev!.user,
                 }));
               }}
               currentUser={user}
@@ -528,7 +619,7 @@ const styles = StyleSheet.create({
   },
   videoContainer: {
     width: '100%',
-    aspectRatio: 16/9,
+    aspectRatio: 16 / 9,
     backgroundColor: '#000000',
   },
   video: {

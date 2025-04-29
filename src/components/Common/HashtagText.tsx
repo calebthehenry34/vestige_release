@@ -21,9 +21,10 @@ const HashtagText: React.FC<HashtagTextProps> = ({
   hashtagStyle,
   onHashtagPress,
 }) => {
-  const navigation = useNavigation<NativeStackNavigationProp<MainStackParamList>>();
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const navigation =
+    useNavigation<NativeStackNavigationProp<MainStackParamList>>();
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
 
   if (!text) return null;
 
@@ -43,11 +44,9 @@ const HashtagText: React.FC<HashtagTextProps> = ({
   const parts = text.split(/(#[a-zA-Z0-9_\-\.]+)/g);
 
   return (
-    <Text style={[
-      styles.text, 
-      { color: isDark ? '#FFFFFF' : '#000000' },
-      style
-    ]}>
+    <Text
+      style={[styles.text, { color: isDark ? '#FFFFFF' : '#000000' }, style]}
+    >
       {parts.map((part, index) => {
         // Check if this part is a hashtag
         if (part.startsWith('#')) {
@@ -56,9 +55,9 @@ const HashtagText: React.FC<HashtagTextProps> = ({
             <Text
               key={`${hashtag}-${index}`}
               style={[
-                styles.hashtag, 
+                styles.hashtag,
                 { color: isDark ? '#4B97FF' : '#0F62FE' },
-                hashtagStyle
+                hashtagStyle,
               ]}
               onPress={() => handleHashtagPress(hashtag)}
             >
@@ -66,7 +65,7 @@ const HashtagText: React.FC<HashtagTextProps> = ({
             </Text>
           );
         }
-        
+
         // Regular text
         return <Text key={`text-${index}`}>{part}</Text>;
       })}

@@ -1,11 +1,5 @@
 import React, { useEffect, useMemo, memo } from 'react';
-import {
-  View,
-  TouchableOpacity,
-  StyleSheet,
-  Text,
-  Image,
-} from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Text, Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StoryGroup } from '../../../../types/story';
 import { getMediaUrl } from '../../../../utils/imageUtils';
@@ -24,30 +18,34 @@ interface StoryTileProps {
 }
 
 const StoryTile = memo(({ story }: StoryTileProps) => {
-  const navigation = useNavigation<NativeStackNavigationProp<MainStackParamList>>();
-  const { theme } = useTheme();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<MainStackParamList>>();
+  const { themeMode } = useTheme();
   const { user } = useAuth();
   const { uploadState } = useUpload();
-  const isDark = theme === 'dark';
+  const isDark = themeMode === 'dark';
 
   // Memoize the user ID to prevent unnecessary re-renders
-  const storyUserId = useMemo(() => 
-    story.user.id || story.user._id, 
+  const storyUserId = useMemo(
+    () => story.user.id || story.user._id,
     [story.user.id, story.user._id]
   );
-  
+
   // Memoize the current user check
-  const isCurrentUser = useMemo(() => 
-    user?.id === storyUserId, 
+  const isCurrentUser = useMemo(
+    () => user?.id === storyUserId,
     [user?.id, storyUserId]
   );
-  
+
   // Memoize profile picture URL to prevent recalculation
-  const profilePictureUrl = useMemo(() => 
-    story.user.profilePicture ? getMediaUrl(story.user.profilePicture) : undefined,
+  const profilePictureUrl = useMemo(
+    () =>
+      story.user.profilePicture
+        ? getMediaUrl(story.user.profilePicture)
+        : undefined,
     [story.user.profilePicture]
   );
-  
+
   // Log state changes but don't show upload progress in the story tile UI
   useEffect(() => {
     console.log('[StoryTile] State update:', {
@@ -55,7 +53,7 @@ const StoryTile = memo(({ story }: StoryTileProps) => {
       uploadingInProgress: uploadState.isUploading,
       userId: user?.id,
       storyUserId,
-      uploadState
+      uploadState,
     });
   }, [isCurrentUser, user?.id, storyUserId, uploadState]);
 
@@ -64,18 +62,20 @@ const StoryTile = memo(({ story }: StoryTileProps) => {
       console.error('Invalid story user data:', story);
       return;
     }
-    
+
     // CRITICAL FIX: We should NEVER skip navigation for current user's story
     // This was causing stories to not open after upload
     if (uploadState.isUploading && !isCurrentUser) {
-      console.log('[StoryTile] Story upload in progress, not navigating for other users');
+      console.log(
+        '[StoryTile] Story upload in progress, not navigating for other users'
+      );
       return;
     }
-    
+
     try {
       // Force type safety by ensuring storyUserId is a string
       const safeUserId = String(storyUserId);
-      
+
       // IMPORTANT: For current user stories, use a direct navigation approach
       if (isCurrentUser) {
         // Immediately navigate without delay
@@ -92,30 +92,43 @@ const StoryTile = memo(({ story }: StoryTileProps) => {
   };
 
   return (
-    <TouchableOpacity
-      onPress={handlePress}
-      style={styles.storyContainer}
-    >
-      <View style={[
-        styles.storyWrapper,
-        { 
-          borderColor: story.hasUnviewed ? '#ae25e3' : '#4b5563',
-        }
-      ]}>
+    <TouchableOpacity onPress={handlePress} style={styles.storyContainer}>
+      <View
+        style={[
+          styles.storyWrapper,
+          {
+            borderColor: story.hasUnviewed ? '#ae25e3' : '#4b5563',
+          },
+        ]}
+      >
         <View style={styles.imageContainer}>
           <Image
-            source={profilePictureUrl ? { uri: profilePictureUrl } : require('../../../../../assets/default-avatar.png')}
+            source={
+              profilePictureUrl
+                ? { uri: profilePictureUrl }
+                : require('../../../../../assets/default-avatar.png')
+            }
             style={styles.storyImage}
             onError={() => {
               console.warn('Failed to load story image:', {
                 userId: storyUserId,
-                username: story.user.username
+                username: story.user.username,
               });
             }}
           />
           {!profilePictureUrl && (
-            <View style={[styles.placeholderContainer, { backgroundColor: isDark ? '#27272a' : '#f3f4f6' }]}>
-              <Text style={[styles.placeholderText, { color: isDark ? '#ffffff' : '#000000' }]}>
+            <View
+              style={[
+                styles.placeholderContainer,
+                { backgroundColor: isDark ? '#27272a' : '#f3f4f6' },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.placeholderText,
+                  { color: isDark ? '#ffffff' : '#000000' },
+                ]}
+              >
                 {story.user.username.charAt(0).toUpperCase()}
               </Text>
             </View>
@@ -126,10 +139,7 @@ const StoryTile = memo(({ story }: StoryTileProps) => {
           colors={['transparent', 'rgba(0,0,0,0.7)']}
           style={styles.gradient}
         />
-        <Text 
-          style={styles.username}
-          numberOfLines={1}
-        >
+        <Text style={styles.username} numberOfLines={1}>
           {isCurrentUser ? 'Your Story' : story.user.username}
         </Text>
       </View>
@@ -188,7 +198,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '600',
-  }
+  },
 });
 
 export default StoryTile;

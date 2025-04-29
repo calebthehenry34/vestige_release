@@ -26,7 +26,7 @@ import ProfileAvatar from '../../components/Common/ProfileAvatar';
 
 type UserSearchScreenNavigationProp = NativeStackNavigationProp<
   MainStackParamList,
-  'UserSearch' 
+  'UserSearch'
 >;
 
 // Define the RouteProp type even if optional
@@ -50,89 +50,99 @@ const GRID_SPACING = 12;
 const NUM_COLUMNS = 2;
 const ITEM_SIZE = (width - (NUM_COLUMNS + 1) * GRID_SPACING) / NUM_COLUMNS;
 
-const UserSearchScreen = ({ 
-  navigation, 
-  route, 
-  mode = 'search', 
+const UserSearchScreen = ({
+  navigation,
+  route,
+  mode = 'search',
   onUserSelect,
   selectedUsers = new Set<string>(),
   hideHeader = false,
   initialQuery = '',
-  fetchEndpoint = '/public/users' // Default endpoint
+  fetchEndpoint = '/public/users', // Default endpoint
 }: UserSearchScreenProps) => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   const insets = useSafeAreaInsets();
-  
+
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState(initialQuery); // Use initialQuery
   const [error, setError] = useState<string | null>(null);
 
-  const fetchUsers = useCallback(async (query = searchQuery) => { // Use state searchQuery default
-    try {
-      setLoading(true);
-      setError(null);
-      
-      // Use the provided endpoint or the default public one
-      const endpoint = fetchEndpoint || '/public/users';
-      const apiUrl = api.defaults.baseURL || 'http://10.0.0.151:3003/api';
-      // Use axios instance for consistency if possible, otherwise fetch
-      // Assuming 'api' is configured axios instance
-      const response = await api.get(endpoint, { params: query ? { q: query } : {} }); // Pass query if endpoint supports it
-      
-      // Adjust based on actual API response structure (e.g., response.data.users or just response.data)
-      const responseData = response.data?.users || response.data; // Use response.data from axios
-            
-      if (!Array.isArray(responseData)) { // Check the correct variable
-        throw new Error('Invalid response format');
+  const fetchUsers = useCallback(
+    async (query = searchQuery) => {
+      // Use state searchQuery default
+      try {
+        setLoading(true);
+        setError(null);
+
+        // Use the provided endpoint or the default public one
+        const endpoint = fetchEndpoint || '/public/users';
+        const apiUrl = api.defaults.baseURL || 'http://10.0.0.151:3003/api';
+        // Use axios instance for consistency if possible, otherwise fetch
+        // Assuming 'api' is configured axios instance
+        const response = await api.get(endpoint, {
+          params: query ? { q: query } : {},
+        }); // Pass query if endpoint supports it
+
+        // Adjust based on actual API response structure (e.g., response.data.users or just response.data)
+        const responseData = response.data?.users || response.data; // Use response.data from axios
+
+        if (!Array.isArray(responseData)) {
+          // Check the correct variable
+          throw new Error('Invalid response format');
+        }
+
+        // Map the response to User objects
+        const allUsers: User[] = responseData.map(
+          (userData: any): User => ({
+            // Ensure return type is User
+            id: userData._id || userData.id || '', // Ensure id is always a string
+            username: userData.username,
+            email: userData.email,
+            name:
+              userData.firstName && userData.lastName
+                ? `${userData.firstName} ${userData.lastName}`
+                : userData.username,
+            profilePicture: userData.profilePicture || null, // Handle null profile picture
+            accountStatus: userData.accountStatus || 'active', // Default status
+            createdAt: userData.createdAt || new Date().toISOString(),
+            updatedAt: userData.updatedAt || new Date().toISOString(),
+            // Add other potential fields if needed by User type
+            bio: userData.bio || '',
+            followersCount: userData.followersCount || 0,
+            followingCount: userData.followingCount || 0,
+            // isFollowing: userData.isFollowing || false, // Assuming User type includes this, otherwise remove
+          })
+        );
+
+        // Filtering might be handled by the API if query param is used, otherwise filter client-side
+        // If endpoint doesn't support query param, uncomment and adjust filtering:
+        // const filteredUsers = query
+        //   ? allUsers.filter(
+        //       user => {
+        //         const username = user.username || '';
+        //         const name = user.name || '';
+        //         const queryLower = query.toLowerCase();
+        //         return username.toLowerCase().includes(queryLower) ||
+        //                name.toLowerCase().includes(queryLower);
+        //       }
+        //     )
+        //   : allUsers;
+        // setUsers(filteredUsers);
+
+        setUsers(allUsers); // Assuming API handles filtering if query is passed
+      } catch (err) {
+        console.error(`Error fetching users from ${fetchEndpoint}:`, err);
+        setError(err instanceof Error ? err.message : 'Failed to fetch users');
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
       }
-      
-      // Map the response to User objects
-      const allUsers: User[] = responseData.map((userData: any): User => ({ // Ensure return type is User
-        id: userData._id || userData.id || '', // Ensure id is always a string
-        username: userData.username,
-        email: userData.email,
-        name: userData.firstName && userData.lastName 
-          ? `${userData.firstName} ${userData.lastName}`
-          : userData.username,
-        profilePicture: userData.profilePicture || null, // Handle null profile picture
-        accountStatus: userData.accountStatus || 'active', // Default status
-        createdAt: userData.createdAt || new Date().toISOString(),
-        updatedAt: userData.updatedAt || new Date().toISOString(),
-        // Add other potential fields if needed by User type
-        bio: userData.bio || '',
-        followersCount: userData.followersCount || 0,
-        followingCount: userData.followingCount || 0,
-        // isFollowing: userData.isFollowing || false, // Assuming User type includes this, otherwise remove
-      }));
-      
-      // Filtering might be handled by the API if query param is used, otherwise filter client-side
-      // If endpoint doesn't support query param, uncomment and adjust filtering:
-      // const filteredUsers = query
-      //   ? allUsers.filter(
-      //       user => {
-      //         const username = user.username || '';
-      //         const name = user.name || '';
-      //         const queryLower = query.toLowerCase();
-      //         return username.toLowerCase().includes(queryLower) || 
-      //                name.toLowerCase().includes(queryLower);
-      //       }
-      //     )
-      //   : allUsers;
-      // setUsers(filteredUsers);
-
-      setUsers(allUsers); // Assuming API handles filtering if query is passed
-
-    } catch (err) {
-      console.error(`Error fetching users from ${fetchEndpoint}:`, err);
-      setError(err instanceof Error ? err.message : 'Failed to fetch users');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-    }, [fetchEndpoint]); // Add fetchEndpoint dependency
+    },
+    [fetchEndpoint]
+  ); // Add fetchEndpoint dependency
 
   // Debounced search function
   const debouncedSearch = useCallback(
@@ -159,9 +169,9 @@ const UserSearchScreen = ({
       onUserSelect(user); // Call callback in selection mode
     } else if (mode === 'search') {
       // Default navigation behavior for search mode
-      navigation.navigate('Profile', { 
+      navigation.navigate('Profile', {
         userId: user.id,
-        username: user.username // Add username parameter to ensure correct profile lookup
+        username: user.username, // Add username parameter to ensure correct profile lookup
       });
     }
   };
@@ -172,14 +182,20 @@ const UserSearchScreen = ({
         style={[
           styles.userTile,
           { backgroundColor: isDark ? '#1E1E1E' : '#F0F0F0' },
-          mode === 'selection' && selectedUsers.has(item.id) && styles.userTileSelected // Add selected style
+          mode === 'selection' &&
+            selectedUsers.has(item.id) &&
+            styles.userTileSelected, // Add selected style
         ]}
         onPress={() => handleUserPress(item)}
       >
         {mode === 'selection' && (
           <View style={styles.selectionOverlay}>
             <Icon
-              name={selectedUsers.has(item.id) ? "check-circle" : "radio-button-unchecked"}
+              name={
+                selectedUsers.has(item.id)
+                  ? 'check-circle'
+                  : 'radio-button-unchecked'
+              }
               type="material"
               color="#FFFFFF"
               size={24}
@@ -208,18 +224,22 @@ const UserSearchScreen = ({
   };
 
   return (
-    <View style={[
-      styles.container, 
-      { 
-        backgroundColor: isDark ? '#000000' : '#FFFFFF',
-        paddingTop: hideHeader ? 0 : insets.top // Adjust padding if header is hidden
-      }
-    ]}>
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: isDark ? '#000000' : '#FFFFFF',
+          paddingTop: hideHeader ? 0 : insets.top, // Adjust padding if header is hidden
+        },
+      ]}
+    >
       {!hideHeader && ( // Conditionally render header
-        <View style={[
-          styles.header,
-          { borderBottomColor: isDark ? '#33333333' : '#EEEEEE' }
-        ]}>
+        <View
+          style={[
+            styles.header,
+            { borderBottomColor: isDark ? '#33333333' : '#EEEEEE' },
+          ]}
+        >
           <TouchableOpacity
             onPress={() => navigation.goBack()}
             style={styles.backButton}
@@ -231,16 +251,24 @@ const UserSearchScreen = ({
               size={24}
             />
           </TouchableOpacity>
-          <Text style={[styles.headerTitle, { color: isDark ? '#FFFFFF' : '#000000' }]}>
-            User Search 
+          <Text
+            style={[
+              styles.headerTitle,
+              { color: isDark ? '#FFFFFF' : '#000000' },
+            ]}
+          >
+            User Search
           </Text>
         </View>
       )}
 
-      <View style={[ // Keep search bar always visible
-        styles.searchContainer,
-        { backgroundColor: isDark ? '#1E1E1E' : '#F5F5F5' }
-      ]}>
+      <View
+        style={[
+          // Keep search bar always visible
+          styles.searchContainer,
+          { backgroundColor: isDark ? '#1E1E1E' : '#F5F5F5' },
+        ]}
+      >
         <Icon
           name="search"
           type="material"
@@ -305,7 +333,12 @@ const UserSearchScreen = ({
           }
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
-              <Text style={[styles.emptyText, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+              <Text
+                style={[
+                  styles.emptyText,
+                  { color: isDark ? '#FFFFFF' : '#000000' },
+                ]}
+              >
                 {searchQuery
                   ? 'No users found matching your search'
                   : 'No users found'}

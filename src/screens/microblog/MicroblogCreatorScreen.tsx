@@ -19,20 +19,22 @@ import { titleCase } from '../utils/textUtils';
 type Props = MainStackScreenProps<'MicroblogCreator'>;
 
 const MicroblogCreatorScreen = ({ navigation }: Props) => {
-  const { theme } = useTheme();
+  const { themeMode } = useTheme();
   const { user } = useAuth();
-  const isDark = theme === 'dark';
+  const isDark = themeMode === 'dark';
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [wordCount, setWordCount] = useState(0);
   const [isPosting, setIsPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [formatting, setFormatting] = useState<Array<{
-    type: 'bold' | 'italic' | 'underline' | 'link';
-    start: number;
-    end: number;
-    url?: string;
-  }>>([]);
+  const [formatting, setFormatting] = useState<
+    Array<{
+      type: 'bold' | 'italic' | 'underline' | 'link';
+      start: number;
+      end: number;
+      url?: string;
+    }>
+  >([]);
 
   const handlePost = async () => {
     if (!content.trim() || isPosting || wordCount > 2000) return;
@@ -49,11 +51,11 @@ const MicroblogCreatorScreen = ({ navigation }: Props) => {
           title: titleCase(title.trim()),
           body: content.trim(),
           format: 'longform',
-          formatting
+          formatting,
         },
         attachments: [],
         hashtags: [],
-        mentions: []
+        mentions: [],
       });
 
       console.log('Post created successfully:', post);
@@ -69,16 +71,19 @@ const MicroblogCreatorScreen = ({ navigation }: Props) => {
   const applyFormatting = (type: 'bold' | 'italic' | 'underline' | 'link') => {
     const selection = {
       start: content.length,
-      end: content.length
+      end: content.length,
     };
-    
+
     if (selection.start !== selection.end) {
-      setFormatting([...formatting, {
-        type,
-        start: selection.start,
-        end: selection.end,
-        ...(type === 'link' ? { url: '' } : {})
-      }]);
+      setFormatting([
+        ...formatting,
+        {
+          type,
+          start: selection.start,
+          end: selection.end,
+          ...(type === 'link' ? { url: '' } : {}),
+        },
+      ]);
     }
   };
 
@@ -177,23 +182,23 @@ const MicroblogCreatorScreen = ({ navigation }: Props) => {
   });
 
   return (
-    <KeyboardAvoidingView 
+    <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Icon 
-              name="close" 
-              type="material-community" 
-              color={isDark ? '#FFFFFF' : '#000000'} 
-              size={24} 
+            <Icon
+              name="close"
+              type="material-community"
+              color={isDark ? '#FFFFFF' : '#000000'}
+              size={24}
             />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>New Microblog</Text>
         </View>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.postButton}
           onPress={handlePost}
           disabled={!content.trim() || isPosting || wordCount > 2000}
@@ -214,7 +219,12 @@ const MicroblogCreatorScreen = ({ navigation }: Props) => {
           value={content}
           onChangeText={(text) => {
             setContent(text);
-            setWordCount(text.trim().split(/\s+/).filter(word => word.length > 0).length);
+            setWordCount(
+              text
+                .trim()
+                .split(/\s+/)
+                .filter((word) => word.length > 0).length
+            );
           }}
           placeholder="Write your story..."
           placeholderTextColor={isDark ? '#A3A3A3' : '#737373'}
@@ -231,48 +241,48 @@ const MicroblogCreatorScreen = ({ navigation }: Props) => {
       )}
 
       <View style={styles.formatBar}>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.formatButton}
           onPress={() => applyFormatting('bold')}
         >
-          <Icon 
-            name="format-bold" 
-            type="material-community" 
-            color={isDark ? '#FFFFFF' : '#000000'} 
-            size={24} 
+          <Icon
+            name="format-bold"
+            type="material-community"
+            color={isDark ? '#FFFFFF' : '#000000'}
+            size={24}
           />
         </TouchableOpacity>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.formatButton}
           onPress={() => applyFormatting('italic')}
         >
-          <Icon 
-            name="format-italic" 
-            type="material-community" 
-            color={isDark ? '#FFFFFF' : '#000000'} 
-            size={24} 
+          <Icon
+            name="format-italic"
+            type="material-community"
+            color={isDark ? '#FFFFFF' : '#000000'}
+            size={24}
           />
         </TouchableOpacity>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.formatButton}
           onPress={() => applyFormatting('underline')}
         >
-          <Icon 
-            name="format-underline" 
-            type="material-community" 
-            color={isDark ? '#FFFFFF' : '#000000'} 
-            size={24} 
+          <Icon
+            name="format-underline"
+            type="material-community"
+            color={isDark ? '#FFFFFF' : '#000000'}
+            size={24}
           />
         </TouchableOpacity>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.formatButton}
           onPress={() => applyFormatting('link')}
         >
-          <Icon 
-            name="link" 
-            type="material-community" 
-            color={isDark ? '#FFFFFF' : '#000000'} 
-            size={24} 
+          <Icon
+            name="link"
+            type="material-community"
+            color={isDark ? '#FFFFFF' : '#000000'}
+            size={24}
           />
         </TouchableOpacity>
       </View>
@@ -282,7 +292,9 @@ const MicroblogCreatorScreen = ({ navigation }: Props) => {
           <Text style={styles.footerText}>
             Posted by {user?.username} • {format(new Date(), 'MMM d, yyyy')}
           </Text>
-          <Text style={[styles.footerText, wordCount > 2000 && styles.errorText]}>
+          <Text
+            style={[styles.footerText, wordCount > 2000 && styles.errorText]}
+          >
             {wordCount}/2000 words
           </Text>
         </View>

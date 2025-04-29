@@ -2,7 +2,13 @@ import React, { useEffect, useState, useRef } from 'react';
 import { View, StyleSheet, Animated, Pressable } from 'react-native';
 import { Icon, useTheme } from '@rneui/themed';
 import { useUpload } from '../../context/UploadContext';
-import Svg, { Circle, Defs, LinearGradient, Stop, Path } from 'react-native-svg'; // Re-import SVG components
+import Svg, {
+  Circle,
+  Defs,
+  LinearGradient,
+  Stop,
+  Path,
+} from 'react-native-svg'; // Re-import SVG components
 import AnimatedReanimated, { FadeIn, FadeOut } from 'react-native-reanimated'; // Keep reanimated for icons
 
 const AnimatedViewReanimated = AnimatedReanimated.createAnimatedComponent(View); // For icon fade
@@ -65,7 +71,7 @@ const UploadProgress: React.FC = () => {
   // Interpolate rotation for the SVG spinner
   const spin = spinAnimation.interpolate({
     inputRange: [0, 1],
-    outputRange: ['0deg', '360deg']
+    outputRange: ['0deg', '360deg'],
   });
 
   const renderIndicator = () => {
@@ -73,7 +79,9 @@ const UploadProgress: React.FC = () => {
     if (isUploading) {
       return (
         // Use Animated.View for the rotation transform
-        <Animated.View style={[styles.centered, { transform: [{ rotate: spin }] }]}>
+        <Animated.View
+          style={[styles.centered, { transform: [{ rotate: spin }] }]}
+        >
           <Svg width={32} height={32}>
             <Defs>
               {/* Use theme-appropriate gradient or single color */}
@@ -111,23 +119,48 @@ const UploadProgress: React.FC = () => {
 
     if (showSuccessState) {
       return (
-        <AnimatedViewReanimated entering={FadeIn} exiting={FadeOut.duration(500)} key="success" style={styles.centered}>
-          <Icon name="check-circle" type="material-community" color={theme.colors.success} size={24} />
+        <AnimatedViewReanimated
+          entering={FadeIn}
+          exiting={FadeOut.duration(500)}
+          key="success"
+          style={styles.centered}
+        >
+          <Icon
+            name="check-circle"
+            type="material-community"
+            color={theme.colors.success}
+            size={24}
+          />
         </AnimatedViewReanimated>
       );
     }
 
     if (error) {
-       return (
-        <AnimatedViewReanimated entering={FadeIn} exiting={FadeOut} key="error" style={styles.centered}>
-          <Icon name="cloud-off-outline" type="material-community" color={theme.colors.error} size={24} />
+      return (
+        <AnimatedViewReanimated
+          entering={FadeIn}
+          exiting={FadeOut}
+          key="error"
+          style={styles.centered}
+        >
+          <Icon
+            name="cloud-off-outline"
+            type="material-community"
+            color={theme.colors.error}
+            size={24}
+          />
         </AnimatedViewReanimated>
       );
     }
 
     // Default Idle/Disabled state
     return (
-      <AnimatedViewReanimated entering={FadeIn} exiting={FadeOut} key="idle" style={styles.centered}>
+      <AnimatedViewReanimated
+        entering={FadeIn}
+        exiting={FadeOut}
+        key="idle"
+        style={styles.centered}
+      >
         <Icon
           name="cloud-upload-outline"
           type="material-community"
@@ -139,7 +172,12 @@ const UploadProgress: React.FC = () => {
   };
 
   return (
-    <Pressable style={styles.container} onPress={() => console.log('Upload Indicator Pressed. State:', uploadState)}>
+    <Pressable
+      style={styles.container}
+      onPress={() =>
+        console.log('Upload Indicator Pressed. State:', uploadState)
+      }
+    >
       {renderIndicator()}
     </Pressable>
   );
@@ -158,7 +196,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     width: '100%',
     height: '100%',
-  }
+  },
 });
 
 export default UploadProgress;

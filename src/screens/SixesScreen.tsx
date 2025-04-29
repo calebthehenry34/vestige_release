@@ -27,15 +27,15 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const GAP = 6; // Define the single gap value for rows and columns
 const NUM_COLUMNS = 3;
 // Calculate item width based on screen width minus gaps *between* columns
-const ITEM_WIDTH = (SCREEN_WIDTH - (GAP * (NUM_COLUMNS - 1))) / NUM_COLUMNS;
+const ITEM_WIDTH = (SCREEN_WIDTH - GAP * (NUM_COLUMNS - 1)) / NUM_COLUMNS;
 const ITEM_HEIGHT = ITEM_WIDTH * (16 / 9); // Maintain aspect ratio
 
 type Props = MainStackScreenProps<'SixesScreen'>;
 
 const SixesScreen: React.FC<Props> = ({ navigation }) => {
-  const { theme } = useTheme();
+  const { themeMode } = useTheme();
   const { user } = useAuth();
-  const isDark = theme === 'dark';
+  const isDark = themeMode === 'dark';
 
   const [sixes, setSixes] = useState<Six[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,7 +44,7 @@ const SixesScreen: React.FC<Props> = ({ navigation }) => {
   const loadSixes = useCallback(async () => {
     try {
       setLoading(true);
-      setError(null); 
+      setError(null);
       const fetchedSixes = await sixesService.getFeedSixes();
       setSixes(fetchedSixes);
       setLoading(false);
@@ -57,24 +57,28 @@ const SixesScreen: React.FC<Props> = ({ navigation }) => {
 
   useEffect(() => {
     loadSixes();
-  }, [loadSixes]); 
+  }, [loadSixes]);
 
   const handleCreateFirstSix = async () => {
     try {
       await Haptics.selectionAsync();
-      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const { status } =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
 
       if (status !== 'granted') {
-        Alert.alert('Permission Required', 'Sorry, we need camera roll permissions to make this work!');
+        Alert.alert(
+          'Permission Required',
+          'Sorry, we need camera roll permissions to make this work!'
+        );
         return;
       }
 
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Videos,
-        allowsEditing: true, 
+        allowsEditing: true,
         aspect: [9, 16],
         quality: 1,
-        videoMaxDuration: 6, 
+        videoMaxDuration: 6,
       });
 
       if (!result.canceled && result.assets[0]) {
@@ -91,65 +95,66 @@ const SixesScreen: React.FC<Props> = ({ navigation }) => {
 
   const handleSixPress = (six: Six) => {
     navigation.navigate('SixesViewer', {
-      userId: six.user._id, 
-      initialSixId: six._id 
+      userId: six.user._id,
+      initialSixId: six._id,
     });
   };
 
   // Pass index to renderGridItem
-  const renderGridItem = ({ item, index }: { item: Six, index: number }) => {
-     // Apply conditional margin based on index
+  const renderGridItem = ({ item, index }: { item: Six; index: number }) => {
+    // Apply conditional margin based on index
     const itemStyle = [
       styles.gridItemContainer,
-      (index + 1) % NUM_COLUMNS !== 0 && { marginRight: GAP } // Add right margin unless it's the last item in the row
+      (index + 1) % NUM_COLUMNS !== 0 && { marginRight: GAP }, // Add right margin unless it's the last item in the row
     ];
     return (
       <View style={itemStyle}>
-        <SixTile
-          six={item}
-          onPress={() => handleSixPress(item)}
-        />
+        <SixTile six={item} onPress={() => handleSixPress(item)} />
       </View>
     );
   };
 
-
   const renderHeader = () => (
     <View style={styles.header}>
-            <TouchableOpacity
-              style={styles.backButton}
-              onPress={() => navigation.goBack()}
-            >
-              <Feather name="arrow-left" size={20} color={isDark ? '#fff' : '#000'} />
-            </TouchableOpacity>
-            <Text style={[styles.headerTitle, { color: isDark ? '#fff' : '#000' }]}>
-              Videos
-            </Text>
-          </View>
-    
+      <TouchableOpacity
+        style={styles.backButton}
+        onPress={() => navigation.goBack()}
+      >
+        <Feather name="arrow-left" size={20} color={isDark ? '#fff' : '#000'} />
+      </TouchableOpacity>
+      <Text style={[styles.headerTitle, { color: isDark ? '#fff' : '#000' }]}>
+        Videos
+      </Text>
+    </View>
   );
 
   // Render skeleton grid while loading
   if (loading) {
     return (
-      <SafeAreaView style={[styles.container, { backgroundColor: isDark ? '#000000' : '#FFFFFF' }]}>
+      <SafeAreaView
+        style={[
+          styles.container,
+          { backgroundColor: isDark ? '#000000' : '#FFFFFF' },
+        ]}
+      >
         <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
         {renderHeader()}
-         <FlatList
-           data={[...Array(10)]} // Render 12 skeleton items
-           renderItem={({ index }) => { // Pass index to skeleton renderItem
-             // Apply conditional margin based on index
-             const itemStyle = [
-               styles.gridItemContainer,
-               (index + 1) % NUM_COLUMNS !== 0 && { marginRight: GAP } // Add right margin unless it's the last item in the row
-             ];
-             return (
-               <View style={itemStyle}>
-                 <SixTileSkeleton width={ITEM_WIDTH} height={ITEM_HEIGHT} />
-               </View>
-             );
-           }}
-           keyExtractor={(_, index) => `skeleton-${index}`}
+        <FlatList
+          data={[...Array(10)]} // Render 12 skeleton items
+          renderItem={({ index }) => {
+            // Pass index to skeleton renderItem
+            // Apply conditional margin based on index
+            const itemStyle = [
+              styles.gridItemContainer,
+              (index + 1) % NUM_COLUMNS !== 0 && { marginRight: GAP }, // Add right margin unless it's the last item in the row
+            ];
+            return (
+              <View style={itemStyle}>
+                <SixTileSkeleton width={ITEM_WIDTH} height={ITEM_HEIGHT} />
+              </View>
+            );
+          }}
+          keyExtractor={(_, index) => `skeleton-${index}`}
           numColumns={NUM_COLUMNS}
           contentContainerStyle={styles.gridContainer}
           columnWrapperStyle={styles.row} // Apply row styling for spacing
@@ -161,14 +166,31 @@ const SixesScreen: React.FC<Props> = ({ navigation }) => {
 
   if (error) {
     return (
-      <SafeAreaView style={[styles.container, { backgroundColor: isDark ? '#000000' : '#FFFFFF' }]}>
-         {renderHeader()}
+      <SafeAreaView
+        style={[
+          styles.container,
+          { backgroundColor: isDark ? '#000000' : '#FFFFFF' },
+        ]}
+      >
+        {renderHeader()}
         <View style={styles.centered}>
-          <Text style={[styles.errorText, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+          <Text
+            style={[
+              styles.errorText,
+              { color: isDark ? '#FFFFFF' : '#000000' },
+            ]}
+          >
             {error} {/* Consider adding back button here too if needed */}
           </Text>
           <TouchableOpacity style={styles.retryButton} onPress={loadSixes}>
-            <Text style={[styles.retryText, { color: isDark ? '#ae25e3' : '#ae25e3' }]}>Retry</Text>
+            <Text
+              style={[
+                styles.retryText,
+                { color: isDark ? '#ae25e3' : '#ae25e3' },
+              ]}
+            >
+              Retry
+            </Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -177,24 +199,42 @@ const SixesScreen: React.FC<Props> = ({ navigation }) => {
 
   if (!loading && sixes.length === 0) {
     return (
-      <SafeAreaView style={[styles.container, { backgroundColor: isDark ? '#000000' : '#FFFFFF' }]}>
+      <SafeAreaView
+        style={[
+          styles.container,
+          { backgroundColor: isDark ? '#000000' : '#FFFFFF' },
+        ]}
+      >
         {renderHeader()}
         <View style={styles.centered}>
-          <Text style={[styles.emptyText, { color: isDark ? '#FFFFFF' : '#000000' }]}>
-            Be the first to create a Six! {/* Consider adding back button here too if needed */}
+          <Text
+            style={[
+              styles.emptyText,
+              { color: isDark ? '#FFFFFF' : '#000000' },
+            ]}
+          >
+            Be the first to create a Six!{' '}
+            {/* Consider adding back button here too if needed */}
           </Text>
-          <TouchableOpacity style={styles.createButton} onPress={handleCreateFirstSix}>
-             <Text style={styles.createButtonText}>Create your first Six</Text>
-           </TouchableOpacity>
-         </View>
-         {/* Remove redundant back button here */}
-       </SafeAreaView>
-     );
+          <TouchableOpacity
+            style={styles.createButton}
+            onPress={handleCreateFirstSix}
+          >
+            <Text style={styles.createButtonText}>Create your first Six</Text>
+          </TouchableOpacity>
+        </View>
+        {/* Remove redundant back button here */}
+      </SafeAreaView>
+    );
   }
 
-
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: isDark ? '#000000' : '#FFFFFF' }]}>
+    <SafeAreaView
+      style={[
+        styles.container,
+        { backgroundColor: isDark ? '#000000' : '#FFFFFF' },
+      ]}
+    >
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       {renderHeader()}
       <FlatList
@@ -234,8 +274,8 @@ const styles = StyleSheet.create({
     fontFamily: 'Roobert-Medium',
   },
   gridContainer: {
-    marginTop:10,
-    marginHorizontal:10,
+    marginTop: 10,
+    marginHorizontal: 10,
     paddingBottom: GAP, // Space below last row
     paddingHorizontal: GAP, // Add horizontal padding to match vertical GAP
   },
@@ -274,7 +314,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Roobert-Regular',
   },
   createButton: {
-    backgroundColor: '#2ECC71', 
+    backgroundColor: '#2ECC71',
     paddingVertical: 12,
     paddingHorizontal: 24,
     borderRadius: 25,

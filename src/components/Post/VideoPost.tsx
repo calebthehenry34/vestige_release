@@ -23,7 +23,9 @@ import { PostContent, SharedVideoPost } from '../../types/post'; // Import PostC
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 // Define type guard locally
-function isSharedVideoPostContent(content: PostContent | undefined): content is SharedVideoPost {
+function isSharedVideoPostContent(
+  content: PostContent | undefined
+): content is SharedVideoPost {
   return content?.type === 'sharedVideo';
 }
 
@@ -33,10 +35,15 @@ interface VideoPostProps {
   isViewable?: boolean; // Make isViewable optional
 }
 
-const VideoPost: React.FC<VideoPostProps> = ({ post, onRefresh, isViewable = false }) => { // Default isViewable to false
+const VideoPost: React.FC<VideoPostProps> = ({
+  post,
+  onRefresh,
+  isViewable = false,
+}) => {
+  // Default isViewable to false
   const navigation = useNavigation<MainStackNavigationProp<'Home'>>();
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   const videoRef = useRef<Video>(null);
   const [status, setStatus] = useState<AVPlaybackStatus | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -61,7 +68,8 @@ const VideoPost: React.FC<VideoPostProps> = ({ post, onRefresh, isViewable = fal
     return null; // Return null if no matching type
   };
 
-  const getThumbnailSource = (): { uri: string } | undefined => { // Return undefined instead of null
+  const getThumbnailSource = (): { uri: string } | undefined => {
+    // Return undefined instead of null
     const content = post.content; // Assign to variable
     if (!content) return undefined;
 
@@ -90,7 +98,7 @@ const VideoPost: React.FC<VideoPostProps> = ({ post, onRefresh, isViewable = fal
     } else {
       // If there's an error, mark loading as false
       if (newStatus.error) {
-        console.error("Video playback error:", newStatus.error);
+        console.error('Video playback error:', newStatus.error);
         setIsLoading(false);
       }
     }
@@ -98,10 +106,12 @@ const VideoPost: React.FC<VideoPostProps> = ({ post, onRefresh, isViewable = fal
 
   // Remove navigation onPress from the main container
   return (
-    <View style={[
-      styles.container,
-      { backgroundColor: isDark ? '#000000' : '#FFFFFF' }
-    ]}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: isDark ? '#000000' : '#FFFFFF' },
+      ]}
+    >
       {/* Header remains the same */}
       <View style={styles.header}>
         <TouchableOpacity
@@ -120,10 +130,17 @@ const VideoPost: React.FC<VideoPostProps> = ({ post, onRefresh, isViewable = fal
             avatarStyle={styles.avatar}
           />
           <View style={styles.userMetadata}>
-            <Text style={[styles.username, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+            <Text
+              style={[
+                styles.username,
+                { color: isDark ? '#FFFFFF' : '#000000' },
+              ]}
+            >
               {post.user?.username ?? 'Unknown User'}
             </Text>
-            <Text style={[styles.date, { color: isDark ? '#A1A1AA' : '#71717A' }]}>
+            <Text
+              style={[styles.date, { color: isDark ? '#A1A1AA' : '#71717A' }]}
+            >
               {format(new Date(post.createdAt), 'MMM d, yyyy')}
             </Text>
           </View>
@@ -150,7 +167,7 @@ const VideoPost: React.FC<VideoPostProps> = ({ post, onRefresh, isViewable = fal
               onLoadStart={() => setIsLoading(true)}
               // onLoad is implicitly handled by isLoaded in onPlaybackStatusUpdate
               onError={(error) => {
-                console.error("Video load error:", error);
+                console.error('Video load error:', error);
                 setIsLoading(false);
               }}
             />
@@ -171,13 +188,23 @@ const VideoPost: React.FC<VideoPostProps> = ({ post, onRefresh, isViewable = fal
           </>
         ) : (
           // Fallback placeholder if no video source
-          <View style={[styles.placeholderContainer, { backgroundColor: isDark ? '#262626' : '#F3F4F6' }]}>
+          <View
+            style={[
+              styles.placeholderContainer,
+              { backgroundColor: isDark ? '#262626' : '#F3F4F6' },
+            ]}
+          >
             <MaterialCommunityIcons
               name="video-off-outline"
               size={48}
               color={isDark ? '#A1A1AA' : '#71717A'}
             />
-            <Text style={[styles.placeholderText, { color: isDark ? '#A1A1AA' : '#71717A' }]}>
+            <Text
+              style={[
+                styles.placeholderText,
+                { color: isDark ? '#A1A1AA' : '#71717A' },
+              ]}
+            >
               Video unavailable
             </Text>
           </View>
@@ -187,7 +214,9 @@ const VideoPost: React.FC<VideoPostProps> = ({ post, onRefresh, isViewable = fal
       {/* Title remains the same */}
       {post.content && 'title' in post.content && post.content.title && (
         <View style={styles.titleContainer}>
-          <Text style={[styles.title, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+          <Text
+            style={[styles.title, { color: isDark ? '#FFFFFF' : '#000000' }]}
+          >
             {post.content.title}
           </Text>
         </View>
@@ -234,7 +263,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: 'Roobert-Regular',
   },
-  videoContainer: { // Renamed from thumbnailContainer
+  videoContainer: {
+    // Renamed from thumbnailContainer
     width: '100%',
     aspectRatio: 16 / 9,
     backgroundColor: '#000000', // Background for letterboxing if needed
@@ -246,7 +276,8 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  thumbnail: { // Style for the poster image
+  thumbnail: {
+    // Style for the poster image
     width: '100%',
     height: '100%',
     resizeMode: 'cover',

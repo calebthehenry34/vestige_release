@@ -1,17 +1,20 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { 
-  TouchableOpacity, 
-  Text, 
-  StyleSheet, 
-  ActivityIndicator, 
-  View, 
-  Modal, 
-  Dimensions, 
+import {
+  TouchableOpacity,
+  Text,
+  StyleSheet,
+  ActivityIndicator,
+  View,
+  Modal,
+  Dimensions,
   Animated,
-  TouchableWithoutFeedback 
+  TouchableWithoutFeedback,
 } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
-import { clearCategoryCache, imageCacheService } from '../../utils/ImageCacheService';
+import {
+  clearCategoryCache,
+  imageCacheService,
+} from '../../utils/ImageCacheService';
 
 interface ClearCacheButtonProps {
   onComplete?: () => void;
@@ -37,8 +40,8 @@ const formatBytes = (bytes: number, decimals = 2): string => {
  * to load images with highest quality settings
  */
 const ClearCacheButton: React.FC<ClearCacheButtonProps> = ({ onComplete }) => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   const [isClearing, setIsClearing] = useState(false);
   const [isComplete, setIsComplete] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
@@ -61,43 +64,43 @@ const ClearCacheButton: React.FC<ClearCacheButtonProps> = ({ onComplete }) => {
 
   const handlePress = async () => {
     if (isClearing) return;
-    
+
     setIsClearing(true);
     try {
       // Get cache info before clearing to know how much will be cleared
       const cacheInfoBefore = await imageCacheService.getCacheInfo();
-      
+
       // Clear all image categories to ensure fresh loading
       await clearCategoryCache('explore');
       await clearCategoryCache('posts');
       await clearCategoryCache('profile');
       await clearCategoryCache('stories');
-      
+
       // Try to clear any other cached images
       try {
         await imageCacheService.clearCache();
       } catch (e) {
         console.error('Error during full cache clear:', e);
       }
-      
+
       // Set cleared data info
       setClearedData({
         size: cacheInfoBefore.totalSize,
-        count: cacheInfoBefore.diskEntries
+        count: cacheInfoBefore.diskEntries,
       });
-      
+
       // Show the modal with animation
       setModalVisible(true);
-      
+
       // Update UI state
       setIsClearing(false);
       setIsComplete(true);
-      
+
       // Reset complete state after modal is closed
       setTimeout(() => {
         setIsComplete(false);
       }, 3000);
-      
+
       if (onComplete) {
         onComplete();
       }
@@ -126,13 +129,13 @@ const ClearCacheButton: React.FC<ClearCacheButtonProps> = ({ onComplete }) => {
 
   return (
     <>
-      <TouchableOpacity 
+      <TouchableOpacity
         style={[
-          styles.button, 
+          styles.button,
           { backgroundColor: isDark ? '#333333' : '#000000' },
           isClearing ? styles.buttonDisabled : null,
-          isComplete ? styles.buttonSuccess : null
-        ]} 
+          isComplete ? styles.buttonSuccess : null,
+        ]}
         onPress={handlePress}
         disabled={isClearing}
       >
@@ -157,35 +160,67 @@ const ClearCacheButton: React.FC<ClearCacheButtonProps> = ({ onComplete }) => {
         <TouchableWithoutFeedback onPress={closeModal}>
           <View style={styles.modalOverlay}>
             <TouchableWithoutFeedback>
-              <Animated.View 
+              <Animated.View
                 style={[
-                  styles.modalContent, 
-                  { 
+                  styles.modalContent,
+                  {
                     backgroundColor: isDark ? '#333333' : '#FFFFFF',
-                    transform: [{ translateY }] 
-                  }
+                    transform: [{ translateY }],
+                  },
                 ]}
               >
                 <View style={styles.modalHandle} />
-                <Text style={[styles.modalTitle, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+                <Text
+                  style={[
+                    styles.modalTitle,
+                    { color: isDark ? '#FFFFFF' : '#000000' },
+                  ]}
+                >
                   Cache Cleared!
                 </Text>
                 <View style={styles.modalContentBody}>
-                  <Text style={[styles.modalText, { color: isDark ? '#CCCCCC' : '#333333' }]}>
+                  <Text
+                    style={[
+                      styles.modalText,
+                      { color: isDark ? '#CCCCCC' : '#333333' },
+                    ]}
+                  >
                     {clearedData.count} images removed
                   </Text>
-                  <Text style={[styles.modalText, { color: isDark ? '#CCCCCC' : '#333333' }]}>
+                  <Text
+                    style={[
+                      styles.modalText,
+                      { color: isDark ? '#CCCCCC' : '#333333' },
+                    ]}
+                  >
                     {formatBytes(clearedData.size)} of storage freed
                   </Text>
-                  <Text style={[styles.modalText, { marginTop: 10, color: isDark ? '#CCCCCC' : '#333333', fontStyle: 'italic' }]}>
+                  <Text
+                    style={[
+                      styles.modalText,
+                      {
+                        marginTop: 10,
+                        color: isDark ? '#CCCCCC' : '#333333',
+                        fontStyle: 'italic',
+                      },
+                    ]}
+                  >
                     This will force all images to reload at highest quality
                   </Text>
                 </View>
-                <TouchableOpacity 
-                  style={[styles.closeButton, { backgroundColor: isDark ? '#444444' : '#EEEEEE' }]} 
+                <TouchableOpacity
+                  style={[
+                    styles.closeButton,
+                    { backgroundColor: isDark ? '#444444' : '#EEEEEE' },
+                  ]}
                   onPress={closeModal}
                 >
-                  <Text style={{ color: isDark ? '#FFFFFF' : '#000000', fontFamily: 'Roobert-Medium' }}>
+                  <Text
+                    style={{
+                      color: isDark ? '#FFFFFF' : '#000000',
+                      fontFamily: 'Roobert-Medium',
+                    }}
+                  >
                     Close
                   </Text>
                 </TouchableOpacity>
@@ -240,7 +275,7 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 30,
     alignItems: 'center',
-    shadowColor: "#000",
+    shadowColor: '#000',
     shadowOffset: {
       width: 0,
       height: -2,
@@ -280,7 +315,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 40,
     borderRadius: 10,
     marginTop: 20,
-  }
+  },
 });
 
 export default ClearCacheButton;

@@ -1,4 +1,10 @@
-import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
+import React, {
+  createContext,
+  useState,
+  useContext,
+  useEffect,
+  useCallback,
+} from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import ThemeTransition from '../components/Common/ThemeTransition';
 import { lightColors, darkColors } from '../theme/theme'; // Import theme objects
@@ -25,7 +31,9 @@ export const ThemeContext = createContext<ThemeContextType>({
 
 const THEME_STORAGE_KEY = '@vestige_theme_preference';
 
-export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
   // State for the actual theme mode ('light' | 'dark')
   const [themeMode, setThemeMode] = useState<ThemeMode>('light');
   // State for the visually displayed theme mode during transitions
@@ -35,14 +43,16 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // State to track if a theme transition animation is in progress
   const [isTransitioning, setIsTransitioning] = useState(false);
   // State to hold the theme mode we are transitioning *to*
-  const [pendingThemeMode, setPendingThemeMode] = useState<ThemeMode | null>(null);
+  const [pendingThemeMode, setPendingThemeMode] = useState<ThemeMode | null>(
+    null
+  );
 
   // Load saved theme preference on component mount
   useEffect(() => {
     const loadSavedTheme = async () => {
       try {
         const savedTheme = await AsyncStorage.getItem(THEME_STORAGE_KEY);
-        if (savedTheme === 'light' || savedTheme === 'dark') {
+        if (savedTheme === 'light' || savedthemeMode === 'dark') {
           setThemeMode(savedTheme);
           setVisualThemeMode(savedTheme); // Initialize visual theme as well
         }
@@ -67,8 +77,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (pendingThemeMode && !isTransitioning) {
       setThemeMode(pendingThemeMode); // Apply the new theme mode
       // Save the new preference
-      AsyncStorage.setItem(THEME_STORAGE_KEY, pendingThemeMode)
-        .catch(error => console.error('Error saving theme preference:', error));
+      AsyncStorage.setItem(THEME_STORAGE_KEY, pendingThemeMode).catch((error) =>
+        console.error('Error saving theme preference:', error)
+      );
       setPendingThemeMode(null); // Clear the pending state
     }
   }, [pendingThemeMode, isTransitioning]);
@@ -86,7 +97,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   // Determine the current theme object and dark mode status based on the *visual* theme
-  const currentThemeObject = visualThemeMode === 'dark' ? darkColors : lightColors;
+  const currentThemeObject =
+    visualThemeMode === 'dark' ? darkColors : lightColors;
   const isDarkMode = visualThemeMode === 'dark';
 
   // Don't render children until the initial theme is loaded
@@ -96,13 +108,15 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Provide the context value to children
   return (
-    <ThemeContext.Provider value={{
-      themeMode: visualThemeMode, // Provide the current visual theme mode name
-      theme: currentThemeObject, // Provide the actual theme object
-      isDarkMode,
-      toggleTheme,
-      isTransitioning
-    }}>
+    <ThemeContext.Provider
+      value={{
+        themeMode: visualThemeMode, // Provide the current visual theme mode name
+        theme: currentThemeObject, // Provide the actual theme object
+        isDarkMode,
+        toggleTheme,
+        isTransitioning,
+      }}
+    >
       {children}
       {/* Render the transition overlay */}
       <ThemeTransition

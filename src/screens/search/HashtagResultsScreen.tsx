@@ -25,7 +25,10 @@ type HashtagResultsScreenNavigationProp = NativeStackNavigationProp<
   'HashtagResults'
 >;
 
-type HashtagResultsScreenRouteProp = RouteProp<MainStackParamList, 'HashtagResults'>;
+type HashtagResultsScreenRouteProp = RouteProp<
+  MainStackParamList,
+  'HashtagResults'
+>;
 
 type HashtagResultsScreenProps = {
   navigation: HashtagResultsScreenNavigationProp;
@@ -37,12 +40,15 @@ const GRID_SPACING = 8;
 const COLUMN_COUNT = 3;
 const ITEM_SIZE = (width - (COLUMN_COUNT + 1) * GRID_SPACING) / COLUMN_COUNT;
 
-const HashtagResultsScreen = ({ navigation, route }: HashtagResultsScreenProps) => {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
+const HashtagResultsScreen = ({
+  navigation,
+  route,
+}: HashtagResultsScreenProps) => {
+  const { themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   const insets = useSafeAreaInsets();
   const { tag } = route.params;
-  
+
   const [posts, setPosts] = useState<PostType[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -53,50 +59,69 @@ const HashtagResultsScreen = ({ navigation, route }: HashtagResultsScreenProps) 
     try {
       setLoading(true);
       setError(null);
-      
-      console.log(`[HashtagResultsScreen] Searching for all posts with hashtag: #${tag}`);
-      
+
+      console.log(
+        `[HashtagResultsScreen] Searching for all posts with hashtag: #${tag}`
+      );
+
       // Fetch both trending and recent posts
       let trendingPosts: PostType[] = [];
       let recentPosts: PostType[] = [];
-      
+
       try {
         // Get trending posts for this hashtag
-        const trendingResponse = await postService.getTrendingPostsByHashtag(tag, 1);
+        const trendingResponse = await postService.getTrendingPostsByHashtag(
+          tag,
+          1
+        );
         if (trendingResponse && trendingResponse.posts) {
           trendingPosts = trendingResponse.posts;
-          console.log(`[HashtagResultsScreen] Found ${trendingPosts.length} trending posts with #${tag}`);
+          console.log(
+            `[HashtagResultsScreen] Found ${trendingPosts.length} trending posts with #${tag}`
+          );
         }
-        
+
         // Get recent posts for this hashtag
-        const recentResponse = await postService.getRecentPostsByHashtag(tag, 1);
+        const recentResponse = await postService.getRecentPostsByHashtag(
+          tag,
+          1
+        );
         if (recentResponse && recentResponse.posts) {
           recentPosts = recentResponse.posts;
-          console.log(`[HashtagResultsScreen] Found ${recentPosts.length} recent posts with #${tag}`);
+          console.log(
+            `[HashtagResultsScreen] Found ${recentPosts.length} recent posts with #${tag}`
+          );
         }
       } catch (err) {
-        console.error(`[HashtagResultsScreen] Error fetching hashtag posts:`, err);
+        console.error(
+          `[HashtagResultsScreen] Error fetching hashtag posts:`,
+          err
+        );
         throw new Error('Failed to fetch posts with this hashtag');
       }
-      
+
       // Combine posts and remove duplicates (based on post ID)
       const combinedPosts = [...trendingPosts];
-      
+
       // Add recent posts that aren't already in trending posts
-      recentPosts.forEach(recentPost => {
-        if (!combinedPosts.some(post => post._id === recentPost._id)) {
+      recentPosts.forEach((recentPost) => {
+        if (!combinedPosts.some((post) => post._id === recentPost._id)) {
           combinedPosts.push(recentPost);
         }
       });
-      
-      console.log(`[HashtagResultsScreen] Combined ${combinedPosts.length} unique posts with #${tag}`);
-      
+
+      console.log(
+        `[HashtagResultsScreen] Combined ${combinedPosts.length} unique posts with #${tag}`
+      );
+
       // Update state with all posts
       setPosts(combinedPosts);
       setAllHashtagPosts(combinedPosts);
-      
+
       // Track analytics event
-      console.log(`[HashtagResultsScreen] Viewed all hashtag results for #${tag}`);
+      console.log(
+        `[HashtagResultsScreen] Viewed all hashtag results for #${tag}`
+      );
     } catch (err) {
       console.error('Error fetching hashtag posts:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch posts');
@@ -138,14 +163,14 @@ const HashtagResultsScreen = ({ navigation, route }: HashtagResultsScreenProps) 
 
   const renderItem = ({ item }: { item: PostType }) => {
     const mediaUrl = getPostMediaUrl(item);
-    
+
     // Post has media (image)
     if (mediaUrl) {
       return (
-        <TouchableOpacity 
+        <TouchableOpacity
           style={[
             styles.gridItem,
-            { backgroundColor: isDark ? '#1E1E1E' : '#F0F0F0' }
+            { backgroundColor: isDark ? '#1E1E1E' : '#F0F0F0' },
           ]}
           onPress={() => handlePostPress(item)}
         >
@@ -157,28 +182,31 @@ const HashtagResultsScreen = ({ navigation, route }: HashtagResultsScreenProps) 
         </TouchableOpacity>
       );
     }
-    
+
     // Text-only post - create a preview with background
     const caption = item.caption || '';
-    const displayText = caption.substring(0, 50) + (caption.length > 50 ? '...' : '');
-    
+    const displayText =
+      caption.substring(0, 50) + (caption.length > 50 ? '...' : '');
+
     return (
-      <TouchableOpacity 
+      <TouchableOpacity
         style={[
           styles.gridItem,
-          { backgroundColor: isDark ? '#1E1E1E' : '#F0F0F0' }
+          { backgroundColor: isDark ? '#1E1E1E' : '#F0F0F0' },
         ]}
         onPress={() => handlePostPress(item)}
       >
-        <View style={[
-          styles.textPostPreview,
-          { backgroundColor: isDark ? '#2C2C2C' : '#E8E8E8' }
-        ]}>
-          <Text 
+        <View
+          style={[
+            styles.textPostPreview,
+            { backgroundColor: isDark ? '#2C2C2C' : '#E8E8E8' },
+          ]}
+        >
+          <Text
             style={[
               styles.textPostContent,
-              { color: isDark ? '#FFFFFF' : '#000000' }
-            ]} 
+              { color: isDark ? '#FFFFFF' : '#000000' },
+            ]}
             numberOfLines={4}
           >
             {displayText}
@@ -189,17 +217,21 @@ const HashtagResultsScreen = ({ navigation, route }: HashtagResultsScreenProps) 
   };
 
   return (
-    <View style={[
-      styles.container, 
-      { 
-        backgroundColor: isDark ? '#000000' : '#FFFFFF',
-        paddingTop: insets.top 
-      }
-    ]}>
-      <View style={[
-        styles.header,
-        { borderBottomColor: isDark ? '#33333333' : '#EEEEEE' }
-      ]}>
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: isDark ? '#000000' : '#FFFFFF',
+          paddingTop: insets.top,
+        },
+      ]}
+    >
+      <View
+        style={[
+          styles.header,
+          { borderBottomColor: isDark ? '#33333333' : '#EEEEEE' },
+        ]}
+      >
         <TouchableOpacity
           onPress={() => navigation.goBack()}
           style={styles.backButton}
@@ -211,17 +243,28 @@ const HashtagResultsScreen = ({ navigation, route }: HashtagResultsScreenProps) 
             size={24}
           />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+        <Text
+          style={[
+            styles.headerTitle,
+            { color: isDark ? '#FFFFFF' : '#000000' },
+          ]}
+        >
           #{tag}
         </Text>
       </View>
-      
-      <View style={[
-        styles.headingContainer,
-        { borderBottomColor: isDark ? '#33333333' : '#EEEEEE' }
-      ]}>
-        <Text style={[styles.allPostsHeading, { color: isDark ? '#FFFFFF' : '#000000' }]}>
-        </Text>
+
+      <View
+        style={[
+          styles.headingContainer,
+          { borderBottomColor: isDark ? '#33333333' : '#EEEEEE' },
+        ]}
+      >
+        <Text
+          style={[
+            styles.allPostsHeading,
+            { color: isDark ? '#FFFFFF' : '#000000' },
+          ]}
+        ></Text>
       </View>
 
       {loading && !refreshing ? (
@@ -231,10 +274,7 @@ const HashtagResultsScreen = ({ navigation, route }: HashtagResultsScreenProps) 
       ) : error ? (
         <View style={styles.errorContainer}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity
-            style={styles.retryButton}
-            onPress={fetchPosts}
-          >
+          <TouchableOpacity style={styles.retryButton} onPress={fetchPosts}>
             <Text style={styles.retryText}>Retry</Text>
           </TouchableOpacity>
         </View>
@@ -255,10 +295,20 @@ const HashtagResultsScreen = ({ navigation, route }: HashtagResultsScreenProps) 
           }
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
-              <Text style={[styles.emptyText, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+              <Text
+                style={[
+                  styles.emptyText,
+                  { color: isDark ? '#FFFFFF' : '#000000' },
+                ]}
+              >
                 No posts found with #{tag}
               </Text>
-              <Text style={[styles.emptySubtext, { color: isDark ? '#FFFFFF80' : '#00000080' }]}>
+              <Text
+                style={[
+                  styles.emptySubtext,
+                  { color: isDark ? '#FFFFFF80' : '#00000080' },
+                ]}
+              >
                 Try another hashtag or check back later
               </Text>
             </View>
