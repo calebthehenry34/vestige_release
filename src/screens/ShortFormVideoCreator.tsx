@@ -1,100 +1,88 @@
 import React, { useState } from 'react';
-import {
-  View,
-  StyleSheet,
-  ActivityIndicator,
-  Alert,
-} from 'react-native';
+import { View, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import * as FileSystem from 'expo-file-system';
-import { RouteProp } from '@react-navigation/native';
-import { MainStackNavigationProp, MainStackParamList } from '../types/navigation';
-import { postService } from '../services/postService';
+import { router, useLocalSearchParams } from 'expo-router';
 
-interface Props {
-  route: RouteProp<MainStackParamList, 'ShortFormVideoCreator'>;
-  navigation: MainStackNavigationProp<'ShortFormVideoCreator'>;
-}
+interface Props {}
 
-const ShortFormVideoCreator: React.FC<Props> = ({ navigation, route }) => {
-  const [uploading, setUploading] = useState(false);
-  const { videoUri } = route.params || {};
+const ShortFormVideoCreator: React.FC<Props> = () => {
+  const params = useLocalSearchParams();
+
+  const videoUri = params?.videoUri;
+  const userId = params?.userId;
+  // Check if this is for a story or short-form video
+  const isStory = params?.isStory;
 
   const validateAndNavigate = async (uri: string) => {
     try {
       console.log('[ShortFormVideoCreator] Starting validation:', { uri });
-      setUploading(true);
 
       // Get file size using FileSystem
       const fileInfo = await FileSystem.getInfoAsync(uri);
       console.log('[ShortFormVideoCreator] File info:', fileInfo);
-      
+
       if (!fileInfo.exists || !fileInfo.size) {
         throw new Error('Could not get file info');
       }
       const fileSize = fileInfo.size;
-      
+
       // Check file size (100MB limit)
       const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB in bytes
       if (fileSize > MAX_FILE_SIZE) {
         Alert.alert('Error', 'Video file is too large. Maximum size is 100MB.');
-        navigation.goBack();
+        router.back();
         return;
       }
 
-      // Check if this is for a story or short-form video
-      const isStory = route.params?.isStory;
-      
       // Check if the file is an image
-      const isImage = uri.toLowerCase().endsWith('.jpg') || 
-                     uri.toLowerCase().endsWith('.jpeg') || 
-                     uri.toLowerCase().endsWith('.png');
+      const isImage =
+        uri.toLowerCase().endsWith('.jpg') ||
+        uri.toLowerCase().endsWith('.jpeg') ||
+        uri.toLowerCase().endsWith('.png');
 
       console.log('[ShortFormVideoCreator] Media type:', {
         isStory,
         isImage,
         fileSize,
-        uri
+        uri,
       });
 
       // Navigate to appropriate screen
       if (isStory) {
-        const { userId } = route.params;
-        console.log('[ShortFormVideoCreator] Navigating to StoryCreator:', {
-          uri,
-          isImage,
-          isStory,
-          userId
-        });
-        navigation.navigate('StoryCreator', { 
-          videoUri: uri,
-          isImage,
-          isStory: true,
-          userId
-        });
+        router.push(
+          `/story-creator?videoUri=${uri}&isImage=${isImage}&isStory=true&userId=${userId}`
+        );
+
+        // navigation.navigate('StoryCreator', {
+        //   videoUri: uri,
+        //   isImage,
+        //   isStory: true,
+        //   userId,
+        // });
       } else {
         if (isImage) {
           Alert.alert('Error', 'Images can only be used for stories.');
-          navigation.goBack();
+          router.back();
           return;
         }
-        navigation.navigate('ShortFormVideoReview', { videoUri: uri });
+        router.push(`/short-form-video-review?videoUri=${uri}`);
+        // navigation.navigate('ShortFormVideoReview', { videoUri: uri });
       }
     } catch (error) {
       console.error('Error validating video:', error);
       Alert.alert('Error', 'Failed to process video. Please try again.');
-      navigation.goBack();
+      router.back();
     } finally {
-      setUploading(false);
     }
   };
 
   React.useEffect(() => {
     if (videoUri) {
-      validateAndNavigate(videoUri);
+      validateAndNavigate(videoUri as string);
     } else {
-      navigation.goBack();
+      router.back();
     }
-  }, [videoUri, navigation]);
+  }, [videoUri]);
 
   return (
     <View style={styles.container}>
@@ -109,7 +97,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#000000',
     justifyContent: 'center',
     alignItems: 'center',
-  }
+  },
 });
 
 export default ShortFormVideoCreator;

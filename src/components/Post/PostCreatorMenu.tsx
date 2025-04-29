@@ -1,24 +1,22 @@
 import React, { useEffect } from 'react';
-import { 
-  View, 
-  Text, 
-  TouchableOpacity, 
-  StyleSheet, 
-  Modal, 
-  Animated, 
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  Modal,
+  Animated,
   Dimensions,
   TouchableWithoutFeedback,
   Easing,
   Platform,
-  Alert
+  Alert,
 } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
-import { useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { MainStackParamList } from '../../types/navigation';
+import { router } from 'expo-router';
 
 interface PostCreatorMenuProps {
   onClose: () => void;
@@ -29,23 +27,30 @@ interface PostCreatorMenuProps {
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 // Remove fixed MENU_HEIGHT calculation for full screen
 
-const PostCreatorMenu = ({ onClose, onOptionSelect, isVisible }: PostCreatorMenuProps) => {
+const PostCreatorMenu = ({
+  onClose,
+  onOptionSelect,
+  isVisible,
+}: PostCreatorMenuProps) => {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   // Remove slideAnim as it's less relevant for full screen
   const fadeAnim = React.useRef(new Animated.Value(0)).current;
-  const navigation = useNavigation<NativeStackNavigationProp<MainStackParamList, keyof MainStackParamList>>();
 
   const handleOptionPress = async (option: string) => {
     try {
       console.log('PostCreatorMenu: Option pressed:', option);
       await Haptics.selectionAsync();
-      
+
       if (option === 'photos') {
-        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        
+        const { status } =
+          await ImagePicker.requestMediaLibraryPermissionsAsync();
+
         if (status !== 'granted') {
-          Alert.alert('Permission Required', 'Sorry, we need camera roll permissions to make this work!');
+          Alert.alert(
+            'Permission Required',
+            'Sorry, we need camera roll permissions to make this work!'
+          );
           return;
         }
 
@@ -57,17 +62,20 @@ const PostCreatorMenu = ({ onClose, onOptionSelect, isVisible }: PostCreatorMenu
 
         if (!result.canceled && result.assets[0]) {
           // Navigate to the new ImageEditorOptions screen instead of directly to PhotoEditor
-          navigation.navigate('ImageEditorOptions', {
-            uri: result.assets[0].uri
-          });
+          router.push(`/image-editor-options?uri=${result.assets[0].uri}`);
         }
       } else if (option === 'write') {
-        navigation.navigate('TextPostCreator');
+        router.back();
+        router.push('/text-post-creator');
       } else if (option === 'story') {
-        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        
+        const { status } =
+          await ImagePicker.requestMediaLibraryPermissionsAsync();
+
         if (status !== 'granted') {
-          Alert.alert('Permission Required', 'Sorry, we need camera roll permissions to make this work!');
+          Alert.alert(
+            'Permission Required',
+            'Sorry, we need camera roll permissions to make this work!'
+          );
           return;
         }
 
@@ -80,16 +88,23 @@ const PostCreatorMenu = ({ onClose, onOptionSelect, isVisible }: PostCreatorMenu
         });
 
         if (!result.canceled && result.assets[0]) {
-          navigation.navigate('ShortFormVideoCreator', { 
-            videoUri: result.assets[0].uri,
-            isStory: true
-          });
+          router.push(
+            `/short-form-video-creator?videoUri=${result.assets[0].uri}&isStory=true`
+          );
+          // navigation.navigate('ShortFormVideoCreator', {
+          //   videoUri: result.assets[0].uri,
+          //   isStory: true,
+          // });
         }
       } else if (option === 'sixes') {
-        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        
+        const { status } =
+          await ImagePicker.requestMediaLibraryPermissionsAsync();
+
         if (status !== 'granted') {
-          Alert.alert('Permission Required', 'Sorry, we need camera roll permissions to make this work!');
+          Alert.alert(
+            'Permission Required',
+            'Sorry, we need camera roll permissions to make this work!'
+          );
           return;
         }
 
@@ -102,18 +117,21 @@ const PostCreatorMenu = ({ onClose, onOptionSelect, isVisible }: PostCreatorMenu
         });
 
         if (!result.canceled && result.assets[0]) {
-          navigation.navigate('SixesCreator', { 
-            videoUri: result.assets[0].uri,
-            isSix: true,
-            userId: '0' // This will be replaced with the actual user ID from context
-          });
+          router.push(
+            `/sixes-creator?videoUri=${result.assets[0].uri}&isSix=true&userId=0`
+          );
+          // navigation.navigate('SixesCreator', {
+          //   videoUri: result.assets[0].uri,
+          //   isSix: true,
+          //   userId: '0', // This will be replaced with the actual user ID from context
+          // });
         }
       } else if (option === 'shareVideo') {
         // Navigate to a new screen for handling video link sharing
-        navigation.navigate('ShareVideoScreen'); 
+        router.push('/share-video-screen');
       }
-      
-      onClose();
+
+      // onClose();
       console.log('PostCreatorMenu: Option selected callback called');
     } catch (error) {
       console.error('Error in handleOptionPress:', error);
@@ -124,19 +142,19 @@ const PostCreatorMenu = ({ onClose, onOptionSelect, isVisible }: PostCreatorMenu
     if (isVisible) {
       // Reset animation values
       fadeAnim.setValue(0);
-      
+
       // Open animation (only fade)
       Animated.timing(fadeAnim, {
         toValue: 1,
         duration: 200,
-        useNativeDriver: true
+        useNativeDriver: true,
       }).start();
     } else {
       // Close animation (only fade)
       Animated.timing(fadeAnim, {
         toValue: 0,
         duration: 200,
-        useNativeDriver: true
+        useNativeDriver: true,
       }).start();
     }
   }, [isVisible, fadeAnim]); // Removed slideAnim dependency
@@ -147,7 +165,7 @@ const PostCreatorMenu = ({ onClose, onOptionSelect, isVisible }: PostCreatorMenu
       icon: 'image' as const,
       label: 'Photos',
       description: 'Share your favorite moments',
-      iconComponent: Feather
+      iconComponent: Feather,
     },
     {
       id: 'write',
@@ -155,7 +173,7 @@ const PostCreatorMenu = ({ onClose, onOptionSelect, isVisible }: PostCreatorMenu
       label: 'Write',
       description: 'Share your thoughts',
       iconComponent: Feather,
-      disabled: false
+      disabled: false,
     },
     {
       id: 'story',
@@ -163,7 +181,7 @@ const PostCreatorMenu = ({ onClose, onOptionSelect, isVisible }: PostCreatorMenu
       label: 'Story',
       description: 'Share a video story',
       iconComponent: Feather,
-      disabled: false
+      disabled: false,
     },
     {
       id: 'sixes',
@@ -171,7 +189,7 @@ const PostCreatorMenu = ({ onClose, onOptionSelect, isVisible }: PostCreatorMenu
       label: 'Sixes',
       description: 'Create a 6-second video clip',
       iconComponent: Feather,
-      disabled: false
+      disabled: false,
     },
     {
       id: 'shareVideo',
@@ -179,95 +197,106 @@ const PostCreatorMenu = ({ onClose, onOptionSelect, isVisible }: PostCreatorMenu
       label: 'Share Video',
       description: 'Share a video from YouTube/Vimeo',
       iconComponent: Feather,
-      disabled: false // Enable this feature
-    }
+      disabled: false, // Enable this feature
+    },
   ];
 
   return (
-    <Modal
-      visible={isVisible}
-      transparent
-      animationType="none"
-      onRequestClose={onClose}
-    >
-      <TouchableWithoutFeedback onPress={onClose}>
-        <Animated.View style={[styles.overlay, { opacity: fadeAnim }]}>
-          <TouchableWithoutFeedback>
-            <Animated.View 
-              style={[
-                styles.menuContainer, // Use updated style for full screen
-                {
-                  backgroundColor: isDark ? '#0d0d0d' : '#FFFFFF',
-                  // Remove transform based on slideAnim
-                }
-              ]}
-            >
-              {/* Remove handle view */}
-              
-              <View style={styles.header}>
-                <Text style={[styles.headerText, { color: isDark ? '#FFFFFF' : '#000000' }]}>
-                  Create
-                </Text>
-                <TouchableOpacity 
-                  style={styles.closeButton} 
-                  onPress={onClose}
-                >
-                  <Feather 
-                    name="x" 
-                    size={24} 
-                    color={isDark ? '#FFFFFF' : '#000000'} 
-                  />
-                </TouchableOpacity>
-              </View>
+    // <Modal
+    //   visible={isVisible}
+    //   transparent
+    //   animationType="none"
+    //   onRequestClose={onClose}
+    // >
+    <TouchableWithoutFeedback onPress={router.back}>
+      <Animated.View style={[styles.overlay, { opacity: fadeAnim }]}>
+        <TouchableWithoutFeedback>
+          <Animated.View
+            style={[
+              styles.menuContainer, // Use updated style for full screen
+              {
+                backgroundColor: isDark ? '#0d0d0d' : '#FFFFFF',
+                // Remove transform based on slideAnim
+              },
+            ]}
+          >
+            {/* Remove handle view */}
 
-              {menuOptions.map((option) => (
-                <TouchableOpacity
-                  key={option.id}
+            <View style={styles.header}>
+              <Text
+                style={[
+                  styles.headerText,
+                  { color: isDark ? '#FFFFFF' : '#000000' },
+                ]}
+              >
+                Create
+              </Text>
+              <TouchableOpacity
+                style={styles.closeButton}
+                onPress={router.back}
+              >
+                <Feather
+                  name="x"
+                  size={24}
+                  color={isDark ? '#FFFFFF' : '#000000'}
+                />
+              </TouchableOpacity>
+            </View>
+
+            {menuOptions.map((option) => (
+              <TouchableOpacity
+                key={option.id}
+                style={[
+                  styles.optionButton,
+                  { borderBottomColor: isDark ? '#1E1E1E' : '#E5E5E5' },
+                ]}
+                onPress={() => !option.disabled && handleOptionPress(option.id)}
+                disabled={option.disabled}
+              >
+                <View
                   style={[
-                    styles.optionButton,
-                    { borderBottomColor: isDark ? '#1E1E1E' : '#E5E5E5' }
-                  ]}
-                  onPress={() => !option.disabled && handleOptionPress(option.id)}
-                  disabled={option.disabled}
-                >
-                  <View style={[
-                    styles.iconContainer, 
-                    { 
+                    styles.iconContainer,
+                    {
                       backgroundColor: isDark ? '#1E1E1E' : '#F3F4F6',
-                      opacity: option.disabled ? 0.5 : 1 
-                    }
-                  ]}>
-                    <option.iconComponent
-                      name={option.icon}
-                      size={24}
-                      color={isDark ? '#FFFFFF' : '#000000'}
-                    />
-                  </View>
-                  <View style={styles.textContainer}>
-                    <Text style={[
-                      styles.label, 
-                      { 
+                      opacity: option.disabled ? 0.5 : 1,
+                    },
+                  ]}
+                >
+                  <option.iconComponent
+                    name={option.icon}
+                    size={24}
+                    color={isDark ? '#FFFFFF' : '#000000'}
+                  />
+                </View>
+                <View style={styles.textContainer}>
+                  <Text
+                    style={[
+                      styles.label,
+                      {
                         color: isDark ? '#FFFFFF' : '#000000',
-                        opacity: option.disabled ? 0.5 : 1 
-                      }
-                    ]}>
-                      {option.label}
-                    </Text>
-                    <Text style={[
-                      styles.description, 
-                      { 
+                        opacity: option.disabled ? 0.5 : 1,
+                      },
+                    ]}
+                  >
+                    {option.label}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.description,
+                      {
                         color: isDark ? '#9CA3AF' : '#6B7280',
-                        opacity: option.disabled ? 0.5 : 1 
-                      }
-                    ]}>
-                      {option.description}
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-              ))}
+                        opacity: option.disabled ? 0.5 : 1,
+                      },
+                    ]}
+                  >
+                    {option.description}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            ))}
 
-              {/* Remove the Cancel button as close button is in header */}
-              {/* <TouchableOpacity 
+            {/* Remove the Cancel button as close button is in header */}
+            {/* <TouchableOpacity 
                 style={[styles.cancelButton, { borderTopColor: isDark ? '#1E1E1E' : '#E5E5E5' }]} 
                 onPress={onClose}
               >
@@ -275,11 +304,11 @@ const PostCreatorMenu = ({ onClose, onOptionSelect, isVisible }: PostCreatorMenu
                   Cancel
                 </Text>
               </TouchableOpacity> */}
-            </Animated.View>
-          </TouchableWithoutFeedback>
-        </Animated.View>
-      </TouchableWithoutFeedback>
-    </Modal>
+          </Animated.View>
+        </TouchableWithoutFeedback>
+      </Animated.View>
+    </TouchableWithoutFeedback>
+    // </Modal>
   );
 };
 
@@ -308,7 +337,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center', // Center items vertically
   },
   // Remove handle style
-  // handle: { ... }, 
+  // handle: { ... },
   header: {
     paddingHorizontal: 20,
     paddingVertical: 16,

@@ -7,7 +7,7 @@ import {
   Image,
   Dimensions,
   ActivityIndicator,
-  SafeAreaView
+  SafeAreaView,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -15,18 +15,23 @@ import { MainStackParamList } from '../../../types/navigation';
 import { useTheme } from '../../../context/ThemeContext';
 import { DraftImage } from '../../../types/draft';
 import * as ImageManipulator from 'expo-image-manipulator';
+import { router, useLocalSearchParams } from 'expo-router';
 
 type Props = NativeStackScreenProps<MainStackParamList, 'ImageEditorOptions'>;
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
-function ImageEditorOptions({ route, navigation }: Props) {
-  const { uri } = route.params;
+function ImageEditorOptions() {
+  const params = useLocalSearchParams();
+  const { uri, editorFailed: pEditorFailed } = params;
   const { themeMode, isDarkMode } = useTheme();
   const isDark = isDarkMode;
   const [imageLoading, setImageLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [imageSize, setImageSize] = useState<{ width: number, height: number } | null>(null);
+  const [imageSize, setImageSize] = useState<{
+    width: number;
+    height: number;
+  } | null>(null);
 
   // Track editor attempt and failures for fallback
   const [editorAttempted, setEditorAttempted] = useState(false);
@@ -35,31 +40,31 @@ function ImageEditorOptions({ route, navigation }: Props) {
 
   // Check if there was a previous failure from navigation state params
   useEffect(() => {
-    if (route.params?.editorFailed) {
+    if (pEditorFailed) {
       setEditorFailed(true);
       setEditorAttempted(true);
     }
-  }, [route.params]);
+  }, [pEditorFailed]);
 
   // Add cleanup on component unmount
   useEffect(() => {
     let activeTimeouts: NodeJS.Timeout[] = [];
-    
+
     return () => {
       // Clear any active timeouts when component unmounts
-      activeTimeouts.forEach(id => clearTimeout(id));
+      activeTimeouts.forEach((id) => clearTimeout(id));
     };
   }, []);
-  
+
   // Navigate directly to the advanced editor - much simpler now with official example implementation
   const goToAdvancedEditor = () => {
     if (isNavigating) {
       console.log('[ImageEditorOptions] Navigation already in progress');
       return;
     }
-    
+
     setIsNavigating(true);
-    
+
     try {
       // Simple validation
       if (!uri) {
@@ -67,14 +72,16 @@ function ImageEditorOptions({ route, navigation }: Props) {
         setIsNavigating(false);
         return;
       }
-      
+
       // Navigate directly to PhotoEditor (which is our PinturaEditor component)
-      console.log('[ImageEditorOptions] Navigating to PhotoEditor');
-      navigation.navigate('PhotoEditor', { 
-        uri,
-        theme: isDark ? 'dark' : 'light'
-      });
-      
+      router.push(
+        `/photo-editor?uri=${uri}&theme=${isDark ? 'dark' : 'light'}`
+      );
+      // navigation.navigate('PhotoEditor', {
+      //   uri,
+      //   theme: isDark ? 'dark' : 'light',
+      // });
+
       // Reset navigation lock after a short delay
       setTimeout(() => {
         setIsNavigating(false);
@@ -82,15 +89,18 @@ function ImageEditorOptions({ route, navigation }: Props) {
     } catch (error) {
       console.error('[ImageEditorOptions] Error navigating to editor:', error);
       setIsNavigating(false);
-      
+
       // Always use main PhotoEditor - just with simplified options if needed
-      navigation.navigate('PhotoEditor', { 
-        uri,
-        theme: isDark ? 'dark' : 'light',
-        // Use reduced toolset if editor previously failed
-        utils: editorFailed ? ['crop', 'filter'] : undefined, 
-        quickMode: editorFailed // Set quickMode flag if editor previously failed
-      });
+      router.push(
+        `/photo-editor?uri=${uri}&theme=${isDark ? 'dark' : 'light'}`
+      );
+      // navigation.navigate('PhotoEditor', {
+      //   uri,
+      //   theme: isDark ? 'dark' : 'light',
+      //   // Use reduced toolset if editor previously failed
+      //   utils: editorFailed ? ['crop', 'filter'] : undefined,
+      //   quickMode: editorFailed, // Set quickMode flag if editor previously failed
+      // });
     }
   };
 
@@ -103,11 +113,13 @@ function ImageEditorOptions({ route, navigation }: Props) {
         [{ resize: { width: 1080 } }],
         { compress: 0.9, format: ImageManipulator.SaveFormat.JPEG }
       );
-      
+
       const draftImage: DraftImage = {
         uri: manipResult.uri,
         order: 0,
-        aspectRatio: imageSize ? `${imageSize.width}:${imageSize.height}` : '4:5', // Use actual aspect ratio
+        aspectRatio: imageSize
+          ? `${imageSize.width}:${imageSize.height}`
+          : '4:5', // Use actual aspect ratio
         scale: 1,
         translateY: 0,
         filter: 'normal',
@@ -119,22 +131,23 @@ function ImageEditorOptions({ route, navigation }: Props) {
           fade: 0,
           highlights: 0,
           shadows: 0,
-          vignette: 0
-        }
+          vignette: 0,
+        },
       };
-      
-      console.log('[ImageEditorOptions] Continuing to PostReview with image:', manipResult.uri);
-      
+
       // Create a deep copy of the draftImage to avoid reference issues
-      const imagesToPass = [{...draftImage}];
-      
+      const imagesToPass = [{ ...draftImage }];
+
       // Navigate to post review
-      navigation.navigate('PostReview', {
-        images: imagesToPass,
-        caption: '',
-        location: '',
-        taggedUsers: ''
-      });
+      router.push(
+        `/post-review?images=${JSON.stringify(imagesToPass)}&caption=&location=&taggedUsers=`
+      );
+      // navigation.navigate('PostReview', {
+      //   images: imagesToPass,
+      //   caption: '',
+      //   location: '',
+      //   taggedUsers: '',
+      // });
     } catch (error) {
       console.error('Failed to process image:', error);
       setLoadError('Failed to process image for posting');
@@ -149,17 +162,28 @@ function ImageEditorOptions({ route, navigation }: Props) {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: isDark ? '#000' : '#fff' }]}>
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: isDark ? '#000' : '#fff' }]}
+    >
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <MaterialCommunityIcons name="close" size={28} color={isDark ? '#fff' : '#000'} />
+        <TouchableOpacity onPress={router.back} style={styles.backButton}>
+          <MaterialCommunityIcons
+            name="close"
+            size={28}
+            color={isDark ? '#fff' : '#000'}
+          />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: isDark ? '#fff' : '#000' }]}>New Post</Text>
-        <TouchableOpacity onPress={continueToCaption} style={styles.continueButton}>
+        <Text style={[styles.headerTitle, { color: isDark ? '#fff' : '#000' }]}>
+          New Post
+        </Text>
+        <TouchableOpacity
+          onPress={continueToCaption}
+          style={styles.continueButton}
+        >
           <Text style={styles.continueText}>Continue</Text>
         </TouchableOpacity>
       </View>
-      
+
       <View style={styles.contentContainer}>
         <View style={styles.imageContainer}>
           {imageLoading && (
@@ -167,10 +191,14 @@ function ImageEditorOptions({ route, navigation }: Props) {
               <ActivityIndicator size="large" color="#ae52e4" />
             </View>
           )}
-          
+
           {loadError ? (
             <View style={styles.errorContainer}>
-              <MaterialCommunityIcons name="alert-circle" size={40} color="#ff5252" />
+              <MaterialCommunityIcons
+                name="alert-circle"
+                size={40}
+                color="#ff5252"
+              />
               <Text style={styles.errorText}>{loadError}</Text>
             </View>
           ) : (
@@ -186,20 +214,25 @@ function ImageEditorOptions({ route, navigation }: Props) {
             />
           )}
         </View>
-        
-        <TouchableOpacity 
+
+        <TouchableOpacity
           style={[
-            styles.editorButton, 
-            { backgroundColor: isDark ? '#1a1a1a' : '#f0f0f0' }
+            styles.editorButton,
+            { backgroundColor: isDark ? '#1a1a1a' : '#f0f0f0' },
           ]}
           onPress={goToAdvancedEditor}
         >
-          <MaterialCommunityIcons 
-            name="image-edit-outline" 
-            size={24} 
-            color="#ae52e4" 
+          <MaterialCommunityIcons
+            name="image-edit-outline"
+            size={24}
+            color="#ae52e4"
           />
-          <Text style={[styles.editorButtonText, { color: isDark ? '#fff' : '#000' }]}>
+          <Text
+            style={[
+              styles.editorButtonText,
+              { color: isDark ? '#fff' : '#000' },
+            ]}
+          >
             Advanced Editor
           </Text>
         </TouchableOpacity>
@@ -282,7 +315,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     marginTop: 16,
     width: '100%',
-    gap: 10
+    gap: 10,
   },
   editorButtonText: {
     fontSize: 16,
@@ -299,7 +332,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 14,
     fontWeight: '500',
-  }
+  },
 });
 
 export default ImageEditorOptions;

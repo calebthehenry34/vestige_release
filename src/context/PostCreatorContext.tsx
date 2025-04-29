@@ -4,47 +4,64 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { PostCreatorContextType } from '../types/postCreator';
 import { MainStackParamList } from '../types/navigation';
+import { router } from 'expo-router';
 
 export type AspectRatio = '1:1' | '4:5' | '16:9' | '9:16' | 'story';
 
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>;
 
-const PostCreatorContext = createContext<PostCreatorContextType | undefined>(undefined);
+const PostCreatorContext = createContext<PostCreatorContextType | undefined>(
+  undefined
+);
 
-export const PostCreatorProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const navigation = useNavigation<NavigationProp>();
+export const PostCreatorProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
   const [isPostCreatorVisible, setIsPostCreatorVisible] = useState(false);
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
-  const [selectedAspectRatio, setSelectedAspectRatio] = useState<AspectRatio>('1:1');
+  const [selectedAspectRatio, setSelectedAspectRatio] =
+    useState<AspectRatio>('1:1');
 
   const handleMenuOptionSelect = React.useCallback((option: string) => {
     console.log('Menu option selected:', option);
-    
+
     setSelectedOption(option);
-    setIsMenuVisible(false);
-    
+    // setIsMenuVisible(false);
+
     if (option === 'photos') {
       console.log('Menu option selected: photos');
-      navigation.navigate('PostCreator');
+      router.push({
+        pathname: '/create-post',
+      });
     } else if (option === 'write') {
       console.log('Menu option selected: write');
-      navigation.navigate('TextPostCreator');
+      router.back();
+
+      router.push({
+        pathname: '/text-post-creator',
+      });
     } else if (option === 'moments') {
       console.log('Menu option selected: moments');
-      navigation.navigate('ShortFormVideoCreator', {});
+      router.push({
+        pathname: '/short-form-video',
+      });
     } else if (option === 'sixes') {
       console.log('Menu option selected: sixes');
-      navigation.navigate('SixesCreator', { 
-        videoUri: '',
-        isSix: true,
+      router.push({
+        pathname: '/sixes-creator',
+        params: {
+          videoUri: '',
+          isSix: 'true',
+        },
       });
     }
-  }, [navigation]);
+  }, []);
 
   const handleMenuClose = React.useCallback(() => {
     console.log('Menu close handler called');
-    setIsMenuVisible(false);
+    // setIsMenuVisible(false);
+    router.back();
   }, []);
 
   const handlePostCreatorClose = React.useCallback(() => {
@@ -82,12 +99,17 @@ export const PostCreatorProvider: React.FC<{ children: React.ReactNode }> = ({ c
     );
 
     return () => subscription.remove();
-  }, [isMenuVisible, isPostCreatorVisible, handleMenuClose, handlePostCreatorClose]);
+  }, [
+    isMenuVisible,
+    isPostCreatorVisible,
+    handleMenuClose,
+    handlePostCreatorClose,
+  ]);
 
   return (
-    <PostCreatorContext.Provider 
-      value={{ 
-        isPostCreatorVisible, 
+    <PostCreatorContext.Provider
+      value={{
+        isPostCreatorVisible,
         setIsPostCreatorVisible,
         isMenuVisible,
         setIsMenuVisible,
@@ -97,7 +119,7 @@ export const PostCreatorProvider: React.FC<{ children: React.ReactNode }> = ({ c
         setSelectedAspectRatio,
         handleMenuClose,
         handleMenuOptionSelect,
-        handlePostCreatorClose
+        handlePostCreatorClose,
       }}
     >
       {children}

@@ -17,41 +17,44 @@ interface VideoItemProps {
   isActive: boolean;
 }
 
-const VideoItem: React.FC<VideoItemProps> = memo(({ post, isActive }) => {
-  const videoUri = post.content?.type === 'media' ? 
-    post.content.mediaItems[0]?.variants.original.urls.video : undefined;
+const VideoItem: React.FC<VideoItemProps> = memo(
+  ({ post, isActive }) => {
+    const videoUri =
+      post.content?.type === 'media'
+        ? post.content.mediaItems[0]?.variants.original.urls.video
+        : undefined;
 
-  if (!videoUri) return null;
+    if (!videoUri) return null;
 
-  const player = useVideoPlayer(videoUri);
-  
-  useEffect(() => {
-    player.loop = true;
-    player.muted = false;
-    if (isActive) {
-      player.play();
-    } else {
-      player.pause();
-    }
-    return () => {
-      player.pause();
-    };
-  }, [isActive, player]);
+    const player = useVideoPlayer(videoUri);
 
-  return (
-    <View style={styles.videoContainer}>
-      <VideoView
-        player={player}
-        style={styles.video}
-        contentFit="cover"
-      />
-    </View>
-  );
-}, (prevProps, nextProps) => {
-  // Only re-render if isActive changes or if the post content changes
-  return prevProps.isActive === nextProps.isActive && 
-         prevProps.post._id === nextProps.post._id;
-});
+    useEffect(() => {
+      player.loop = true;
+      player.muted = false;
+      if (isActive) {
+        player.play();
+      } else {
+        player.pause();
+      }
+      return () => {
+        player.pause();
+      };
+    }, [isActive, player]);
+
+    return (
+      <View style={styles.videoContainer}>
+        <VideoView player={player} style={styles.video} contentFit="cover" />
+      </View>
+    );
+  },
+  (prevProps, nextProps) => {
+    // Only re-render if isActive changes or if the post content changes
+    return (
+      prevProps.isActive === nextProps.isActive &&
+      prevProps.post._id === nextProps.post._id
+    );
+  }
+);
 
 const ShortFormVideoScreen = () => {
   const [videos, setVideos] = useState<Post[]>([]);
@@ -59,24 +62,23 @@ const ShortFormVideoScreen = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
 
   useEffect(() => {
+    const fetchVideos = async () => {
+      try {
+        const response = await postService.getExplorePosts();
+        // Filter for video posts only
+        const videoPosts = response.posts.filter(
+          (post) =>
+            post.content?.type === 'media' && post.content.mediaType === 'video'
+        );
+        setVideos(videoPosts);
+      } catch (error) {
+        console.error('Error fetching videos:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
     fetchVideos();
   }, []);
-
-  const fetchVideos = async () => {
-    try {
-      const response = await postService.getExplorePosts();
-      // Filter for video posts only
-      const videoPosts = response.posts.filter(
-        post => post.content?.type === 'media' && 
-        post.content.mediaType === 'video'
-      );
-      setVideos(videoPosts);
-    } catch (error) {
-      console.error('Error fetching videos:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const onViewableItemsChanged = useRef(({ viewableItems }: any) => {
     if (viewableItems.length > 0) {
@@ -102,12 +104,12 @@ const ShortFormVideoScreen = () => {
       <FlatList
         data={videos}
         renderItem={renderItem}
-        keyExtractor={item => item._id}
+        keyExtractor={(item) => item._id}
         pagingEnabled
         showsVerticalScrollIndicator={false}
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={{
-          itemVisiblePercentThreshold: 50
+          itemVisiblePercentThreshold: 50,
         }}
         getItemLayout={(_, index) => ({
           length: height,
