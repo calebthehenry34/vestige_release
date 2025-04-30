@@ -14,16 +14,13 @@ import {
   TouchableWithoutFeedback,
   ScrollView, // Import necessary components
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { MainStackScreenProps } from '../types/navigation';
 import { MaterialCommunityIcons } from '@expo/vector-icons'; // Import icons
 import { useTheme } from '../context/ThemeContext';
 import * as ImagePicker from 'expo-image-picker';
 import { postService } from '../services/postService'; // Import postService
+import { router } from 'expo-router';
 
-type Props = MainStackScreenProps<'ShareVideoScreen'>;
-
-const ShareVideoScreen = ({ navigation }: Props) => {
+const ShareVideoScreen = () => {
   const { themeMode } = useTheme();
   const isDark = themeMode === 'dark';
   const [videoUrl, setVideoUrl] = useState('');
@@ -135,7 +132,11 @@ const ShareVideoScreen = ({ navigation }: Props) => {
       console.log('Shared video post created:', response);
 
       Alert.alert('Success', 'Video shared successfully!');
-      navigation.navigate('Home', { refresh: true });
+      // navigation.navigate('Home', { refresh: true });
+      router.push({
+        pathname: '/(app)/(stacks)/(tabs)',
+        params: { refresh: true },
+      });
     } catch (error) {
       console.error('Error sharing video:', error);
       Alert.alert('Error', 'Failed to share video. Please try again.');
@@ -145,7 +146,7 @@ const ShareVideoScreen = ({ navigation }: Props) => {
   };
 
   const handleBack = () => {
-    navigation.goBack();
+    router.back();
   };
 
   return (

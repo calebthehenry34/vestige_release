@@ -31,6 +31,7 @@ import EnhancedTextEditor from '../features/mediaEditor/components/VideoEditor/E
 import StickerPicker from '../features/mediaEditor/components/VideoEditor/StickerPicker';
 import VideoEditor from '../features/mediaEditor/components/VideoEditor/VideoEditor';
 import sixesService from '../services/sixesService'; // Import sixesService
+import { router } from 'expo-router';
 
 type Props = NativeStackScreenProps<MainStackParamList, 'SixesCreator'>;
 
@@ -372,7 +373,11 @@ const SixesCreator = ({ route, navigation }: Props) => {
         console.log('[SixesCreator] Six created successfully:', createdSix._id);
         await handleNavigationCleanup();
         // Pass specific param to trigger Sixes refresh on Home/VideoFeed
-        navigation.navigate('Home', { refreshSixes: true });
+        // navigation.navigate('Home', { refreshSixes: true });
+        router.push({
+          pathname: '/(app)/(stacks)/(tabs)',
+          params: { refresh: true },
+        });
       } else {
         // This case might not be reachable if createSix throws on failure
         throw new Error('Failed to create Six. Server returned null.');

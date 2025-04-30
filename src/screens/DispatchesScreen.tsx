@@ -33,6 +33,7 @@ import { MainStackParamList, DrawerParamList } from '../types/navigation';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp, CompositeNavigationProp } from '@react-navigation/native';
 import { DrawerNavigationProp } from '@react-navigation/drawer';
+import { router } from 'expo-router';
 
 type DispatchesScreenNavigationProp = CompositeNavigationProp<
   NativeStackNavigationProp<MainStackParamList, 'Dispatches'>,
@@ -323,10 +324,13 @@ const DispatchesScreen = ({ navigation }: DispatchesScreenProps) => {
     postService.trackPostView(post._id);
 
     if (post.content?.type === 'microblog') {
-      navigation.navigate('MicroblogDetail', { postId: post._id });
+      router.push({
+        pathname: '/microblog-detail',
+        params: { postId: post._id },
+      });
     } else {
       // Fallback or navigate to generic post screen if needed
-      navigation.navigate('Post', { postId: post._id });
+      router.push({ pathname: '/post', params: { postId: post._id } });
     }
   };
 
@@ -345,7 +349,11 @@ const DispatchesScreen = ({ navigation }: DispatchesScreenProps) => {
             ]}
             onPress={() => {
               const cleanTag = tag.startsWith('#') ? tag.substring(1) : tag;
-              navigation.navigate('HashtagResults', { tag: cleanTag });
+              router.push({
+                pathname: '/hashtag-results',
+                params: { tag: cleanTag },
+              });
+              // navigation.navigate('HashtagResults', { tag: cleanTag });
             }}
           >
             <Text
@@ -440,10 +448,17 @@ const DispatchesScreen = ({ navigation }: DispatchesScreenProps) => {
                   <TouchableOpacity
                     onPress={() => {
                       if (item.user?._id && item.user?.username) {
-                        navigation.navigate('Profile', {
-                          userId: item.user._id,
-                          username: item.user.username,
+                        router.push({
+                          pathname: '/profile',
+                          params: {
+                            userId: item.user._id,
+                            username: item.user.username,
+                          },
                         });
+                        // navigation.navigate('Profile', {
+                        //   userId: item.user._id,
+                        //   username: item.user.username,
+                        // });
                       }
                     }}
                     style={styles.userInfo}

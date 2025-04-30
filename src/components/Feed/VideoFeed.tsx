@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef, memo } from 'react'; // Import memo
+import React, { useState, useEffect, useCallback, memo } from 'react'; // Import memo
 import * as ImagePicker from 'expo-image-picker';
 import {
   View,
@@ -10,47 +10,26 @@ import {
   Alert,
   Image,
   Dimensions,
-  StatusBar,
-  ActivityIndicator,
   NativeSyntheticEvent,
   NativeScrollEvent,
 } from 'react-native';
-import { Feather } from '@expo/vector-icons';
-import {
-  useNavigation,
-  useFocusEffect,
-  useRoute,
-  RouteProp,
-} from '@react-navigation/native';
-import {
-  MainStackNavigationProp,
-  MainStackParamList,
-  TabParamList,
-} from '../../types/navigation'; // Added TabParamList
+
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { TabParamList } from '../../types/navigation'; // Added TabParamList
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs'; // Import specific type for parent
 import StoryList from '../../features/stories/components/StoryList/StoryList';
 import { useStories } from '../../hooks/useStories';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
-import {
-  Post,
-  isMediaPost,
-  isVideoPost,
-  MediaPost,
-  VideoPost,
-  MediaItem,
-} from '../../types/post';
+import { Post } from '../../types/post';
 import { postService } from '../../services/postService';
 import ProfileAvatar from '../Common/ProfileAvatar';
 import WatchVideoSkeleton from './WatchVideoSkeleton';
 import SixesListComponent from '../../features/sixes/components/SixesList'; // Import with alias
-
-type VideoFeedNavigationProp = MainStackNavigationProp<'Home'>;
-type VideoFeedRouteProp = RouteProp<MainStackParamList, 'Home'>;
+import { router, useLocalSearchParams } from 'expo-router';
 
 const VideoFeed: React.FC = () => {
-  const navigation = useNavigation<VideoFeedNavigationProp>();
-  const route = useRoute<VideoFeedRouteProp>(); // Get route object
+  const params = useLocalSearchParams();
   const {
     stories = [],
     isLoading: storiesLoading,
@@ -58,6 +37,7 @@ const VideoFeed: React.FC = () => {
   } = useStories();
   const { themeMode } = useTheme();
   const { user } = useAuth();
+  const navigation = useNavigation();
   const isDark = themeMode === 'dark';
 
   // State for the "Watch" section (general videos, excluding Sixes) - REMAINS UNCHANGED
@@ -91,9 +71,6 @@ const VideoFeed: React.FC = () => {
   }, []); // Empty dependency array: function never needs to change
 
   // Removed unused refs and state related to old Sixes logic
-
-  const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } =
-    Dimensions.get('window');
 
   // Fetch non-Six videos for the "Watch" section - REMAINS UNCHANGED
   const loadWatchVideos = useCallback(async () => {
@@ -184,7 +161,7 @@ const VideoFeed: React.FC = () => {
         setLastScrollY(0); // Reset last scroll position
       }
     },
-    [lastScrollY, isTabBarVisible, navigation, scrollThreshold]
+    [lastScrollY, isTabBarVisible, scrollThreshold]
   );
 
   // Check for refreshSixes param on focus and ensure tab bar is visible
@@ -200,11 +177,11 @@ const VideoFeed: React.FC = () => {
       }
 
       let needsRefresh = false;
-      if (route.params?.refreshSixes) {
+      if (params?.refreshSixes) {
         console.log('[VideoFeed] refreshSixes param detected.');
         needsRefresh = true;
         // Reset the param immediately to avoid re-triggering
-        navigation.setParams({ refreshSixes: undefined });
+        router.setParams({ refreshSixes: undefined });
       }
 
       if (needsRefresh) {
@@ -220,25 +197,26 @@ const VideoFeed: React.FC = () => {
         // Any cleanup needed when the screen loses focus
       };
       // Removed handleRefresh from dependencies as it's no longer called here
-    }, [route.params?.refreshSixes, navigation, isTabBarVisible]) // Added isTabBarVisible dependency
+    }, [params?.refreshSixes, isTabBarVisible]) // Added isTabBarVisible dependency
   );
 
   // --- Keep Create Handlers ---
   const handleCreateSix = () => {
     if (!user) {
-      navigation.navigate('Login' as any);
+      router.push('/(auth)');
       return;
     }
-    navigation.navigate('SixesCreator', {
-      videoUri: '',
-      isSix: true,
-      // userId: user.id // Pass if needed
-    });
+    router.push(`/sixes-creator?videoUri=${''}&isSix=true`);
+    // navigation.navigate('SixesCreator', {
+    //   videoUri: '',
+    //   isSix: true,
+    //   // userId: user.id // Pass if needed
+    // });
   };
 
   const handleCreateStory = async () => {
     if (!user) {
-      navigation.navigate('Login' as any);
+      router.push('/(auth)');
       return;
     }
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -249,15 +227,16 @@ const VideoFeed: React.FC = () => {
       );
       return;
     }
-    navigation.navigate('ImagePickerScreen', {});
+    router.push('/image-picker');
   };
 
   const handleCreateWatch = () => {
     if (!user) {
-      navigation.navigate('Login' as any);
+      router.push('/(auth)');
       return;
     }
-    navigation.navigate('ShortFormVideoCreator', { isStory: false }); // Removed isSix: false
+    router.push('/short-form-video-creator?isStory=false');
+    // navigation.navigate('ShortFormVideoCreator', { isStory: false }); // Removed isSix: false
   };
   // --- End Create Handlers ---
 
@@ -325,7 +304,7 @@ const VideoFeed: React.FC = () => {
           </View>
           <View style={styles.headerControls}>
             <TouchableOpacity
-              onPress={() => navigation.navigate('VideoGrid')}
+              onPress={() => router.push('/video-grid')}
               style={[styles.addButton, { zIndex: 1 }]}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
@@ -411,9 +390,7 @@ const VideoFeed: React.FC = () => {
                 <TouchableOpacity
                   key={post._id}
                   style={styles.horizontalVideoContainer}
-                  onPress={() =>
-                    navigation.navigate('Post', { postId: post._id })
-                  }
+                  onPress={() => router.push(`/post?postId=${post._id}`)}
                 >
                   <Image
                     source={{ uri: thumbnailUrl }}

@@ -33,6 +33,7 @@ import SwipeableComment from './SwipeableComment';
 import LikeAvatarGroup from '../Common/LikeAvatarGroup';
 import ContextMenu from '../Common/ContextMenu';
 import HashtagText from '../Common/HashtagText';
+import { router } from 'expo-router';
 
 interface PostCommentsProps {
   post: Post & {
@@ -1075,16 +1076,16 @@ const PostComments: React.FC<PostCommentsProps> = ({
     }
   };
 
-  // Handle mention and hashtag presses
-  const handleMentionPress = (username: string) => {
-    // For Profile navigation, userId is required and username is optional
-    // Since we only have username, we'll use a placeholder userId and rely on the username param
-    navigation.navigate('Profile', { userId: 'by-username', username });
-  };
+  // // Handle mention and hashtag presses
+  // const handleMentionPress = (username: string) => {
+  //   // For Profile navigation, userId is required and username is optional
+  //   // Since we only have username, we'll use a placeholder userId and rely on the username param
+  //   navigation.navigate('Profile', { userId: 'by-username', username });
+  // };
 
-  const handleHashtagPress = (tag: string) => {
-    navigation.navigate('HashtagResults', { tag });
-  };
+  // const handleHashtagPress = (tag: string) => {
+  //   navigation.navigate('HashtagResults', { tag });
+  // };
 
   // Render hashtag suggestions
   const renderHashtagSuggestions = () => {
@@ -1502,7 +1503,8 @@ const PostComments: React.FC<PostCommentsProps> = ({
                   style={styles.likeItem}
                   onPress={() => {
                     setLikeModalVisible(false);
-                    navigation.navigate('Profile', { userId: like._id });
+                    router.push(`/profile?userId=${like._id}`);
+                    // navigation.navigate('Profile', { userId: like._id });
                   }}
                 >
                   <ProfileAvatar

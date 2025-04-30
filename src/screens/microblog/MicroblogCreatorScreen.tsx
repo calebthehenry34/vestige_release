@@ -15,6 +15,7 @@ import { format } from 'date-fns';
 import postService from '../services/postService';
 import { MainStackScreenProps } from '../types/navigation';
 import { titleCase } from '../utils/textUtils';
+import { router } from 'expo-router';
 
 type Props = MainStackScreenProps<'MicroblogCreator'>;
 
@@ -59,7 +60,11 @@ const MicroblogCreatorScreen = ({ navigation }: Props) => {
       });
 
       console.log('Post created successfully:', post);
-      navigation.navigate('Home', { refresh: true });
+      // navigation.navigate('Home', { refresh: true });
+      router.push({
+        pathname: '/(app)/(stacks)/(tabs)',
+        params: { refresh: true },
+      });
     } catch (error: any) {
       setError(error.message || 'Failed to create post');
       console.error('Failed to create post:', error);

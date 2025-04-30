@@ -20,6 +20,7 @@ import { postService } from '../services/postService';
 import { Post } from '../types/post';
 import ProfileAvatar from '../components/Common/ProfileAvatar';
 import WatchVideoSkeleton from '../components/Feed/WatchVideoSkeleton'; // Import skeleton
+import { router } from 'expo-router';
 
 const { width } = Dimensions.get('window');
 const COLUMN_COUNT = 2;
@@ -106,7 +107,12 @@ const VideoGridScreen = () => {
     return (
       <TouchableOpacity
         style={styles.videoItem}
-        onPress={() => navigation.navigate('Post', { postId: item._id })}
+        onPress={() =>
+          router.push({
+            pathname: '/post',
+            params: { postId: item._id },
+          })
+        }
       >
         <Image source={{ uri: thumbnailUrl }} style={styles.thumbnail} />
         <View style={styles.videoInfo}>

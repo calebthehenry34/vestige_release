@@ -2,13 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { View, StyleSheet, Animated, Pressable } from 'react-native';
 import { Icon, useTheme } from '@rneui/themed';
 import { useUpload } from '../../context/UploadContext';
-import Svg, {
-  Circle,
-  Defs,
-  LinearGradient,
-  Stop,
-  Path,
-} from 'react-native-svg'; // Re-import SVG components
+import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg'; // Re-import SVG components
 import AnimatedReanimated, { FadeIn, FadeOut } from 'react-native-reanimated'; // Keep reanimated for icons
 
 const AnimatedViewReanimated = AnimatedReanimated.createAnimatedComponent(View); // For icon fade

@@ -19,9 +19,10 @@ import { useNavigation } from '@react-navigation/native';
 import { MainStackNavigationProp } from '../types/navigation';
 import { postService } from '../services/postService';
 import { Post } from '../types/post';
-import DateTimePickerModal from "react-native-modal-datetime-picker";
+import DateTimePickerModal from 'react-native-modal-datetime-picker';
 import { getMediaUrl } from '../utils/imageUtils';
 import { useTheme } from '../context/ThemeContext';
+import { router } from 'expo-router';
 
 interface ScheduledPost extends Post {
   scheduledFor: string;
@@ -37,7 +38,7 @@ const ScheduledPostsScreen = () => {
   const [selectedPost, setSelectedPost] = useState<ScheduledPost | null>(null);
 
   const [apiConfigError, setApiConfigError] = useState(false);
-  
+
   const fetchScheduledPosts = useCallback(async () => {
     try {
       const response = await postService.getScheduledPosts();
@@ -45,17 +46,22 @@ const ScheduledPostsScreen = () => {
       setApiConfigError(false);
     } catch (error: any) {
       console.error('Failed to fetch scheduled posts:', error);
-      
+
       // Check for our specific error messages or 404 status
       if (
-        error.message?.includes('not available') || 
+        error.message?.includes('not available') ||
         error.message?.includes('feature requires backend') ||
         error.response?.status === 404
       ) {
-        console.log('API endpoint not implemented yet, showing feature in development message');
+        console.log(
+          'API endpoint not implemented yet, showing feature in development message'
+        );
         setApiConfigError(true);
       } else {
-        Alert.alert('Error', 'Failed to fetch scheduled posts. Please try again.');
+        Alert.alert(
+          'Error',
+          'Failed to fetch scheduled posts. Please try again.'
+        );
       }
     } finally {
       setLoading(false);
@@ -82,27 +88,36 @@ const ScheduledPostsScreen = () => {
     if (!selectedPost) return;
 
     try {
-      await postService.updateScheduledPost(selectedPost._id, date.toISOString());
+      await postService.updateScheduledPost(
+        selectedPost._id,
+        date.toISOString()
+      );
       // Update the local state to reflect the change
-      setScheduledPosts(prevPosts => 
-        prevPosts.map(post => 
-          post._id === selectedPost._id 
-            ? { ...post, scheduledFor: date.toISOString() } 
+      setScheduledPosts((prevPosts) =>
+        prevPosts.map((post) =>
+          post._id === selectedPost._id
+            ? { ...post, scheduledFor: date.toISOString() }
             : post
         )
       );
     } catch (error: any) {
       console.error('Failed to update scheduled post:', error);
-      
+
       // Check for our specific error messages or 404 status
       if (
-        error.message?.includes('not available') || 
+        error.message?.includes('not available') ||
         error.message?.includes('feature requires backend') ||
         error.response?.status === 404
       ) {
-        Alert.alert('Feature In Development', 'The post scheduling feature is currently being implemented. It will be available soon!');
+        Alert.alert(
+          'Feature In Development',
+          'The post scheduling feature is currently being implemented. It will be available soon!'
+        );
       } else {
-        Alert.alert('Error', 'Failed to update scheduled post. Please try again.');
+        Alert.alert(
+          'Error',
+          'Failed to update scheduled post. Please try again.'
+        );
       }
     }
   };
@@ -116,27 +131,32 @@ const ScheduledPostsScreen = () => {
     try {
       // Show confirmation alert
       Alert.alert(
-        "Cancel Scheduled Post",
-        "Are you sure you want to delete this scheduled post?",
+        'Cancel Scheduled Post',
+        'Are you sure you want to delete this scheduled post?',
         [
           {
-            text: "Cancel",
-            style: "cancel"
+            text: 'Cancel',
+            style: 'cancel',
           },
           {
-            text: "Delete",
-            style: "destructive",
+            text: 'Delete',
+            style: 'destructive',
             onPress: async () => {
               try {
                 await postService.cancelScheduledPost(postId);
                 // Update the UI by removing the deleted post
-                setScheduledPosts(prevPosts => prevPosts.filter(post => post._id !== postId));
+                setScheduledPosts((prevPosts) =>
+                  prevPosts.filter((post) => post._id !== postId)
+                );
               } catch (error: any) {
                 console.error('Failed to delete scheduled post:', error);
-                Alert.alert('Error', 'Failed to delete scheduled post. Please try again.');
+                Alert.alert(
+                  'Error',
+                  'Failed to delete scheduled post. Please try again.'
+                );
               }
-            }
-          }
+            },
+          },
         ]
       );
     } catch (error) {
@@ -149,44 +169,80 @@ const ScheduledPostsScreen = () => {
     // Since we can't directly add custom properties to the navigation params,
     // we'll use the existing parameters and store additional data in the component state
     // We'll add a listener to track when we return from PostReview
-    
+
     if (!post.mediaItems || post.mediaItems.length === 0) {
       Alert.alert('Error', 'Cannot edit post: missing media items');
       return;
     }
-    
-    navigation.navigate('PostReview', {
-      images: post.mediaItems?.map(item => ({
-        uri: getMediaUrl(
-          item.variants?.original?.urls?.jpeg || 
-          item.variants?.medium?.urls?.jpeg || 
-          ''
-        ),
-        order: 0,
-        scale: 1,
-        translateY: 0,
-        aspectRatio: item.aspectRatio || '4:5',
-        filter: 'normal',
-        adjustments: {
-          brightness: 0,
-          contrast: 0,
-          saturation: 0,
-          temperature: 0,
-          fade: 0,
-          highlights: 0,
-          shadows: 0,
-          vignette: 0
-        }
-      })) || [],
-      caption: post.caption || '',
-      location: post.content?.location || '',
-      draftId: post._id // Store the post ID in the draftId field
+    router.push({
+      pathname: '/post-review',
+      params: {
+        images:
+          post.mediaItems?.map((item) => ({
+            uri: getMediaUrl(
+              item.variants?.original?.urls?.jpeg ||
+                item.variants?.medium?.urls?.jpeg ||
+                ''
+            ),
+            order: 0,
+            scale: 1,
+            translateY: 0,
+            aspectRatio: item.aspectRatio || '4:5',
+            filter: 'normal',
+            adjustments: {
+              brightness: 0,
+              contrast: 0,
+              saturation: 0,
+              temperature: 0,
+              fade: 0,
+              highlights: 0,
+              shadows: 0,
+              vignette: 0,
+            },
+          })) || [],
+        caption: post.caption || '',
+        location: post.content?.location || '',
+        draftId: post._id, // Store the post ID in the draftId field
+      },
     });
-    
+
+    // navigation.navigate('PostReview', {
+    //   images: post.mediaItems?.map(item => ({
+    //     uri: getMediaUrl(
+    //       item.variants?.original?.urls?.jpeg ||
+    //       item.variants?.medium?.urls?.jpeg ||
+    //       ''
+    //     ),
+    //     order: 0,
+    //     scale: 1,
+    //     translateY: 0,
+    //     aspectRatio: item.aspectRatio || '4:5',
+    //     filter: 'normal',
+    //     adjustments: {
+    //       brightness: 0,
+    //       contrast: 0,
+    //       saturation: 0,
+    //       temperature: 0,
+    //       fade: 0,
+    //       highlights: 0,
+    //       shadows: 0,
+    //       vignette: 0
+    //     }
+    //   })) || [],
+    //   caption: post.caption || '',
+    //   location: post.content?.location || '',
+    //   draftId: post._id // Store the post ID in the draftId field
+    // });
+
     // We would normally set up a context to track this state
     // For now, let's just use navigation state params and focus on UI
     // This is a placeholder for a more complete implementation
-    console.log('Editing scheduled post:', post._id, 'scheduled for:', post.scheduledFor);
+    console.log(
+      'Editing scheduled post:',
+      post._id,
+      'scheduled for:',
+      post.scheduledFor
+    );
   };
 
   const renderRightActions = (
@@ -206,21 +262,28 @@ const ScheduledPostsScreen = () => {
           style={[
             styles.actionButton,
             {
-              transform: [{ 
-                translateX: dragX.interpolate({
-                  inputRange: [-200, -80, 0],
-                  outputRange: [0, 0, 100],
-                  extrapolate: 'clamp',
-                }) 
-              }]
-            }
+              transform: [
+                {
+                  translateX: dragX.interpolate({
+                    inputRange: [-200, -80, 0],
+                    outputRange: [0, 0, 100],
+                    extrapolate: 'clamp',
+                  }),
+                },
+              ],
+            },
           ]}
         >
           <TouchableOpacity
             style={styles.editAction}
             onPress={() => handleEditPost(item)}
           >
-            <Icon name="pencil" type="material-community" color="#ffffff" size={24} />
+            <Icon
+              name="pencil"
+              type="material-community"
+              color="#ffffff"
+              size={24}
+            />
             <Text style={styles.actionText}>Edit</Text>
           </TouchableOpacity>
         </Animated.View>
@@ -229,21 +292,28 @@ const ScheduledPostsScreen = () => {
           style={[
             styles.actionButton,
             {
-              transform: [{ 
-                translateX: dragX.interpolate({
-                  inputRange: [-200, -100, 0],
-                  outputRange: [0, 0, 100],
-                  extrapolate: 'clamp',
-                }) 
-              }]
-            }
+              transform: [
+                {
+                  translateX: dragX.interpolate({
+                    inputRange: [-200, -100, 0],
+                    outputRange: [0, 0, 100],
+                    extrapolate: 'clamp',
+                  }),
+                },
+              ],
+            },
           ]}
         >
           <TouchableOpacity
             style={styles.deleteAction}
             onPress={() => handleDeletePost(item._id)}
           >
-            <Icon name="trash-can-outline" type="material-community" color="#ffffff" size={24} />
+            <Icon
+              name="trash-can-outline"
+              type="material-community"
+              color="#ffffff"
+              size={24}
+            />
             <Text style={styles.actionText}>Delete</Text>
           </TouchableOpacity>
         </Animated.View>
@@ -256,15 +326,20 @@ const ScheduledPostsScreen = () => {
 
   // Helper to get thumbnail image URL
   const getThumbnailUrl = (post: ScheduledPost) => {
-    if (post.mediaType === 'image' && post.mediaItems && post.mediaItems.length > 0) {
+    if (
+      post.mediaType === 'image' &&
+      post.mediaItems &&
+      post.mediaItems.length > 0
+    ) {
       const firstMediaItem = post.mediaItems[0];
       if (!firstMediaItem) return null;
-      
+
       // Try to get the thumbnail variant first, fall back to original
-      const thumbnailUrl = firstMediaItem.variants?.thumbnail?.urls?.jpeg || 
-                          firstMediaItem.variants?.medium?.urls?.jpeg ||
-                          firstMediaItem.variants?.original?.urls?.jpeg;
-      
+      const thumbnailUrl =
+        firstMediaItem.variants?.thumbnail?.urls?.jpeg ||
+        firstMediaItem.variants?.medium?.urls?.jpeg ||
+        firstMediaItem.variants?.original?.urls?.jpeg;
+
       if (thumbnailUrl) {
         return getMediaUrl(thumbnailUrl);
       }
@@ -274,7 +349,7 @@ const ScheduledPostsScreen = () => {
 
   const renderItem = ({ item }: { item: ScheduledPost }) => {
     const thumbnailUrl = getThumbnailUrl(item);
-    
+
     return (
       <Swipeable
         ref={(ref) => {
@@ -284,7 +359,9 @@ const ScheduledPostsScreen = () => {
             swipeableRefs.current.delete(item._id);
           }
         }}
-        renderRightActions={(progress, dragX) => renderRightActions(progress, dragX, item)}
+        renderRightActions={(progress, dragX) =>
+          renderRightActions(progress, dragX, item)
+        }
         onSwipeableOpen={() => {
           // Close other open swipeables
           swipeableRefs.current.forEach((ref, id) => {
@@ -295,35 +372,46 @@ const ScheduledPostsScreen = () => {
         }}
         rightThreshold={40}
       >
-        <View style={[
-          styles.postItem, 
-          { backgroundColor: isDarkMode ? '#1a1a1a' : '#f5f5f5' }
-        ]}>
+        <View
+          style={[
+            styles.postItem,
+            { backgroundColor: isDarkMode ? '#1a1a1a' : '#f5f5f5' },
+          ]}
+        >
           {thumbnailUrl && (
             <View style={styles.thumbnailContainer}>
-              <Image 
-                source={{ uri: thumbnailUrl }} 
+              <Image
+                source={{ uri: thumbnailUrl }}
                 style={styles.thumbnail}
                 resizeMode="cover"
               />
             </View>
           )}
           <View style={styles.postDetails}>
-            <Text style={[
-              styles.postCaption, 
-              { color: isDarkMode ? '#ffffff' : '#000000' }
-            ]} numberOfLines={2}>
+            <Text
+              style={[
+                styles.postCaption,
+                { color: isDarkMode ? '#ffffff' : '#000000' },
+              ]}
+              numberOfLines={2}
+            >
               {item.caption || item.content?.title || 'Untitled Post'}
             </Text>
             <Text style={styles.scheduledTime}>
-              Scheduled for: {format(new Date(item.scheduledFor), 'MMM d, yyyy h:mm a')}
+              Scheduled for:{' '}
+              {format(new Date(item.scheduledFor), 'MMM d, yyyy h:mm a')}
             </Text>
           </View>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.editButton}
             onPress={() => handleEditSchedule(item)}
           >
-            <Icon name="calendar-edit" type="material-community" size={22} color="#ae52e4" />
+            <Icon
+              name="calendar-edit"
+              type="material-community"
+              size={22}
+              color="#ae52e4"
+            />
           </TouchableOpacity>
         </View>
       </Swipeable>
@@ -331,29 +419,35 @@ const ScheduledPostsScreen = () => {
   };
 
   return (
-    <SafeAreaView style={[
-      styles.container, 
-      { backgroundColor: isDarkMode ? '#000000' : '#ffffff' }
-    ]}>
-      <View style={[
-        styles.header, 
-        { borderBottomColor: isDarkMode ? '#222222' : '#e0e0e0' }
-      ]}>
-        <TouchableOpacity 
+    <SafeAreaView
+      style={[
+        styles.container,
+        { backgroundColor: isDarkMode ? '#000000' : '#ffffff' },
+      ]}
+    >
+      <View
+        style={[
+          styles.header,
+          { borderBottomColor: isDarkMode ? '#222222' : '#e0e0e0' },
+        ]}
+      >
+        <TouchableOpacity
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
-          <Icon 
-            name="arrow-left" 
-            type="material-community" 
-            size={24} 
-            color={isDarkMode ? '#ffffff' : '#000000'} 
+          <Icon
+            name="arrow-left"
+            type="material-community"
+            size={24}
+            color={isDarkMode ? '#ffffff' : '#000000'}
           />
         </TouchableOpacity>
-        <Text style={[
-          styles.headerTitle, 
-          { color: isDarkMode ? '#ffffff' : '#000000' }
-        ]}>
+        <Text
+          style={[
+            styles.headerTitle,
+            { color: isDarkMode ? '#ffffff' : '#000000' },
+          ]}
+        >
           Scheduled Posts
         </Text>
         <View style={styles.rightPlaceholder} />
@@ -365,51 +459,68 @@ const ScheduledPostsScreen = () => {
         </View>
       ) : apiConfigError ? (
         <View style={styles.emptyContainer}>
-          <Icon name="progress-clock" type="material-community" size={50} color="#ae52e4" />
-          <Text style={[
-            styles.emptyText, 
-            { color: isDarkMode ? '#ffffff' : '#000000' }
-          ]}>
+          <Icon
+            name="progress-clock"
+            type="material-community"
+            size={50}
+            color="#ae52e4"
+          />
+          <Text
+            style={[
+              styles.emptyText,
+              { color: isDarkMode ? '#ffffff' : '#000000' },
+            ]}
+          >
             Coming Soon!
           </Text>
-          <Text style={[
-            styles.emptySubtext,
-            { color: isDarkMode ? '#888888' : '#555555' }
-          ]}>
+          <Text
+            style={[
+              styles.emptySubtext,
+              { color: isDarkMode ? '#888888' : '#555555' },
+            ]}
+          >
             The scheduled posts feature is currently being implemented.
           </Text>
-          <Text style={[
-            styles.emptySubtext,
-            { color: isDarkMode ? '#888888' : '#555555' }
-          ]}>
-            This feature will allow you to schedule your posts in advance and manage 
-            your content calendar efficiently.
+          <Text
+            style={[
+              styles.emptySubtext,
+              { color: isDarkMode ? '#888888' : '#555555' },
+            ]}
+          >
+            This feature will allow you to schedule your posts in advance and
+            manage your content calendar efficiently.
           </Text>
-          <Text style={[
-            styles.emptySubtext,
-            { color: isDarkMode ? '#888888' : '#555555' }
-          ]}>
+          <Text
+            style={[
+              styles.emptySubtext,
+              { color: isDarkMode ? '#888888' : '#555555' },
+            ]}
+          >
             Check back soon!
           </Text>
         </View>
       ) : scheduledPosts.length === 0 ? (
         <View style={styles.emptyContainer}>
-          <Icon 
-            name="calendar-clock" 
-            type="material-community" 
-            size={50} 
-            color={isDarkMode ? '#333333' : '#777777'} 
+          <Icon
+            name="calendar-clock"
+            type="material-community"
+            size={50}
+            color={isDarkMode ? '#333333' : '#777777'}
           />
-          <Text style={[
-            styles.emptyText, 
-            { color: isDarkMode ? '#ffffff' : '#000000' }
-          ]}>
+          <Text
+            style={[
+              styles.emptyText,
+              { color: isDarkMode ? '#ffffff' : '#000000' },
+            ]}
+          >
             No scheduled posts yet
           </Text>
-          <Text style={[
-            styles.emptySubtext,
-            { color: isDarkMode ? '#888888' : '#555555' }
-          ]}>
+          <Text
+            style={[
+              styles.emptySubtext,
+              { color: isDarkMode ? '#888888' : '#555555' },
+            ]}
+          >
             When you schedule posts, they'll appear here
           </Text>
         </View>
@@ -420,7 +531,11 @@ const ScheduledPostsScreen = () => {
           keyExtractor={(item) => item._id}
           contentContainerStyle={styles.listContainer}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#ae52e4" />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor="#ae52e4"
+            />
           }
         />
       )}

@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { MainStackParamList } from '../../types/navigation';
 import { useTheme } from '../../context/ThemeContext';
+import { router } from 'expo-router';
 
 type HashtagTextProps = {
   text: string;
@@ -36,7 +37,8 @@ const HashtagText: React.FC<HashtagTextProps> = ({
     } else {
       // Default behavior: navigate directly to the HashtagResults screen
       const cleanTag = hashtag.startsWith('#') ? hashtag.substring(1) : hashtag;
-      navigation.navigate('HashtagResults', { tag: cleanTag });
+      router.push(`/hashtag-results?tag=${cleanTag}`);
+      // navigation.navigate('HashtagResults', { tag: cleanTag });
     }
   };
 

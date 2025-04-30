@@ -15,6 +15,7 @@ import { Six } from '../../../types/six';
 import SixTile from './SixTile';
 import SixTileSkeleton from './SixTileSkeleton';
 import sixesService from '../../../services/sixesService';
+import { router } from 'expo-router';
 
 interface SixesListProps {
   refreshTrigger?: number;
@@ -100,20 +101,27 @@ const SixesList: React.FC<SixesListProps> = ({
     // Get the parent navigator (MainStack) to navigate outside the TabNavigator
     const parentNav = navigation.getParent();
     if (parentNav) {
-      parentNav.navigate('SixesViewer', {
-        userId: six.user._id, // Pass the user ID from the six object
-        initialSixId: six._id, // Pass the ID of the six that was tapped
-      });
+      router.push(
+        `/sixes-viewer?userId=${six.user._id}&initialSixId=${six._id}`
+      );
+      // parentNav.navigate('SixesViewer', {
+      //   userId: six.user._id, // Pass the user ID from the six object
+      //   initialSixId: six._id, // Pass the ID of the six that was tapped
+      // });
     } else {
       // Fallback or error handling if parent navigator isn't found
       console.error(
         'Could not find parent navigator to navigate to SixesViewer'
       );
-      // As a fallback, try the original navigation, though it might fail
-      navigation.navigate('SixesViewer', {
-        userId: six.user._id,
-        initialSixId: six._id,
+      router.push({
+        pathname: '/sixes-viewer',
+        params: { userId: six.user._id, initialSixId: six._id },
       });
+      // As a fallback, try the original navigation, though it might fail
+      // navigation.navigate('SixesViewer', {
+      //   userId: six.user._id,
+      //   initialSixId: six._id,
+      // });
     }
   };
 
@@ -134,7 +142,7 @@ const SixesList: React.FC<SixesListProps> = ({
           Sixes
         </Text>
         <TouchableOpacity
-          onPress={() => navigation.navigate('SixesScreen')}
+          onPress={() => router.push('/sixes-screen')}
           style={styles.seeAllButton}
         >
           <Text

@@ -3,11 +3,9 @@ import { StyleSheet, View } from 'react-native';
 import { useTheme } from '../../../../src/context/ThemeContext'; // Corrected path
 import { SafeAreaView } from 'react-native-safe-area-context';
 import PostScreen from '../../../../src/screens/PostScreen'; // Corrected path
-import { useLocalSearchParams, router } from 'expo-router';
 
 export default function Post() {
   const { isDarkMode } = useTheme();
-  const params = useLocalSearchParams();
 
   // // Create an adapter to convert Expo Router to React Navigation
   // const navigationAdapter = {

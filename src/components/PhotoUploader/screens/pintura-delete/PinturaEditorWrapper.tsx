@@ -9,19 +9,16 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { MainStackParamList } from '../../../types/navigation';
+
 import * as FileSystem from 'expo-file-system';
 import { DraftImage } from '../../../types/draft';
+q;
+import { router, useLocalSearchParams } from 'expo-router';
 
 // Import dynamically to avoid initialization issues
 let PinturaEditor: any = null;
 let createMarkupEditorToolStyle: any = null;
 let createMarkupEditorToolStyles: any = null;
-
-type PhotoEditorProps = NativeStackScreenProps<
-  MainStackParamList,
-  'PhotoEditor'
->;
 
 const ASPECT_RATIOS = {
   PORTRAIT: 4 / 5,
@@ -29,11 +26,9 @@ const ASPECT_RATIOS = {
   STORY: 9 / 16,
 };
 
-export const PinturaEditorWrapper = ({
-  route,
-  navigation,
-}: PhotoEditorProps) => {
+export const PinturaEditorWrapper = ({}) => {
   const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams();
   const {
     uri,
     theme: propTheme,
@@ -42,7 +37,7 @@ export const PinturaEditorWrapper = ({
     presetStyle,
     AIenhanced,
     editorFailedCallback,
-  } = route.params;
+  } = params;
   const systemTheme = useColorScheme();
   const theme = propTheme || systemTheme || 'light';
   const [imageData, setImageData] = useState<string | undefined>(undefined);
@@ -626,12 +621,18 @@ export const PinturaEditorWrapper = ({
                     const location = route.params.location || '';
                     const taggedUsers = route.params.taggedUsers || '';
 
-                    navigation.navigate('PostReview', {
+                    router.push('/(app)/(stacks)/(main)/post-review', {
                       images: [draftImage],
                       caption: '',
                       location: location,
                       taggedUsers: taggedUsers,
                     });
+                    // navigation.navigate('PostReview', {
+                    //   images: [draftImage],
+                    //   caption: '',
+                    //   location: location,
+                    //   taggedUsers: taggedUsers,
+                    // });
                   } catch (processingError) {
                     console.error(
                       '[PinturaEditorWrapper] Image preprocessing failed:',
@@ -662,12 +663,18 @@ export const PinturaEditorWrapper = ({
                     const location = route.params.location || '';
                     const taggedUsers = route.params.taggedUsers || '';
 
-                    navigation.navigate('PostReview', {
+                    router.push('/(app)/(stacks)/(main)/post-review', {
                       images: [draftImage],
                       caption: '',
                       location: location,
                       taggedUsers: taggedUsers,
                     });
+                    // navigation.navigate('PostReview', {
+                    //   images: [draftImage],
+                    //   caption: '',
+                    //   location: location,
+                    //   taggedUsers: taggedUsers,
+                    // });
                   }
 
                   if (route.params.onComplete) {

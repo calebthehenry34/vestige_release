@@ -17,13 +17,17 @@ import { MainStackParamList } from '../../types/navigation';
 import { RouteProp } from '@react-navigation/native';
 import { debounce } from 'lodash';
 import hashtagService, { Hashtag } from '../../services/hashtagService';
+import { router } from 'expo-router';
 
 type HashtagSearchScreenNavigationProp = NativeStackNavigationProp<
   MainStackParamList,
   'HashtagSearch'
 >;
 
-type HashtagSearchScreenRouteProp = RouteProp<MainStackParamList, 'HashtagSearch'>;
+type HashtagSearchScreenRouteProp = RouteProp<
+  MainStackParamList,
+  'HashtagSearch'
+>;
 
 type HashtagSearchScreenProps = {
   navigation: HashtagSearchScreenNavigationProp;
@@ -32,11 +36,14 @@ type HashtagSearchScreenProps = {
 
 const { width } = Dimensions.get('window');
 
-const HashtagSearchScreen = ({ navigation, route }: HashtagSearchScreenProps) => {
+const HashtagSearchScreen = ({
+  navigation,
+  route,
+}: HashtagSearchScreenProps) => {
   const { isDarkMode } = useTheme(); // Use isDarkMode
   const isDark = isDarkMode; // Assign isDarkMode to isDark
   const insets = useSafeAreaInsets();
-  
+
   const [hashtags, setHashtags] = useState<Hashtag[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -47,7 +54,7 @@ const HashtagSearchScreen = ({ navigation, route }: HashtagSearchScreenProps) =>
     try {
       setLoading(true);
       setError(null);
-      
+
       if (query) {
         // Search hashtags with the query
         const searchResults = await hashtagService.searchHashtags(query);
@@ -91,23 +98,39 @@ const HashtagSearchScreen = ({ navigation, route }: HashtagSearchScreenProps) =>
   const handleHashtagPress = (hashtag: Hashtag) => {
     // Use the navigation prop (adapter) to navigate to the React Navigation screen name
     // The adapter will handle converting this to router.push('/(main)/hashtag-results', ...)
-    navigation.navigate('HashtagResults', { tag: hashtag.tag }); 
+    router.push({
+      pathname: '/hashtag-results',
+      params: {
+        tag: hashtag.tag,
+      },
+    });
+    // navigation.navigate('HashtagResults', { tag: hashtag.tag });
   };
 
   const renderHashtagItem = ({ item }: { item: Hashtag }) => {
     return (
       <TouchableOpacity
         style={[
-          styles.hashtagItem, 
-          { borderBottomColor: isDark ? '#33333333' : '#EEEEEE' }
+          styles.hashtagItem,
+          { borderBottomColor: isDark ? '#33333333' : '#EEEEEE' },
         ]}
         onPress={() => handleHashtagPress(item)}
       >
         <View style={styles.hashtagContent}>
-          <Text style={[styles.hashtagName, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+          <Text
+            style={[
+              styles.hashtagName,
+              { color: isDark ? '#FFFFFF' : '#000000' },
+            ]}
+          >
             #{item.tag}
           </Text>
-          <Text style={[styles.hashtagCount, { color: isDark ? '#FFFFFF80' : '#00000080' }]}>
+          <Text
+            style={[
+              styles.hashtagCount,
+              { color: isDark ? '#FFFFFF80' : '#00000080' },
+            ]}
+          >
             {item.count.toLocaleString()} posts
           </Text>
         </View>
@@ -138,8 +161,15 @@ const HashtagSearchScreen = ({ navigation, route }: HashtagSearchScreenProps) =>
         }
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Text style={[styles.emptyText, { color: isDark ? '#FFFFFF' : '#000000' }]}>
-              {searchQuery ? `No hashtags found matching "${searchQuery}"` : 'No hashtags available'}
+            <Text
+              style={[
+                styles.emptyText,
+                { color: isDark ? '#FFFFFF' : '#000000' },
+              ]}
+            >
+              {searchQuery
+                ? `No hashtags found matching "${searchQuery}"`
+                : 'No hashtags available'}
             </Text>
           </View>
         }
@@ -148,17 +178,21 @@ const HashtagSearchScreen = ({ navigation, route }: HashtagSearchScreenProps) =>
   };
 
   return (
-    <View style={[
-      styles.container, 
-      { 
-        backgroundColor: isDark ? '#000000' : '#FFFFFF',
-        paddingTop: insets.top 
-      }
-    ]}>
-      <View style={[
-        styles.header,
-        { borderBottomColor: isDark ? '#33333333' : '#EEEEEE' }
-      ]}>
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: isDark ? '#000000' : '#FFFFFF',
+          paddingTop: insets.top,
+        },
+      ]}
+    >
+      <View
+        style={[
+          styles.header,
+          { borderBottomColor: isDark ? '#33333333' : '#EEEEEE' },
+        ]}
+      >
         <TouchableOpacity
           onPress={() => navigation.goBack()}
           style={styles.backButton}
@@ -170,15 +204,22 @@ const HashtagSearchScreen = ({ navigation, route }: HashtagSearchScreenProps) =>
             size={24}
           />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+        <Text
+          style={[
+            styles.headerTitle,
+            { color: isDark ? '#FFFFFF' : '#000000' },
+          ]}
+        >
           Hashtags
         </Text>
       </View>
 
-      <View style={[
-        styles.searchContainer,
-        { backgroundColor: isDark ? '#1E1E1E' : '#F5F5F5' }
-      ]}>
+      <View
+        style={[
+          styles.searchContainer,
+          { backgroundColor: isDark ? '#1E1E1E' : '#F5F5F5' },
+        ]}
+      >
         <Icon
           name="search"
           type="material"

@@ -1,9 +1,8 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   StyleSheet,
   Dimensions,
-  // Removed ActivityIndicator
   StatusBar,
   FlatList,
   Text,
@@ -12,16 +11,15 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
-import { MainStackScreenProps } from '../types/navigation';
 import { Six } from '../types/six';
 import sixesService from '../services/sixesService';
-import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 
 import { Feather } from '@expo/vector-icons'; // Import Feather
 import * as Haptics from 'expo-haptics';
 import SixTile from '../features/sixes/components/SixTile';
 import SixTileSkeleton from '../features/sixes/components/SixTileSkeleton'; // Import skeleton
+import { router } from 'expo-router';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const GAP = 6; // Define the single gap value for rows and columns
@@ -30,11 +28,11 @@ const NUM_COLUMNS = 3;
 const ITEM_WIDTH = (SCREEN_WIDTH - GAP * (NUM_COLUMNS - 1)) / NUM_COLUMNS;
 const ITEM_HEIGHT = ITEM_WIDTH * (16 / 9); // Maintain aspect ratio
 
-type Props = MainStackScreenProps<'SixesScreen'>;
+type Props = {};
 
-const SixesScreen: React.FC<Props> = ({ navigation }) => {
+const SixesScreen: React.FC<Props> = ({}) => {
   const { themeMode } = useTheme();
-  const { user } = useAuth();
+
   const isDark = themeMode === 'dark';
 
   const [sixes, setSixes] = useState<Six[]>([]);
@@ -82,10 +80,17 @@ const SixesScreen: React.FC<Props> = ({ navigation }) => {
       });
 
       if (!result.canceled && result.assets[0]) {
-        navigation.navigate('SixesCreator', {
-          videoUri: result.assets[0].uri,
-          isSix: true,
+        router.push({
+          pathname: '/sixes-creator',
+          params: {
+            videoUri: result.assets[0].uri,
+            isSix: true,
+          },
         });
+        // navigation.navigate('SixesCreator', {
+        //   videoUri: result.assets[0].uri,
+        //   isSix: true,
+        // });
       }
     } catch (error) {
       console.error('Error launching video picker for Sixes:', error);
@@ -94,10 +99,17 @@ const SixesScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const handleSixPress = (six: Six) => {
-    navigation.navigate('SixesViewer', {
-      userId: six.user._id,
-      initialSixId: six._id,
+    router.push({
+      pathname: '/sixes-viewer',
+      params: {
+        userId: six.user._id,
+        initialSixId: six._id,
+      },
     });
+    // navigation.navigate('SixesViewer', {
+    //   userId: six.user._id,
+    //   initialSixId: six._id,
+    // });
   };
 
   // Pass index to renderGridItem
@@ -116,10 +128,7 @@ const SixesScreen: React.FC<Props> = ({ navigation }) => {
 
   const renderHeader = () => (
     <View style={styles.header}>
-      <TouchableOpacity
-        style={styles.backButton}
-        onPress={() => navigation.goBack()}
-      >
+      <TouchableOpacity style={styles.backButton} onPress={router.back}>
         <Feather name="arrow-left" size={20} color={isDark ? '#fff' : '#000'} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: isDark ? '#fff' : '#000' }]}>

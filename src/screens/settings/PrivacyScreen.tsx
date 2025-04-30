@@ -10,20 +10,14 @@ import {
 } from 'react-native';
 import { Text } from '@rneui/themed';
 import { useTheme } from '../../context/ThemeContext';
-import {
-  useNavigation,
-  CompositeNavigationProp,
-} from '@react-navigation/native';
-import { StackNavigationProp } from '@react-navigation/stack';
-import {
-  SettingsStackParamList,
-  RootStackParamList,
-} from '../../types/navigation';
+
 import { useAuth } from '../../context/AuthContext';
 import Icon from 'react-native-vector-icons/Ionicons';
 import settingsService from '../../services/settingsService';
-import LoadingSpinner from '../../components/Common/LoadingSpinner';
+
 import { showMessage } from 'react-native-flash-message';
+import { router } from 'expo-router';
+import LoadingSpinner from '@/src/components/Common/LoadingSpinner.native';
 
 interface PrivacySettings {
   isPrivate: boolean;
@@ -140,15 +134,9 @@ const createStyles = (isDark: boolean) =>
     },
   });
 
-type PrivacyScreenNavigationProp = CompositeNavigationProp<
-  StackNavigationProp<SettingsStackParamList, 'Privacy'>,
-  StackNavigationProp<RootStackParamList>
->;
-
 const PrivacyScreen = () => {
   const { themeMode } = useTheme();
   const isDark = themeMode === 'dark';
-  const navigation = useNavigation<PrivacyScreenNavigationProp>();
   const { isAuthenticated, refreshToken, accessToken } = useAuth();
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
@@ -162,19 +150,19 @@ const PrivacyScreen = () => {
   useEffect(() => {
     const init = async () => {
       if (!isAuthenticated || !accessToken) {
-        navigation.navigate('Login');
+        router.push('/(auth)');
         return;
       }
       try {
         const tokenValid = await refreshToken();
         if (!tokenValid) {
-          navigation.navigate('Login');
+          router.push('/(auth)');
           return;
         }
         await loadPrivacySettings();
       } catch (error) {
         console.error('Failed to initialize privacy settings:', error);
-        navigation.navigate('Login');
+        router.push('/(auth)');
       }
     };
     init();
@@ -184,7 +172,7 @@ const PrivacyScreen = () => {
     try {
       const tokenValid = await refreshToken();
       if (!tokenValid) {
-        navigation.navigate('Login');
+        router.push('/(auth)');
         return;
       }
       const response = await settingsService.getPrivacySettings();
@@ -211,7 +199,7 @@ const PrivacyScreen = () => {
     setUpdating(true);
     const tokenValid = await refreshToken();
     if (!tokenValid) {
-      navigation.navigate('Login');
+      router.push('/(auth)');
       return;
     }
     const newPrivateState = !settings.isPrivate;
@@ -409,7 +397,7 @@ const PrivacyScreen = () => {
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backButton}
-          onPress={() => navigation.goBack()}
+          onPress={() => router.back()}
           disabled={updating}
         >
           <Icon

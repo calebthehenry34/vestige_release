@@ -4,6 +4,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MainStackParamList } from '../../../types/navigation';
 import * as FileSystem from 'expo-file-system';
 import { DraftImage } from '../../../types/draft';
+import { router } from 'expo-router';
 
 // Import directly, no dynamic loading
 import PinturaEditor from '@pqina/react-native-pintura';
@@ -169,13 +170,19 @@ const PinturaProxyFixed = ({ route, navigation }: PinturaProxyFixedProps) => {
         },
       };
 
-      // Navigate to PostReview screen with the processed image
-      navigation.navigate('PostReview', {
+      router.push('/(app)/(stacks)/(main)/post-review', {
         images: [draftImage],
         caption: '',
         location: location,
         taggedUsers: taggedUsers,
       });
+      // Navigate to PostReview screen with the processed image
+      // navigation.navigate('PostReview', {
+      //   images: [draftImage],
+      //   caption: '',
+      //   location: location,
+      //   taggedUsers: taggedUsers,
+      // });
 
       // Call the onComplete callback if provided
       if (onComplete) {

@@ -1,44 +1,37 @@
 import React, { useState } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  TouchableOpacity, 
-  SafeAreaView, 
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  SafeAreaView,
   ScrollView,
   Switch,
-  Alert
+  Alert,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { StackNavigationProp } from '@react-navigation/stack';
-import { OnboardingStackParamList } from '../../types/navigation';
+
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-
-type NavigationProp = StackNavigationProp<OnboardingStackParamList, 'TermsAndConditions'>;
+import { router } from 'expo-router';
 
 export const TermsAndConditionsScreen = () => {
-  const navigation = useNavigation<NavigationProp>();
   const [agreed, setAgreed] = useState(false);
 
   const handleNext = () => {
     if (agreed) {
-      navigation.navigate('Permissions');
+      router.push('/(auth)/permissions');
     } else {
       Alert.alert(
-        "Terms Required", 
-        "You must agree to the Terms and Conditions to continue.",
-        [{ text: "OK" }]
+        'Terms Required',
+        'You must agree to the Terms and Conditions to continue.',
+        [{ text: 'OK' }]
       );
     }
   };
 
   return (
     <SafeAreaView style={styles.container}>
-      <TouchableOpacity 
-        style={styles.backButton}
-        onPress={() => navigation.goBack()}
-      >
+      <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
         <Ionicons name="arrow-back" size={24} color="white" />
       </TouchableOpacity>
 
@@ -53,38 +46,52 @@ export const TermsAndConditionsScreen = () => {
         <ScrollView style={styles.termsContainer}>
           <Text style={styles.termsText}>
             <Text style={styles.termsHeader}>1. Acceptance of Terms{'\n'}</Text>
-            By accessing or using the Vestige app, you agree to be bound by these Terms and Conditions.
+            By accessing or using the Vestige app, you agree to be bound by
+            these Terms and Conditions.
             {'\n\n'}
             <Text style={styles.termsHeader}>2. User Accounts{'\n'}</Text>
-            You are responsible for maintaining the confidentiality of your account information and for all activities that occur under your account.
+            You are responsible for maintaining the confidentiality of your
+            account information and for all activities that occur under your
+            account.
             {'\n\n'}
             <Text style={styles.termsHeader}>3. User Content{'\n'}</Text>
-            You retain ownership of content you post, but grant Vestige a worldwide, non-exclusive license to use, reproduce, and distribute your content.
+            You retain ownership of content you post, but grant Vestige a
+            worldwide, non-exclusive license to use, reproduce, and distribute
+            your content.
             {'\n\n'}
             <Text style={styles.termsHeader}>4. Prohibited Conduct{'\n'}</Text>
-            You agree not to engage in any conduct that violates these terms, including posting illegal content, harassing others, or impersonating others.
+            You agree not to engage in any conduct that violates these terms,
+            including posting illegal content, harassing others, or
+            impersonating others.
             {'\n\n'}
             <Text style={styles.termsHeader}>5. Privacy{'\n'}</Text>
-            Your use of Vestige is also governed by our Privacy Policy, which outlines how we collect, use, and protect your personal information.
+            Your use of Vestige is also governed by our Privacy Policy, which
+            outlines how we collect, use, and protect your personal information.
             {'\n\n'}
             <Text style={styles.termsHeader}>6. Termination{'\n'}</Text>
-            Vestige reserves the right to terminate or suspend your account at any time for violations of these terms.
+            Vestige reserves the right to terminate or suspend your account at
+            any time for violations of these terms.
             {'\n\n'}
             <Text style={styles.termsHeader}>7. Changes to Terms{'\n'}</Text>
-            Vestige may modify these terms at any time. Continued use of the app after changes constitutes acceptance of the modified terms.
+            Vestige may modify these terms at any time. Continued use of the app
+            after changes constitutes acceptance of the modified terms.
             {'\n\n'}
-            <Text style={styles.termsHeader}>8. Limitation of Liability{'\n'}</Text>
-            Vestige is not liable for any indirect, incidental, or consequential damages arising from your use of the app.
+            <Text style={styles.termsHeader}>
+              8. Limitation of Liability{'\n'}
+            </Text>
+            Vestige is not liable for any indirect, incidental, or consequential
+            damages arising from your use of the app.
             {'\n\n'}
             <Text style={styles.termsHeader}>9. Governing Law{'\n'}</Text>
-            These terms are governed by the laws of the jurisdiction in which Vestige operates.
+            These terms are governed by the laws of the jurisdiction in which
+            Vestige operates.
           </Text>
         </ScrollView>
 
         <View style={styles.agreementContainer}>
           <Switch
-            trackColor={{ false: "#767577", true: "#FF4B81" }}
-            thumbColor={agreed ? "#FFFFFF" : "#f4f3f4"}
+            trackColor={{ false: '#767577', true: '#FF4B81' }}
+            thumbColor={agreed ? '#FFFFFF' : '#f4f3f4'}
             ios_backgroundColor="#3e3e3e"
             onValueChange={setAgreed}
             value={agreed}

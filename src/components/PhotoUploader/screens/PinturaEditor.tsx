@@ -19,6 +19,7 @@ import {
   createMarkupEditorToolStyle,
   createMarkupEditorToolStyles,
 } from '@pqina/pintura';
+import { router } from 'expo-router';
 
 type PhotoEditorProps = NativeStackScreenProps<
   MainStackParamList,
@@ -384,12 +385,18 @@ function PhotoEditor({ route, navigation }: PhotoEditorProps) {
             const imagesToPass = [{ ...draftImage }];
 
             // Navigate with proper types
-            navigation.navigate('PostReview', {
+            router.push('/(app)/(stacks)/(main)/post-review', {
               images: imagesToPass,
               caption: '',
               location: location,
               taggedUsers: taggedUsers,
             });
+            // navigation.navigate('PostReview', {
+            //   images: imagesToPass,
+            //   caption: '',
+            //   location: location,
+            //   taggedUsers: taggedUsers,
+            // });
 
             // Call the onComplete callback if provided
             if (onComplete) {

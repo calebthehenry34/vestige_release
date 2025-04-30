@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -10,20 +10,14 @@ import {
   ScrollView,
   Alert,
   ActivityIndicator,
+  Keyboard,
 } from 'react-native';
-import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
-import { AuthStackNavigationProp, AuthStackParamList } from '../../types/navigation';
-import { useAuth } from '../../context/AuthContext'; // Assuming updateUser might be here or directly use supabase
 import { Ionicons } from '@expo/vector-icons';
 import validationService from '../../services/validationService';
 import { supabase } from '../../services/supabaseClient'; // Import supabase client directly
-
-// Define route prop type
-type ResetPasswordScreenRouteProp = RouteProp<AuthStackParamList, 'ResetPassword'>;
+import { router } from 'expo-router';
 
 const ResetPasswordScreen = () => {
-  const navigation = useNavigation<AuthStackNavigationProp<'ResetPassword'>>();
-  const route = useRoute<ResetPasswordScreenRouteProp>();
   // const { updatePassword } = useAuth(); // Or use supabase directly
 
   const [newPassword, setNewPassword] = useState('');
@@ -32,7 +26,10 @@ const ResetPasswordScreen = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const [errors, setErrors] = useState<{ newPassword?: string; confirmPassword?: string }>({});
+  const [errors, setErrors] = useState<{
+    newPassword?: string;
+    confirmPassword?: string;
+  }>({});
 
   // Note: Supabase handles password reset via updateUser after the user follows the link.
   // The token from the email link usually creates a temporary session.
@@ -84,8 +81,7 @@ const ResetPasswordScreen = () => {
       }
 
       Alert.alert('Success', 'Your password has been reset successfully.');
-      navigation.navigate('Login'); // Navigate to Login screen after successful reset
-
+      router.push('/(auth)'); // Navigate to Login screen after successful reset
     } catch (err: any) {
       setError(err.message || 'Failed to reset password. Please try again.');
     } finally {
@@ -114,13 +110,19 @@ const ResetPasswordScreen = () => {
         {/* Form */}
         <View style={styles.formContainer}>
           <Text style={styles.label}>Enter new password</Text>
-          <View style={[styles.passwordInputContainer, errors.newPassword ? styles.inputError : null]}>
+          <View
+            style={[
+              styles.passwordInputContainer,
+              errors.newPassword ? styles.inputError : null,
+            ]}
+          >
             <TextInput
               style={styles.passwordInput}
               value={newPassword}
               onChangeText={(text) => {
                 setNewPassword(text);
-                if (errors.newPassword) setErrors(prev => ({ ...prev, newPassword: undefined }));
+                if (errors.newPassword)
+                  setErrors((prev) => ({ ...prev, newPassword: undefined }));
               }}
               placeholder="**********"
               placeholderTextColor="#9CA3AF"
@@ -138,16 +140,27 @@ const ResetPasswordScreen = () => {
               />
             </TouchableOpacity>
           </View>
-          {errors.newPassword && <Text style={styles.errorTextInline}>{errors.newPassword}</Text>}
+          {errors.newPassword && (
+            <Text style={styles.errorTextInline}>{errors.newPassword}</Text>
+          )}
 
           <Text style={styles.label}>Re-enter new password</Text>
-          <View style={[styles.passwordInputContainer, errors.confirmPassword ? styles.inputError : null]}>
+          <View
+            style={[
+              styles.passwordInputContainer,
+              errors.confirmPassword ? styles.inputError : null,
+            ]}
+          >
             <TextInput
               style={styles.passwordInput}
               value={confirmPassword}
               onChangeText={(text) => {
                 setConfirmPassword(text);
-                if (errors.confirmPassword) setErrors(prev => ({ ...prev, confirmPassword: undefined }));
+                if (errors.confirmPassword)
+                  setErrors((prev) => ({
+                    ...prev,
+                    confirmPassword: undefined,
+                  }));
               }}
               placeholder="**********"
               placeholderTextColor="#9CA3AF"
@@ -165,7 +178,9 @@ const ResetPasswordScreen = () => {
               />
             </TouchableOpacity>
           </View>
-          {errors.confirmPassword && <Text style={styles.errorTextInline}>{errors.confirmPassword}</Text>}
+          {errors.confirmPassword && (
+            <Text style={styles.errorTextInline}>{errors.confirmPassword}</Text>
+          )}
 
           {error ? <Text style={styles.errorTextGeneral}>{error}</Text> : null}
 
@@ -184,7 +199,7 @@ const ResetPasswordScreen = () => {
 
         {/* Footer Link */}
         <View style={styles.footer}>
-          <TouchableOpacity onPress={() => navigation.navigate('Register')}>
+          <TouchableOpacity onPress={() => router.push('/(auth)/register')}>
             <Text style={styles.footerText}>Create an account</Text>
           </TouchableOpacity>
         </View>

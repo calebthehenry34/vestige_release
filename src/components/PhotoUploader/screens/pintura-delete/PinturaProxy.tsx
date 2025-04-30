@@ -10,6 +10,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MainStackParamList } from '../../../types/navigation';
 import * as FileSystem from 'expo-file-system';
 import { DraftImage } from '../../../types/draft';
+import { router } from 'expo-router';
 
 // SafeView is a wrapper component that doesn't use refs
 const SafeView: React.FC<{
@@ -249,13 +250,19 @@ const PinturaProxy = ({ route, navigation }: PinturaProxyProps) => {
                 },
               };
 
-              // Navigate to review screen
-              navigation.navigate('PostReview', {
+              router.push('/(app)/(stacks)/(main)/post-review', {
                 images: [draftImage],
                 caption: '',
                 location: route.params.location || '',
                 taggedUsers: route.params.taggedUsers || '',
               });
+              // Navigate to review screen
+              // navigation.navigate('PostReview', {
+              //   images: [draftImage],
+              //   caption: '',
+              //   location: route.params.location || '',
+              //   taggedUsers: route.params.taggedUsers || '',
+              // });
 
               // Call onComplete callback if provided
               if (route.params.onComplete) {

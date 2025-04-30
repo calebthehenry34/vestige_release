@@ -18,6 +18,7 @@ import { MainStackNavigationProp } from '../../types/navigation';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSettings } from '../../context/SettingsContext';
 import { useAuth } from '../../context/AuthContext';
+import { router } from 'expo-router';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -28,7 +29,12 @@ interface Props {
   postOwnerId?: string;
 }
 
-const LikesListModal: React.FC<Props> = ({ visible, onClose, likes, postOwnerId }) => {
+const LikesListModal: React.FC<Props> = ({
+  visible,
+  onClose,
+  likes,
+  postOwnerId,
+}) => {
   const { isDarkMode } = useTheme();
   const navigation = useNavigation<MainStackNavigationProp<'Post'>>();
   const { settings } = useSettings();
@@ -54,12 +60,14 @@ const LikesListModal: React.FC<Props> = ({ visible, onClose, likes, postOwnerId 
         // For non-owners, check permissions
         const checkPermission = async () => {
           try {
-            const postOwnerUsername = likes?.[0]?.username || "";
+            const postOwnerUsername = likes?.[0]?.username || '';
             if (postOwnerUsername) {
-              const postOwnerProfile = await userService.getProfile(postOwnerUsername);
-              const canView = postOwnerProfile?.settings?.privacy?.showLikesModal !== false;
+              const postOwnerProfile =
+                await userService.getProfile(postOwnerUsername);
+              const canView =
+                postOwnerProfile?.settings?.privacy?.showLikesModal !== false;
               setCanViewLikes(canView);
-              
+
               if (!canView) {
                 onClose();
               } else {
@@ -72,7 +80,7 @@ const LikesListModal: React.FC<Props> = ({ visible, onClose, likes, postOwnerId 
               }
             }
           } catch (err) {
-            console.error("Error checking like viewing permissions:", err);
+            console.error('Error checking like viewing permissions:', err);
             onClose();
           }
         };
@@ -95,27 +103,34 @@ const LikesListModal: React.FC<Props> = ({ visible, onClose, likes, postOwnerId 
 
   return (
     <View style={styles.modalContainer}>
-      <TouchableOpacity 
+      <TouchableOpacity
         style={styles.overlay}
-        activeOpacity={1} 
+        activeOpacity={1}
         onPress={onClose}
       />
-      <Animated.View 
+      <Animated.View
         style={[
           styles.modalContent,
           { backgroundColor: isDarkMode ? '#000000' : '#ffffff' },
-          { transform: [{ translateY: slideAnim }] }
+          { transform: [{ translateY: slideAnim }] },
         ]}
       >
         <View style={styles.handleContainer}>
-          <View style={[styles.handle, { backgroundColor: isDarkMode ? '#ffffff33' : '#00000033' }]} />
+          <View
+            style={[
+              styles.handle,
+              { backgroundColor: isDarkMode ? '#ffffff33' : '#00000033' },
+            ]}
+          />
         </View>
-        
+
         <View style={styles.header}>
-          <Text style={[
-            styles.title,
-            { color: isDarkMode ? '#ffffff' : '#000000', textAlign: 'left' }
-          ]}>
+          <Text
+            style={[
+              styles.title,
+              { color: isDarkMode ? '#ffffff' : '#000000', textAlign: 'left' },
+            ]}
+          >
             Likes
           </Text>
           <TouchableOpacity onPress={onClose} style={styles.closeButton}>
@@ -126,7 +141,7 @@ const LikesListModal: React.FC<Props> = ({ visible, onClose, likes, postOwnerId 
             />
           </TouchableOpacity>
         </View>
-        
+
         <FlatList
           data={likes}
           keyExtractor={(item) => item._id}
@@ -135,20 +150,23 @@ const LikesListModal: React.FC<Props> = ({ visible, onClose, likes, postOwnerId 
               style={styles.userItem}
               onPress={() => {
                 onClose();
-                navigation.navigate('Profile', { userId: item._id });
+                router.push(`/profile?userId=${item._id}`);
+                // navigation.navigate('Profile', { userId: item._id });
               }}
             >
               <ProfileAvatar
-                username={item.username || ""}
+                username={item.username || ''}
                 profilePicture={item.profilePicture || null}
                 updatedAt={new Date().toISOString()}
                 avatarStyle={styles.avatar}
               />
               <View style={styles.userInfo}>
-                <Text style={[
-                  styles.username,
-                  { color: isDarkMode ? '#ffffff' : '#000000' }
-                ]}>
+                <Text
+                  style={[
+                    styles.username,
+                    { color: isDarkMode ? '#ffffff' : '#000000' },
+                  ]}
+                >
                   {item.username}
                 </Text>
               </View>
@@ -260,7 +278,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 20,
     opacity: 0.8,
-  }
+  },
 });
 
 export default LikesListModal;

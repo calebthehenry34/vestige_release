@@ -36,6 +36,7 @@ import StoryProgress from '../StoryProgress/StoryProgress'; // Keep import for c
 import StoryActions from '../StoryActions/StoryActions'; // Ensure this is imported
 import AnimatedScrollView from './AnimatedScrollView';
 import { useStoryPreloader } from '../../hooks/useStoryPreloader';
+import { router } from 'expo-router';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -72,7 +73,10 @@ const ModularStoryViewer: React.FC<ModularStoryViewerProps> = ({ userId }) => {
 
   useEffect(() => {
     const loadStories = async () => {
-      console.log('[ModularStoryViewer] useEffect - Loading stories for userId:', userId);
+      console.log(
+        '[ModularStoryViewer] useEffect - Loading stories for userId:',
+        userId
+      );
       setIsLoading(true); // Set loading true at the start
       try {
         // Fetch stories from API
@@ -80,7 +84,9 @@ const ModularStoryViewer: React.FC<ModularStoryViewerProps> = ({ userId }) => {
         console.log('[ModularStoryViewer] Fetched stories data from API.');
 
         if (!fetchedUserStories?.stories?.length) {
-          console.warn('[ModularStoryViewer] No stories found or empty array, navigating back.');
+          console.warn(
+            '[ModularStoryViewer] No stories found or empty array, navigating back.'
+          );
           navigation.goBack();
           return;
         }
@@ -91,28 +97,41 @@ const ModularStoryViewer: React.FC<ModularStoryViewerProps> = ({ userId }) => {
           const likedStoriesJson = await AsyncStorage.getItem('likedStories');
           if (likedStoriesJson) {
             likedStoriesMap = JSON.parse(likedStoriesJson);
-            console.log('[ModularStoryViewer] Loaded liked stories map from AsyncStorage:', likedStoriesMap); // Log the map
+            console.log(
+              '[ModularStoryViewer] Loaded liked stories map from AsyncStorage:',
+              likedStoriesMap
+            ); // Log the map
           } else {
-            console.log('[ModularStoryViewer] No liked stories found in AsyncStorage.');
+            console.log(
+              '[ModularStoryViewer] No liked stories found in AsyncStorage.'
+            );
           }
         } catch (storageError) {
-          console.error('[ModularStoryViewer] Failed to load liked stories from AsyncStorage:', storageError);
+          console.error(
+            '[ModularStoryViewer] Failed to load liked stories from AsyncStorage:',
+            storageError
+          );
         }
 
         // Merge API data with local like state
-        const storiesWithMergedLikes = fetchedUserStories.stories.map(story => {
-          const localLiked = likedStoriesMap[story._id];
-          const serverLiked = story.liked ?? false; // Default API value to false if undefined
-          const finalLiked = localLiked !== undefined ? localLiked : serverLiked;
+        const storiesWithMergedLikes = fetchedUserStories.stories.map(
+          (story) => {
+            const localLiked = likedStoriesMap[story._id];
+            const serverLiked = story.liked ?? false; // Default API value to false if undefined
+            const finalLiked =
+              localLiked !== undefined ? localLiked : serverLiked;
 
-          // Log the decision process for each story
-          console.log(`[ModularStoryViewer] Merging like status for story ${story._id}: Local=${localLiked}, Server=${story.liked}, Final=${finalLiked}`);
+            // Log the decision process for each story
+            console.log(
+              `[ModularStoryViewer] Merging like status for story ${story._id}: Local=${localLiked}, Server=${story.liked}, Final=${finalLiked}`
+            );
 
-          return {
-            ...story,
-            liked: finalLiked,
-          };
-        });
+            return {
+              ...story,
+              liked: finalLiked,
+            };
+          }
+        );
 
         setUserStories({
           ...fetchedUserStories,
@@ -120,12 +139,20 @@ const ModularStoryViewer: React.FC<ModularStoryViewerProps> = ({ userId }) => {
         });
 
         setIsLoading(false);
-        console.log('[ModularStoryViewer] Stories loaded and processed, isLoading set to false.');
+        console.log(
+          '[ModularStoryViewer] Stories loaded and processed, isLoading set to false.'
+        );
 
         // Mark first story as viewed
-        if (storiesWithMergedLikes.length > 0 && storiesWithMergedLikes[0]?._id) {
+        if (
+          storiesWithMergedLikes.length > 0 &&
+          storiesWithMergedLikes[0]?._id
+        ) {
           try {
-            console.log('[ModularStoryViewer] Marking first story as viewed:', storiesWithMergedLikes[0]._id);
+            console.log(
+              '[ModularStoryViewer] Marking first story as viewed:',
+              storiesWithMergedLikes[0]._id
+            );
             await storyService.viewStory(storiesWithMergedLikes[0]._id);
             console.log('[ModularStoryViewer] First story marked as viewed.');
           } catch (error) {
@@ -136,14 +163,13 @@ const ModularStoryViewer: React.FC<ModularStoryViewerProps> = ({ userId }) => {
         console.error('Error loading stories:', error);
         setIsLoading(false); // Ensure loading stops on error
         // Optionally show an error message before navigating back
-        Alert.alert("Error", "Could not load stories.");
+        Alert.alert('Error', 'Could not load stories.');
         navigation.goBack();
       }
     };
 
     loadStories();
   }, [userId, navigation]);
-
 
   const handleVideoProgress = useCallback((value: number) => {
     setProgress(value);
@@ -154,7 +180,11 @@ const ModularStoryViewer: React.FC<ModularStoryViewerProps> = ({ userId }) => {
     if (userStories?.stories && currentIndex < userStories.stories.length - 1) {
       handleNext();
     } else {
-      navigation.navigate('Home', { refresh: true });
+      router.push({
+        pathname: '/(app)/(stacks)/(tabs)',
+        params: { refresh: true },
+      });
+      // navigation.navigate('Home', { refresh: true });
     }
   }, [userStories, currentIndex, navigation]); // Added handleNext to dependencies
 
@@ -164,7 +194,10 @@ const ModularStoryViewer: React.FC<ModularStoryViewerProps> = ({ userId }) => {
 
     if (currentIndex < userStories.stories.length - 1) {
       const nextIndex = currentIndex + 1;
-      console.log('[ModularStoryViewer] Moving to next story, index:', nextIndex); // Log index change
+      console.log(
+        '[ModularStoryViewer] Moving to next story, index:',
+        nextIndex
+      ); // Log index change
       setCurrentIndex(nextIndex);
       setProgress(0);
       setIsPaused(false);
@@ -172,31 +205,40 @@ const ModularStoryViewer: React.FC<ModularStoryViewerProps> = ({ userId }) => {
 
       scrollViewRef.current?.scrollTo({
         y: SCREEN_HEIGHT * nextIndex,
-        animated: true
+        animated: true,
       });
 
       // Mark story as viewed
       try {
         if (userStories.stories[nextIndex]?._id) {
-          console.log('[ModularStoryViewer] Marking next story as viewed:', userStories.stories[nextIndex]._id); // Log view attempt
+          console.log(
+            '[ModularStoryViewer] Marking next story as viewed:',
+            userStories.stories[nextIndex]._id
+          ); // Log view attempt
           storyService.viewStory(userStories.stories[nextIndex]._id);
         }
       } catch (error) {
         console.error('Error marking story as viewed:', error);
       }
     } else {
-       console.log('[ModularStoryViewer] End of stories, navigating home.'); // Log navigation
-      navigation.navigate('Home', { refresh: true });
+      console.log('[ModularStoryViewer] End of stories, navigating home.'); // Log navigation
+      router.push({
+        pathname: '/(app)/(stacks)/(tabs)',
+        params: { refresh: true },
+      });
     }
   }, [userStories, currentIndex, navigation]);
 
   const handlePrevious = useCallback(() => {
-     console.log('[ModularStoryViewer] handlePrevious triggered'); // Log previous
+    console.log('[ModularStoryViewer] handlePrevious triggered'); // Log previous
     if (!userStories?.stories?.length) return;
 
     if (currentIndex > 0) {
       const prevIndex = currentIndex - 1;
-       console.log('[ModularStoryViewer] Moving to previous story, index:', prevIndex); // Log index change
+      console.log(
+        '[ModularStoryViewer] Moving to previous story, index:',
+        prevIndex
+      ); // Log index change
       setCurrentIndex(prevIndex);
       setProgress(0);
       setIsPaused(false);
@@ -204,175 +246,221 @@ const ModularStoryViewer: React.FC<ModularStoryViewerProps> = ({ userId }) => {
 
       scrollViewRef.current?.scrollTo({
         y: SCREEN_HEIGHT * prevIndex,
-        animated: true
+        animated: true,
       });
     } else {
-       console.log('[ModularStoryViewer] Beginning of stories, navigating home.'); // Log navigation
-      navigation.navigate('Home', { refresh: true });
+      console.log(
+        '[ModularStoryViewer] Beginning of stories, navigating home.'
+      ); // Log navigation
+      nrouter.push({
+        pathname: '/(app)/(stacks)/(tabs)',
+        params: { refresh: true },
+      });
     }
   }, [userStories, currentIndex, navigation]);
 
-  const handleScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const offsetY = event.nativeEvent.contentOffset.y;
-    const newIndex = Math.round(offsetY / SCREEN_HEIGHT);
+  const handleScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const offsetY = event.nativeEvent.contentOffset.y;
+      const newIndex = Math.round(offsetY / SCREEN_HEIGHT);
 
-    if (newIndex !== currentIndex && newIndex >= 0 && newIndex < (userStories?.stories.length || 0)) {
-       console.log('[ModularStoryViewer] Scrolled to index:', newIndex); // Log scroll index change
-      setCurrentIndex(newIndex);
-      setProgress(0);
-      setShowCommentInput(false); // Hide comment input when changing stories
+      if (
+        newIndex !== currentIndex &&
+        newIndex >= 0 &&
+        newIndex < (userStories?.stories.length || 0)
+      ) {
+        console.log('[ModularStoryViewer] Scrolled to index:', newIndex); // Log scroll index change
+        setCurrentIndex(newIndex);
+        setProgress(0);
+        setShowCommentInput(false); // Hide comment input when changing stories
 
-      // Mark story as viewed
-      try {
-        if (userStories?.stories[newIndex]?._id) {
-           console.log('[ModularStoryViewer] Marking scrolled story as viewed:', userStories.stories[newIndex]._id); // Log view attempt
-          storyService.viewStory(userStories.stories[newIndex]._id);
+        // Mark story as viewed
+        try {
+          if (userStories?.stories[newIndex]?._id) {
+            console.log(
+              '[ModularStoryViewer] Marking scrolled story as viewed:',
+              userStories.stories[newIndex]._id
+            ); // Log view attempt
+            storyService.viewStory(userStories.stories[newIndex]._id);
+          }
+        } catch (error) {
+          console.error('Error marking story as viewed:', error);
         }
-      } catch (error) {
-        console.error('Error marking story as viewed:', error);
       }
-    }
-  }, [currentIndex, userStories?.stories]);
+    },
+    [currentIndex, userStories?.stories]
+  );
 
-  const handleStoryUpdate = useCallback((updatedStory: Story) => {
-     console.log('[ModularStoryViewer] handleStoryUpdate called for story:', updatedStory._id, 'Data:', JSON.stringify(updatedStory)); // Log update with full data
-    if (!userStories) return;
+  const handleStoryUpdate = useCallback(
+    (updatedStory: Story) => {
+      console.log(
+        '[ModularStoryViewer] handleStoryUpdate called for story:',
+        updatedStory._id,
+        'Data:',
+        JSON.stringify(updatedStory)
+      ); // Log update with full data
+      if (!userStories) return;
 
-    setUserStories(prev => {
-      if (!prev) return null;
+      setUserStories((prev) => {
+        if (!prev) return null;
 
-      // Create a new stories array with the updated story (ensuring new object reference)
-      const updatedStoriesArray = prev.stories.map(story =>
-        story._id === updatedStory._id ? { ...updatedStory } : story
-      );
+        // Create a new stories array with the updated story (ensuring new object reference)
+        const updatedStoriesArray = prev.stories.map((story) =>
+          story._id === updatedStory._id ? { ...updatedStory } : story
+        );
 
-      // Return a completely new userStories object to force re-render
-      return {
-        ...prev, // Keep existing user info, etc.
-        stories: updatedStoriesArray, // Use the new stories array
-      };
-    });
-  }, [userStories]);
+        // Return a completely new userStories object to force re-render
+        return {
+          ...prev, // Keep existing user info, etc.
+          stories: updatedStoriesArray, // Use the new stories array
+        };
+      });
+    },
+    [userStories]
+  );
 
   // Handle liking a story (using optimistic update pattern from PostScreen)
-  const handleLike = useCallback(async (storyId: string) => {
-    if (!userStories || !user) return; // Ensure user and stories are loaded
+  const handleLike = useCallback(
+    async (storyId: string) => {
+      if (!userStories || !user) return; // Ensure user and stories are loaded
 
-    const storyIndex = userStories.stories.findIndex(s => s._id === storyId);
-    if (storyIndex === -1) return; // Story not found
+      const storyIndex = userStories.stories.findIndex(
+        (s) => s._id === storyId
+      );
+      if (storyIndex === -1) return; // Story not found
 
-    const storyToUpdate = userStories.stories[storyIndex];
-    // Check if storyToUpdate is defined before accessing properties
-    if (!storyToUpdate) {
-      console.error(`[ModularStoryViewer] Story with id ${storyId} not found in current state.`);
-      return;
-    }
-    const newLikedState = !storyToUpdate.liked; // Determine the new state optimistically
-
-    console.log(`[ModularStoryViewer] Attempting to ${newLikedState ? 'like' : 'unlike'} story: ${storyId}`);
-
-    // Optimistic UI Update
-    setUserStories(prev => {
-      if (!prev) return null;
-      const updatedStories = [...prev.stories]; // Create a new array
-      const currentStory = updatedStories[storyIndex];
-      if (currentStory) {
-         // Create a new story object with updated like status and count
-         updatedStories[storyIndex] = {
-           ...currentStory,
-           liked: newLikedState,
-           likesCount: newLikedState
-             ? (currentStory.likesCount || 0) + 1
-             : Math.max(0, (currentStory.likesCount || 0) - 1),
-         };
+      const storyToUpdate = userStories.stories[storyIndex];
+      // Check if storyToUpdate is defined before accessing properties
+      if (!storyToUpdate) {
+        console.error(
+          `[ModularStoryViewer] Story with id ${storyId} not found in current state.`
+        );
+        return;
       }
-      // Return a new userStories object
-      return { ...prev, stories: updatedStories };
-    });
+      const newLikedState = !storyToUpdate.liked; // Determine the new state optimistically
 
-    // Add haptic feedback
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    // Optionally add heart animation here if desired
+      console.log(
+        `[ModularStoryViewer] Attempting to ${newLikedState ? 'like' : 'unlike'} story: ${storyId}`
+      );
 
-    // Persist like state locally (optional but good for offline/flaky networks)
-    try {
-      const likedStoriesJson = await AsyncStorage.getItem('likedStories') || '{}';
-      const likedStories = JSON.parse(likedStoriesJson);
-      if (newLikedState) {
-        likedStories[storyId] = true;
-      } else {
-        delete likedStories[storyId];
-      }
-      await AsyncStorage.setItem('likedStories', JSON.stringify(likedStories));
-    } catch (storageError) {
-      console.error('Failed to save like state locally:', storageError);
-    }
-
-    // Call API
-    try {
-      console.log(`[ModularStoryViewer] Calling storyService.likeStory API...`);
-      const serverUpdatedStory = await storyService.likeStory(storyId);
-      console.log(`[ModularStoryViewer] storyService.likeStory returned:`, JSON.stringify(serverUpdatedStory));
-
-      // Update state with confirmed data from server, ensuring our optimistic 'liked' state is respected initially
-      // but using server's likesCount and likes array.
-      setUserStories(prev => {
-         if (!prev) return null;
-         const finalUpdatedStories = prev.stories.map(story =>
-           story._id === storyId
-             ? {
-                 ...story, // Keep the optimistic 'liked' status for immediate feedback consistency
-                 likesCount: serverUpdatedStory.likesCount, // Use server's count
-                 likes: serverUpdatedStory.likes || [], // Use server's likes array
-               }
-             : story
-         );
-         return { ...prev, stories: finalUpdatedStories };
-      });
-      // Notification is handled backend
-
-    } catch (error) {
-      console.error('Failed to like story:', error);
-      // Revert optimistic UI update on error
-      setUserStories(prev => {
+      // Optimistic UI Update
+      setUserStories((prev) => {
         if (!prev) return null;
-        const revertedStories = [...prev.stories];
-        const currentStory = revertedStories[storyIndex];
+        const updatedStories = [...prev.stories]; // Create a new array
+        const currentStory = updatedStories[storyIndex];
         if (currentStory) {
-          revertedStories[storyIndex] = {
+          // Create a new story object with updated like status and count
+          updatedStories[storyIndex] = {
             ...currentStory,
-            liked: !newLikedState, // Revert liked status
-            likesCount: !newLikedState
+            liked: newLikedState,
+            likesCount: newLikedState
               ? (currentStory.likesCount || 0) + 1
-              : Math.max(0, (currentStory.likesCount || 0) - 1), // Revert count
+              : Math.max(0, (currentStory.likesCount || 0) - 1),
           };
         }
-        return { ...prev, stories: revertedStories };
+        // Return a new userStories object
+        return { ...prev, stories: updatedStories };
       });
-      // Revert local storage change
-       try {
-         const likedStoriesJson = await AsyncStorage.getItem('likedStories') || '{}';
-         const likedStories = JSON.parse(likedStoriesJson);
-         if (!newLikedState) { // If we were unliking (newLikedState=false), revert means liking
-           likedStories[storyId] = true;
-         } else { // If we were liking (newLikedState=true), revert means unliking
-           delete likedStories[storyId];
-         }
-         await AsyncStorage.setItem('likedStories', JSON.stringify(likedStories));
-       } catch (storageError) {
-         console.error('Failed to revert like state locally:', storageError);
-       }
-      Alert.alert('Error', 'Failed to update like status.');
-    }
-  }, [userStories, user, handleStoryUpdate]); // Added user and handleStoryUpdate dependencies
+
+      // Add haptic feedback
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      // Optionally add heart animation here if desired
+
+      // Persist like state locally (optional but good for offline/flaky networks)
+      try {
+        const likedStoriesJson =
+          (await AsyncStorage.getItem('likedStories')) || '{}';
+        const likedStories = JSON.parse(likedStoriesJson);
+        if (newLikedState) {
+          likedStories[storyId] = true;
+        } else {
+          delete likedStories[storyId];
+        }
+        await AsyncStorage.setItem(
+          'likedStories',
+          JSON.stringify(likedStories)
+        );
+      } catch (storageError) {
+        console.error('Failed to save like state locally:', storageError);
+      }
+
+      // Call API
+      try {
+        console.log(
+          `[ModularStoryViewer] Calling storyService.likeStory API...`
+        );
+        const serverUpdatedStory = await storyService.likeStory(storyId);
+        console.log(
+          `[ModularStoryViewer] storyService.likeStory returned:`,
+          JSON.stringify(serverUpdatedStory)
+        );
+
+        // Update state with confirmed data from server, ensuring our optimistic 'liked' state is respected initially
+        // but using server's likesCount and likes array.
+        setUserStories((prev) => {
+          if (!prev) return null;
+          const finalUpdatedStories = prev.stories.map((story) =>
+            story._id === storyId
+              ? {
+                  ...story, // Keep the optimistic 'liked' status for immediate feedback consistency
+                  likesCount: serverUpdatedStory.likesCount, // Use server's count
+                  likes: serverUpdatedStory.likes || [], // Use server's likes array
+                }
+              : story
+          );
+          return { ...prev, stories: finalUpdatedStories };
+        });
+        // Notification is handled backend
+      } catch (error) {
+        console.error('Failed to like story:', error);
+        // Revert optimistic UI update on error
+        setUserStories((prev) => {
+          if (!prev) return null;
+          const revertedStories = [...prev.stories];
+          const currentStory = revertedStories[storyIndex];
+          if (currentStory) {
+            revertedStories[storyIndex] = {
+              ...currentStory,
+              liked: !newLikedState, // Revert liked status
+              likesCount: !newLikedState
+                ? (currentStory.likesCount || 0) + 1
+                : Math.max(0, (currentStory.likesCount || 0) - 1), // Revert count
+            };
+          }
+          return { ...prev, stories: revertedStories };
+        });
+        // Revert local storage change
+        try {
+          const likedStoriesJson =
+            (await AsyncStorage.getItem('likedStories')) || '{}';
+          const likedStories = JSON.parse(likedStoriesJson);
+          if (!newLikedState) {
+            // If we were unliking (newLikedState=false), revert means liking
+            likedStories[storyId] = true;
+          } else {
+            // If we were liking (newLikedState=true), revert means unliking
+            delete likedStories[storyId];
+          }
+          await AsyncStorage.setItem(
+            'likedStories',
+            JSON.stringify(likedStories)
+          );
+        } catch (storageError) {
+          console.error('Failed to revert like state locally:', storageError);
+        }
+        Alert.alert('Error', 'Failed to update like status.');
+      }
+    },
+    [userStories, user, handleStoryUpdate]
+  ); // Added user and handleStoryUpdate dependencies
 
   const togglePause = useCallback(() => {
-     console.log('[ModularStoryViewer] togglePause called'); // Log pause toggle
-    setIsPaused(prev => !prev);
+    console.log('[ModularStoryViewer] togglePause called'); // Log pause toggle
+    setIsPaused((prev) => !prev);
   }, []);
 
   const toggleMute = useCallback(() => {
-    setIsMuted(prev => !prev);
+    setIsMuted((prev) => !prev);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   }, []);
 
@@ -388,7 +476,8 @@ const ModularStoryViewer: React.FC<ModularStoryViewerProps> = ({ userId }) => {
   // Function to handle comment submission
   const handleCommentSubmit = async () => {
     const currentStoryForComment = userStories?.stories[currentIndex]; // Get current story at time of submit
-    if (!commentText.trim() || !currentStoryForComment?._id || !user?.id) return;
+    if (!commentText.trim() || !currentStoryForComment?._id || !user?.id)
+      return;
 
     const storyId = currentStoryForComment._id;
     const content = commentText.trim();
@@ -402,17 +491,21 @@ const ModularStoryViewer: React.FC<ModularStoryViewerProps> = ({ userId }) => {
     const authorId = currentStoryForComment.user?._id;
     const authorUsername = currentStoryForComment.user?.username;
     // Get thumbnail URL from variants, prioritizing jpeg
-    const storyThumbnailUrl = currentStoryForComment.media?.variants?.thumbnail?.urls?.jpeg || currentStoryForComment.media?.variants?.thumbnail?.urls?.webp;
+    const storyThumbnailUrl =
+      currentStoryForComment.media?.variants?.thumbnail?.urls?.jpeg ||
+      currentStoryForComment.media?.variants?.thumbnail?.urls?.webp;
 
     if (!authorId || !authorUsername) {
-      console.error("Cannot reply: Story author information missing.");
-      Alert.alert("Error", "Could not send reply.");
+      console.error('Cannot reply: Story author information missing.');
+      Alert.alert('Error', 'Could not send reply.');
       return;
     }
 
     // Simulate finding/creating chatId (replace with actual API call)
     const chatId = `chat_${user?.id}_${authorId}`;
-    console.log(`Navigating to chat for story reply: chatId=${chatId}, author=${authorUsername}, storyId=${storyId}`);
+    console.log(
+      `Navigating to chat for story reply: chatId=${chatId}, author=${authorUsername}, storyId=${storyId}`
+    );
 
     navigation.navigate('Chat', {
       chatId: chatId,
@@ -428,7 +521,11 @@ const ModularStoryViewer: React.FC<ModularStoryViewerProps> = ({ userId }) => {
   };
 
   if (isLoading || !userStories || !userStories.stories[currentIndex]) {
-     console.log('[ModularStoryViewer] Render loading state:', { isLoading, hasUserStories: !!userStories, hasCurrentStory: !!userStories?.stories[currentIndex] }); // Log loading state
+    console.log('[ModularStoryViewer] Render loading state:', {
+      isLoading,
+      hasUserStories: !!userStories,
+      hasCurrentStory: !!userStories?.stories[currentIndex],
+    }); // Log loading state
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color="#FFFFFF" />
@@ -440,11 +537,15 @@ const ModularStoryViewer: React.FC<ModularStoryViewerProps> = ({ userId }) => {
   // Construct the prop object expected by StoryHeader
   const storyHeaderProps = {
     ...currentStory, // Spread the current story details (_id, createdAt, etc.)
-    user: userStories.user // Use the user object from the parent UserStories
+    user: userStories.user, // Use the user object from the parent UserStories
   };
-   console.log('[ModularStoryViewer] Rendering current story:', { index: currentIndex, storyId: currentStory?._id, liked: currentStory?.liked }); // Log current story render & liked status
+  console.log('[ModularStoryViewer] Rendering current story:', {
+    index: currentIndex,
+    storyId: currentStory?._id,
+    liked: currentStory?.liked,
+  }); // Log current story render & liked status
 
-   return (
+  return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={{ flex: 1 }}
@@ -460,7 +561,7 @@ const ModularStoryViewer: React.FC<ModularStoryViewerProps> = ({ userId }) => {
           pagingEnabled
           showsVerticalScrollIndicator={false}
           onMomentumScrollEnd={handleScroll}
-          decelerationRate={0.990}
+          decelerationRate={0.99}
           snapToInterval={SCREEN_HEIGHT}
           snapToAlignment="start"
           scrollEventThrottle={16}
@@ -469,7 +570,7 @@ const ModularStoryViewer: React.FC<ModularStoryViewerProps> = ({ userId }) => {
           onScroll={Animated.event(
             [{ nativeEvent: { contentOffset: { y: scrollY } } }],
             {
-              useNativeDriver: true
+              useNativeDriver: true,
             }
           )}
           onScrollBeginDrag={() => {
@@ -488,7 +589,9 @@ const ModularStoryViewer: React.FC<ModularStoryViewerProps> = ({ userId }) => {
                 isActive={index === currentIndex}
                 isPaused={isPaused}
                 isMuted={isMuted} // Pass muted state
-                onVideoProgress={index === currentIndex ? handleVideoProgress : undefined}
+                onVideoProgress={
+                  index === currentIndex ? handleVideoProgress : undefined
+                }
                 onVideoEnd={index === currentIndex ? handleStoryEnd : undefined}
                 videoRef={index === currentIndex ? videoRef : undefined}
                 onLike={handleLike}
@@ -496,14 +599,32 @@ const ModularStoryViewer: React.FC<ModularStoryViewerProps> = ({ userId }) => {
 
               {/* Touch/Gesture Handlers */}
               <View style={styles.gestureHandlers}>
-                <TouchableOpacity style={styles.prevArea} onPress={handlePrevious} activeOpacity={0.7}><View style={{ flex: 1 }} /></TouchableOpacity>
-                <TouchableOpacity style={styles.centerArea} onPress={togglePause} activeOpacity={0.7}><View style={{ flex: 1 }} /></TouchableOpacity>
-                <TouchableOpacity style={styles.nextArea} onPress={handleNext} activeOpacity={0.7}><View style={{ flex: 1 }} /></TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.prevArea}
+                  onPress={handlePrevious}
+                  activeOpacity={0.7}
+                >
+                  <View style={{ flex: 1 }} />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.centerArea}
+                  onPress={togglePause}
+                  activeOpacity={0.7}
+                >
+                  <View style={{ flex: 1 }} />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.nextArea}
+                  onPress={handleNext}
+                  activeOpacity={0.7}
+                >
+                  <View style={{ flex: 1 }} />
+                </TouchableOpacity>
               </View>
 
               {/* Header Component - Rendered per story */}
               <StoryHeader
-                story={{...story, user: userStories.user}} // Pass individual story + user
+                story={{ ...story, user: userStories.user }} // Pass individual story + user
                 // Removed isCurrentUser prop
               />
 
@@ -520,12 +641,23 @@ const ModularStoryViewer: React.FC<ModularStoryViewerProps> = ({ userId }) => {
           ))}
         </AnimatedScrollView>
 
-         {/* Conditionally Rendered Comment Input */}
-         {showCommentInput && (
-           <View style={[styles.commentInputContainer, { backgroundColor: isDarkMode ? '#000' : '#FFF' }]} >
+        {/* Conditionally Rendered Comment Input */}
+        {showCommentInput && (
+          <View
+            style={[
+              styles.commentInputContainer,
+              { backgroundColor: isDarkMode ? '#000' : '#FFF' },
+            ]}
+          >
             <TextInput
               ref={commentInputRef}
-              style={[styles.commentInput, { color: isDarkMode ? '#FFF' : '#000', backgroundColor: isDarkMode ? '#222' : '#EEE' }]}
+              style={[
+                styles.commentInput,
+                {
+                  color: isDarkMode ? '#FFF' : '#000',
+                  backgroundColor: isDarkMode ? '#222' : '#EEE',
+                },
+              ]}
               placeholder="Add a comment..."
               placeholderTextColor={isDarkMode ? '#888' : '#666'}
               value={commentText}
@@ -538,7 +670,13 @@ const ModularStoryViewer: React.FC<ModularStoryViewerProps> = ({ userId }) => {
               onPress={handleCommentSubmit}
               disabled={!commentText.trim()}
             >
-              <Ionicons name="send" size={20} color={commentText.trim() ? (isDarkMode ? '#FFF' : '#000') : '#888'} />
+              <Ionicons
+                name="send"
+                size={20}
+                color={
+                  commentText.trim() ? (isDarkMode ? '#FFF' : '#000') : '#888'
+                }
+              />
             </TouchableOpacity>
           </View>
         )}
@@ -599,21 +737,21 @@ const styles = StyleSheet.create({
   nextArea: {
     flex: 1,
     height: '100%',
-   },
-   // Comment Input Styles (similar to PostScreen)
-   commentInputContainer: {
-     position: 'absolute', // Make it an overlay
-     bottom: 0, // Stick to the bottom
-     left: 0,
-     right: 0,
-     zIndex: 100, // Ensure it's above other elements like StoryActions
-     flexDirection: 'row',
-     alignItems: 'center',
-     paddingHorizontal: 16,
-     paddingVertical: 10,
-     borderTopWidth: 1,
-     borderTopColor: 'rgba(255,255,255,0.1)', // Adjust color for dark mode
-   },
+  },
+  // Comment Input Styles (similar to PostScreen)
+  commentInputContainer: {
+    position: 'absolute', // Make it an overlay
+    bottom: 0, // Stick to the bottom
+    left: 0,
+    right: 0,
+    zIndex: 100, // Ensure it's above other elements like StoryActions
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.1)', // Adjust color for dark mode
+  },
   commentInput: {
     flex: 1,
     borderRadius: 20,
@@ -638,6 +776,6 @@ const styles = StyleSheet.create({
     zIndex: 50, // Higher than story content/actions, lower than comment input
   },
   // muteButton style removed from here
- });
+});
 
 export default ModularStoryViewer;

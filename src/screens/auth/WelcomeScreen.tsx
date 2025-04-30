@@ -1,19 +1,24 @@
 import React from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, SafeAreaView } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { AuthScreenNavigationProp } from '../../types/navigation';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Image,
+  TouchableOpacity,
+  SafeAreaView,
+} from 'react-native';
+
 import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
 
 const WelcomeScreen = () => {
-  const navigation = useNavigation<AuthScreenNavigationProp>();
-
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
         <Text style={styles.title}>Welcome to the community ❤️</Text>
-        
+
         <View style={styles.imageContainer}>
-          <Image 
+          <Image
             source={require('../../../assets/logo.png')}
             style={styles.image}
             resizeMode="contain"
@@ -23,7 +28,7 @@ const WelcomeScreen = () => {
         <View style={styles.buttonContainer}>
           <TouchableOpacity
             style={styles.signupButton}
-            onPress={() => navigation.navigate('Register')}
+            onPress={() => router.push('/(auth)/register')}
           >
             <LinearGradient
               colors={['#FF4B81', '#FF6B81']}
@@ -37,7 +42,7 @@ const WelcomeScreen = () => {
 
           <TouchableOpacity
             style={styles.loginButton}
-            onPress={() => navigation.navigate('Login')}
+            onPress={() => router.push('/(auth)')}
           >
             <Text style={styles.loginButtonText}>Log in</Text>
           </TouchableOpacity>

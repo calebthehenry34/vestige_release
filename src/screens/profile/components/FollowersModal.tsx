@@ -30,6 +30,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { MainStackParamList } from '../../../types/navigation';
 import { api } from '../../../services/AxiosService';
 import Skeleton from '../../../components/Common/Skeleton';
+import { router } from 'expo-router';
 
 const { height } = Dimensions.get('window');
 
@@ -185,10 +186,17 @@ const FollowersModal: React.FC<FollowersModalProps> = ({
   const handleUserPress = (user: User) => {
     // Navigate to the user's profile
     handleClose();
-    navigation.navigate('Profile', {
-      userId: user._id || user.id || '',
-      username: user.username,
+    router.push({
+      pathname: '/profile',
+      params: {
+        userId: user._id || user.id || '',
+        username: user.username,
+      },
     });
+    // navigation.navigate('Profile', {
+    //   userId: user._id || user.id || '',
+    //   username: user.username,
+    // });
   };
 
   const handleUnfollow = async (user: User) => {

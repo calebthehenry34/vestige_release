@@ -13,6 +13,7 @@ import { DraftImage } from '../../../types/draft';
 
 // Import the editor component directly
 import PinturaEditorComponent from '@pqina/react-native-pintura';
+import { router } from 'expo-router';
 
 type PinturaEditorSimpleProps = NativeStackScreenProps<
   MainStackParamList,
@@ -218,12 +219,18 @@ const PinturaEditorSimple = ({
             };
 
             // Navigate to review screen
-            navigation.navigate('PostReview', {
+            router.push('/(app)/(stacks)/(main)/post-review', {
               images: [draftImage],
               caption: '',
               location: route.params.location || '',
               taggedUsers: route.params.taggedUsers || '',
             });
+            // navigation.navigate('PostReview', {
+            //   images: [draftImage],
+            //   caption: '',
+            //   location: route.params.location || '',
+            //   taggedUsers: route.params.taggedUsers || '',
+            // });
 
             // Call onComplete if provided
             if (route.params.onComplete) {

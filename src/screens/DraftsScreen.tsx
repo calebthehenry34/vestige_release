@@ -19,6 +19,7 @@ import { MainStackScreenProps } from '../types/navigation';
 import { DraftPreview, Draft } from '../types/draft';
 import draftService from '../services/draftService';
 import { useRoute } from '@react-navigation/native';
+import { router } from 'expo-router/build/exports';
 
 const DraftsScreen: React.FC = () => {
   const navigation =
@@ -88,26 +89,49 @@ const DraftsScreen: React.FC = () => {
           throw new Error('Draft not found');
         }
 
+        router.push({
+          pathname: '/post-review',
+          params: {
+              images: draft.images.map((image) => ({
+                ...image,
+                adjustments: image.adjustments || {
+                  brightness: 0,
+                  contrast: 0,
+                  saturation: 0,
+                  temperature: 0,
+                  fade: 0,
+                  highlights: 0,
+                  shadows: 0,
+                  vignette: 0,
+                },
+                filter: image.filter || 'normal',
+              })),
+              caption: draft.caption,
+              location: draft.location,
+              draftId,
+          },
+        }); 
+
         // Navigate to PostReview with all draft data
-        navigation.navigate('PostReview', {
-          images: draft.images.map((image) => ({
-            ...image,
-            adjustments: image.adjustments || {
-              brightness: 0,
-              contrast: 0,
-              saturation: 0,
-              temperature: 0,
-              fade: 0,
-              highlights: 0,
-              shadows: 0,
-              vignette: 0,
-            },
-            filter: image.filter || 'normal',
-          })),
-          caption: draft.caption,
-          location: draft.location,
-          draftId,
-        });
+        // navigation.navigate('PostReview', {
+        //   images: draft.images.map((image) => ({
+        //     ...image,
+        //     adjustments: image.adjustments || {
+        //       brightness: 0,
+        //       contrast: 0,
+        //       saturation: 0,
+        //       temperature: 0,
+        //       fade: 0,
+        //       highlights: 0,
+        //       shadows: 0,
+        //       vignette: 0,
+        //     },
+        //     filter: image.filter || 'normal',
+        //   })),
+        //   caption: draft.caption,
+        //   location: draft.location,
+        //   draftId,
+        // });
       } catch (error) {
         console.error('[DraftsScreen] Failed to edit draft:', error);
         Alert.alert('Error', 'Failed to load draft');

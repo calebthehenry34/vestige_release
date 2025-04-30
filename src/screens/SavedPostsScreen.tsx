@@ -17,6 +17,7 @@ import { useTheme } from '../context/ThemeContext';
 import { Post as PostType } from '../types/post';
 import postService from '../services/postService';
 import GridPostPreview from './profile/components/GridPostPreview';
+import { router } from 'expo-router';
 
 const { width } = Dimensions.get('window');
 const GRID_SPACING = 8;
@@ -156,7 +157,10 @@ const SavedPostsScreen: React.FC = () => {
         renderItem={({ item }) => (
           <GridPostPreview
             post={item}
-            onPress={() => navigation.navigate('Post', { postId: item._id })}
+            onPress={() =>
+              router.push({ pathname: '/post', params: { postId: item._id } })
+            }
+            // onPress={() => navigation.navigate('Post', { postId: item._id })}
           />
         )}
         keyExtractor={(item) => item._id}

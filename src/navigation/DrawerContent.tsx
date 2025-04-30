@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { Text, Icon } from '@rneui/themed';
 import {
@@ -7,46 +7,18 @@ import {
 } from '@react-navigation/drawer';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-// Remove React Navigation imports, use Expo Router instead
-// import { useNavigation } from '@react-navigation/native';
-// import { RootStackNavProp } from '../types/navigation';
 import { Href, useRouter } from 'expo-router'; // Import useRouter
 import ProfileAvatar from '../components/Common/ProfileAvatar';
 
 const DrawerContent = (props: DrawerContentComponentProps) => {
   const { user, logout } = useAuth();
-  const { isDarkMode, toggleTheme } = useTheme(); // Use isDarkMode from context
+  const { isDarkMode } = useTheme(); // Use isDarkMode from context
   const isDark = isDarkMode; // Use the boolean directly
   const router = useRouter(); // Get the router instance
-
-  // Define the expected Expo Router paths for drawer items
-  // Note: These files/routes need to exist in the app/(app)/ structure
-  // const screenPaths: { [key: string]: string } = {
-  //   Drafts: '/(app)/drafts',
-  //   SavedPosts: '/(app)/saved-posts',
-  //   ScheduledPosts: '/(app)/scheduled-posts',
-  //   EditProfile: '/(app)/settings/edit-profile', // Assuming settings are grouped
-  //   Subscription: '/(app)/settings/subscription',
-  //   Account: '/(app)/settings/account',
-  //   Followers: '/(app)/settings/followers',
-  //   Blocked: '/(app)/settings/blocked',
-  //   ChangePassword: '/(app)/settings/change-password',
-  //   AdminDashboard: '/(app)/admin-dashboard',
-  // };
 
   const handleNavigation = (screenKey: string, params?: any) => {
     props.navigation.closeDrawer(); // Still use props to close the drawer itself
     router.push(screenKey as Href);
-    // const path = screenPaths[screenKey];
-    // if (path) {
-    //   // Use router.push for navigation within Expo Router
-    //   router.push(path as Href);
-    //   // TODO: Pass params if needed, Expo Router handles this differently (e.g., query params)
-    // } else {
-    //   console.warn(
-    //     `[DrawerContent] No path defined for screen key: ${screenKey}`
-    //   );
-    // }
   };
 
   const settingsSections = [
@@ -57,17 +29,17 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
         {
           icon: 'file-document-outline',
           label: 'My Drafts',
-          action: () => handleNavigation('/(app)/drafts'),
+          action: () => handleNavigation('/drafts'),
         },
         {
           icon: 'bookmark-outline',
           label: 'Saved Posts',
-          action: () => handleNavigation('/(app)/saved-posts'),
+          action: () => handleNavigation('/saved-posts'),
         },
         {
           icon: 'calendar-clock',
           label: 'Post Scheduler',
-          action: () => handleNavigation('/(app)/scheduled-posts'),
+          action: () => handleNavigation('/scheduled-posts'),
         },
       ],
     },
@@ -78,18 +50,17 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
         {
           icon: 'account-edit',
           label: 'Edit Profile',
-          action: () =>
-            user?.id && handleNavigation('/(app)/(settings)/edit-profile'),
+          action: () => user?.id && handleNavigation('/edit-profile'),
         },
         {
           icon: 'credit-card-outline',
           label: 'Manage Subscription',
-          action: () => handleNavigation('/(app)/(settings)/subscription'),
+          action: () => handleNavigation('/subscription'),
         },
         {
           icon: 'cog',
           label: 'Account Settings',
-          action: () => handleNavigation('/(app)/(settings)/account'),
+          action: () => handleNavigation('/account'),
         },
       ],
     },
@@ -100,17 +71,17 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
         {
           icon: 'account-group',
           label: 'Manage Followers',
-          action: () => handleNavigation('/(app)/(settings)/followers'),
+          action: () => handleNavigation('/followers'),
         },
         {
           icon: 'block-helper',
           label: 'Blocked Accounts',
-          action: () => handleNavigation('/(app)/(settings)/blocked'),
+          action: () => handleNavigation('/blocked'),
         },
         {
           icon: 'key',
           label: 'Change Password',
-          action: () => handleNavigation('/(app)/(settings)/change-password'),
+          action: () => handleNavigation('/change-password'),
         },
       ],
     },
@@ -123,98 +94,20 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
     router.replace('/(auth)');
   };
 
-  const styles = StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: isDark ? '#121212' : '#FFFFFF',
-    },
-    header: {
-      padding: 24,
-      borderBottomWidth: 1,
-      borderBottomColor: isDark ? '#262626' : '#E5E5E5',
-      alignItems: 'center',
-    },
-    editButton: {
-      paddingHorizontal: 16,
-      paddingVertical: 8,
-      borderRadius: 8,
-      marginTop: 8,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: isDark ? '#2a2a2a' : '#F4F4F5',
-    },
-    editButtonText: {
-      color: isDark ? '#F4F4F5' : '#000000',
-      fontFamily: 'Roobert-Medium',
-      fontSize: 14,
-      marginLeft: 8,
-    },
-    section: {
-      borderBottomWidth: 1,
-      borderBottomColor: isDark ? '#262626' : '#E5E5E5',
-    },
-    sectionHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      padding: 16,
-      paddingBottom: 8,
-    },
-    sectionHeaderText: {
-      fontFamily: 'Roobert-Medium',
-      fontSize: 16,
-      color: '#4F46E5',
-      letterSpacing: 0.5,
-    },
-    itemContainer: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      padding: 16,
-      paddingLeft: 32,
-    },
-    itemText: {
-      marginLeft: 12,
-      fontFamily: 'Roobert-Regular',
-      fontSize: 14,
-      color: isDark ? '#A3A3A3' : '#525252',
-    },
-    adminButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: 16,
-      borderTopWidth: 1,
-      borderTopColor: isDark ? '#262626' : '#E5E5E5',
-      position: 'absolute',
-      bottom: 60,
-      left: 0,
-      right: 0,
-    },
-    logoutButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: 16,
-      borderTopWidth: 1,
-      borderTopColor: isDark ? '#262626' : '#E5E5E5',
-      position: 'absolute',
-      bottom: 0,
-      left: 0,
-      right: 0,
-      height: 60,
-    },
-    logoutText: {
-      marginLeft: 12,
-      fontFamily: 'Roobert-Medium',
-      fontSize: 14,
-      color: '#EF4444',
-    },
-  });
-
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: isDark ? '#121212' : '#FFFFFF' },
+      ]}
+    >
       <DrawerContentScrollView {...props}>
-        <View style={styles.header}>
+        <View
+          style={[
+            styles.header,
+            { borderBottomColor: isDark ? '#262626' : '#E5E5E5' },
+          ]}
+        >
           <ProfileAvatar
             username={user?.username || 'user'}
             profilePicture={user?.profilePicture || null}
@@ -225,7 +118,13 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
         </View>
 
         {settingsSections.map((section) => (
-          <View key={section.id} style={styles.section}>
+          <View
+            key={section.id}
+            style={[
+              styles.section,
+              { borderBottomColor: isDark ? '#262626' : '#E5E5E5' },
+            ]}
+          >
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionHeaderText}>{section.label}</Text>
             </View>
@@ -242,7 +141,14 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
                   size={20}
                   color={isDark ? '#A3A3A3' : '#525252'}
                 />
-                <Text style={styles.itemText}>{item.label}</Text>
+                <Text
+                  style={[
+                    styles.itemText,
+                    { color: isDark ? '#A3A3A3' : '#525252' },
+                  ]}
+                >
+                  {item.label}
+                </Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -251,8 +157,11 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
 
       {(user as any)?.isAdmin && (
         <TouchableOpacity
-          style={styles.adminButton}
-          onPress={() => handleNavigation('AdminDashboard')} // Use the key 'AdminDashboard'
+          style={[
+            styles.adminButton,
+            { borderTopColor: isDark ? '#262626' : '#E5E5E5' },
+          ]}
+          onPress={() => handleNavigation('/admin-dashboard')} // Use the key 'AdminDashboard'
         >
           <Icon
             name="shield"
@@ -260,11 +169,21 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
             size={20}
             color={isDark ? '#A3A3A3' : '#525252'}
           />
-          <Text style={styles.itemText}>Admin Dashboard</Text>
+          <Text
+            style={[styles.itemText, { color: isDark ? '#A3A3A3' : '#525252' }]}
+          >
+            Admin Dashboard
+          </Text>
         </TouchableOpacity>
       )}
 
-      <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+      <TouchableOpacity
+        style={[
+          styles.logoutButton,
+          { borderTopColor: isDark ? '#262626' : '#E5E5E5' },
+        ]}
+        onPress={handleLogout}
+      >
         <Icon
           name="logout"
           type="material-community"
@@ -278,3 +197,73 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
 };
 
 export default DrawerContent;
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    padding: 24,
+    borderBottomWidth: 1,
+
+    alignItems: 'center',
+  },
+
+  section: {
+    borderBottomWidth: 1,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    paddingBottom: 8,
+  },
+  sectionHeaderText: {
+    fontFamily: 'Roobert-Medium',
+    fontSize: 16,
+    color: '#4F46E5',
+    letterSpacing: 0.5,
+  },
+  itemContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    paddingLeft: 32,
+  },
+  itemText: {
+    marginLeft: 12,
+    fontFamily: 'Roobert-Regular',
+    fontSize: 14,
+  },
+  adminButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 16,
+    borderTopWidth: 1,
+
+    position: 'absolute',
+    bottom: 60,
+    left: 0,
+    right: 0,
+  },
+  logoutButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 16,
+    borderTopWidth: 1,
+
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 60,
+  },
+  logoutText: {
+    marginLeft: 12,
+    fontFamily: 'Roobert-Medium',
+    fontSize: 14,
+    color: '#EF4444',
+  },
+});

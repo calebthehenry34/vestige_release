@@ -17,17 +17,14 @@ import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { format } from 'date-fns';
 import { postService } from '../services/postService';
-import { MainStackScreenProps } from '../types/navigation';
-import { MediaPost } from '../types/post';
 import * as ImagePicker from 'expo-image-picker';
-import { Video, ResizeMode } from 'expo-av';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { validateVideoUrl } from '../utils/videoUtils';
+import { router, useLocalSearchParams } from 'expo-router';
 
-type Props = MainStackScreenProps<'WatchVideoCreator'>;
-
-function WatchVideoCreatorScreen({ navigation, route }: Props) {
+function WatchVideoCreatorScreen() {
   const { themeMode } = useTheme();
+  const params = useLocalSearchParams();
   const { user, isAuthenticated, accessToken } = useAuth();
   const isDark = themeMode === 'dark';
   const [title, setTitle] = React.useState('');
@@ -44,13 +41,13 @@ function WatchVideoCreatorScreen({ navigation, route }: Props) {
   const [isLoadingThumbnail, setIsLoadingThumbnail] = React.useState(false);
 
   React.useEffect(() => {
-    const videoUri = route.params?.videoUri;
+    const videoUri = params?.videoUri;
     if (typeof videoUri === 'string') {
       setVideoUrl(videoUri);
     } else {
       setVideoUrl(null);
     }
-  }, [route.params]);
+  }, [params]);
 
   const getYouTubeVideoId = React.useCallback(
     (url: string | null): string | null => {
@@ -421,11 +418,11 @@ function WatchVideoCreatorScreen({ navigation, route }: Props) {
       })();
 
       // First navigate to home feed with refresh flag
-      navigation.navigate('Home', { refresh: true });
+      router.push(`/(app)/(stacks)/(tabs)?refresh=true`);
 
       // Then navigate to the video post screen
       if (post?._id) {
-        navigation.navigate('Post', { postId: post._id });
+        router.push(`/post?postId=${post._id}`);
       }
     } catch (error: any) {
       console.error('Failed to create video post:', error);
@@ -466,12 +463,12 @@ function WatchVideoCreatorScreen({ navigation, route }: Props) {
           {
             text: 'Discard',
             style: 'destructive',
-            onPress: () => navigation.goBack(),
+            onPress: () => router.back(),
           },
         ]
       );
     } else {
-      navigation.goBack();
+      router.back();
     }
   };
 

@@ -1,20 +1,13 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../types/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-
-type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
+import { router, useLocalSearchParams } from 'expo-router';
 
 const PostEditScreen = () => {
-  const navigation = useNavigation<NavigationProp>();
-  const route = useRoute();
-  const params = route.params as RootStackParamList['PostEdit'];
-
+  const params = useLocalSearchParams();
   const handleClose = () => {
-    navigation.goBack();
+    router.back();
   };
 
   return (

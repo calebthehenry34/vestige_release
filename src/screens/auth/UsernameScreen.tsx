@@ -1,15 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  TouchableOpacity, 
-  SafeAreaView, 
-  TextInput, 
-  KeyboardAvoidingView, 
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  SafeAreaView,
+  TextInput,
+  KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
-  Alert
+  Alert,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../../context/AuthContext';
@@ -19,11 +19,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import validationService from '../../services/validationService';
 import { debounce } from 'lodash';
-import { CommonActions } from '@react-navigation/native'; 
+import { CommonActions } from '@react-navigation/native';
+import { router } from 'expo-router';
 
 export const UsernameScreen = () => {
   const navigation = useNavigation<OnboardingScreenNavigationProp>();
-  const { user } = useAuth(); 
+  const { user } = useAuth();
   const [username, setUsername] = useState('');
   const [isValidating, setIsValidating] = useState(false);
   const [validationMessage, setValidationMessage] = useState('');
@@ -31,18 +32,27 @@ export const UsernameScreen = () => {
 
   // --- Enhanced Admin Check with Debugging ---
   useEffect(() => {
-    console.log('[UsernameScreen] User Object:', JSON.stringify({
-      id: user?.id,
-      email: user?.email,
-      isAdmin: user?.isAdmin,
-      profileId: user?.profileId,
-      onboardingComplete: user?.onboardingComplete
-    }, null, 2));
+    console.log(
+      '[UsernameScreen] User Object:',
+      JSON.stringify(
+        {
+          id: user?.id,
+          email: user?.email,
+          isAdmin: user?.isAdmin,
+          profileId: user?.profileId,
+          onboardingComplete: user?.onboardingComplete,
+        },
+        null,
+        2
+      )
+    );
 
     // Only run the check if the user object is loaded (not null)
     if (user) {
-      if (user.isAdmin) { 
-        console.log('[UsernameScreen] Admin user detected, bypassing onboarding.');
+      if (user.isAdmin) {
+        console.log(
+          '[UsernameScreen] Admin user detected, bypassing onboarding.'
+        );
         // Force a slight delay to ensure state is stable
         setTimeout(() => {
           // Reset navigation stack to the main app (DrawerNavigator)
@@ -54,14 +64,15 @@ export const UsernameScreen = () => {
           );
         }, 250);
       } else {
-        console.log('[UsernameScreen] Non-admin user, continuing with onboarding.');
+        console.log(
+          '[UsernameScreen] Non-admin user, continuing with onboarding.'
+        );
       }
     } else {
       console.log('[UsernameScreen] User object not loaded yet.');
     }
   }, [user, navigation]);
   // --- End Enhanced Admin Check ---
-
 
   const validateUsername = debounce(async (value: string) => {
     if (!value.trim()) {
@@ -92,7 +103,8 @@ export const UsernameScreen = () => {
       setIsLoading(true);
 
       // Load registration data
-      const registrationDataStr = await AsyncStorage.getItem('registrationData');
+      const registrationDataStr =
+        await AsyncStorage.getItem('registrationData');
 
       if (!registrationDataStr) {
         throw new Error('Missing registration data');
@@ -112,8 +124,9 @@ export const UsernameScreen = () => {
       // Clear stored data
       await AsyncStorage.removeItem('registrationData');
 
+      router.push('/(auth)/terms-and-conditions');
       // Navigate to terms and conditions screen
-      navigation.navigate('TermsAndConditions');
+      // navigation.navigate('TermsAndConditions');
     } catch (error: any) {
       Alert.alert('Error', error.message || 'Failed to complete registration');
     } finally {
@@ -123,11 +136,11 @@ export const UsernameScreen = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView 
+      <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.container}
       >
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
@@ -154,27 +167,31 @@ export const UsernameScreen = () => {
               <View style={styles.validationContainer}>
                 {isValidating ? (
                   <View style={styles.validationRow}>
-                    <ActivityIndicator 
-                      style={styles.validationIndicator} 
-                      color="#FF4B81" 
+                    <ActivityIndicator
+                      style={styles.validationIndicator}
+                      color="#FF4B81"
                     />
-                    <Text style={[styles.validationMessage, styles.loadingMessage]}>
+                    <Text
+                      style={[styles.validationMessage, styles.loadingMessage]}
+                    >
                       Checking username availability...
                     </Text>
                   </View>
                 ) : (
                   <View style={styles.validationRow}>
-                    <Ionicons 
-                      name={isValid ? "checkmark-circle" : "alert-circle"} 
-                      size={20} 
-                      color={isValid ? "#4CAF50" : "#FF4B81"} 
+                    <Ionicons
+                      name={isValid ? 'checkmark-circle' : 'alert-circle'}
+                      size={20}
+                      color={isValid ? '#4CAF50' : '#FF4B81'}
                       style={styles.validationIcon}
                     />
-                    <Text style={[
-                      styles.validationMessage,
-                      isValid ? styles.validMessage : styles.errorMessage
-                    ]}>
-                      {validationMessage || "Enter a username to get started"}
+                    <Text
+                      style={[
+                        styles.validationMessage,
+                        isValid ? styles.validMessage : styles.errorMessage,
+                      ]}
+                    >
+                      {validationMessage || 'Enter a username to get started'}
                     </Text>
                   </View>
                 )}
@@ -184,7 +201,9 @@ export const UsernameScreen = () => {
             <View style={styles.rulesContainer}>
               <Text style={styles.rulesTitle}>Username rules:</Text>
               <Text style={styles.rulesText}>• 3-15 characters long</Text>
-              <Text style={styles.rulesText}>• Letters, numbers, dots, and underscores only</Text>
+              <Text style={styles.rulesText}>
+                • Letters, numbers, dots, and underscores only
+              </Text>
               <Text style={styles.rulesText}>• No inappropriate terms</Text>
             </View>
           </View>

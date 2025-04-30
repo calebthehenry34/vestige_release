@@ -17,6 +17,7 @@ import {
   createMarkupEditorToolStyles,
 } from '@pqina/pintura';
 import { DraftImage } from '../../../types/draft';
+import { router } from 'expo-router';
 
 type PhotoEditorProps = NativeStackScreenProps<
   MainStackParamList,
@@ -481,12 +482,18 @@ export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
                     const location = route.params.location || '';
                     const taggedUsers = route.params.taggedUsers || '';
 
-                    navigation.navigate('PostReview', {
+                    router.push('/(app)/(stacks)/(main)/post-review', {
                       images: [draftImage],
                       caption: '',
                       location: location,
                       taggedUsers: taggedUsers,
                     });
+                    // navigation.navigate('PostReview', {
+                    //   images: [draftImage],
+                    //   caption: '',
+                    //   location: location,
+                    //   taggedUsers: taggedUsers,
+                    // });
                   } catch (processingError) {
                     console.error(
                       '[PhotoEditor] Image preprocessing failed:',
@@ -517,12 +524,18 @@ export const PhotoEditor = ({ route, navigation }: PhotoEditorProps) => {
                     const location = route.params.location || '';
                     const taggedUsers = route.params.taggedUsers || '';
 
-                    navigation.navigate('PostReview', {
+                    router.push('/(app)/(stacks)/(main)/post-review', {
                       images: [draftImage],
                       caption: '',
                       location: location,
                       taggedUsers: taggedUsers,
                     });
+                    // navigation.navigate('PostReview', {
+                    //   images: [draftImage],
+                    //   caption: '',
+                    //   location: location,
+                    //   taggedUsers: taggedUsers,
+                    // });
                   }
 
                   if (route.params.onComplete) {

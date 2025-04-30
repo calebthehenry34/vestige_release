@@ -9,9 +9,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { MainStackParamList } from '../../../types/navigation';
+
 import * as FileSystem from 'expo-file-system';
-import { DraftImage } from '../../../types/draft';
 
 // Import Pintura components
 import PinturaEditor from '@pqina/react-native-pintura';
@@ -19,11 +18,7 @@ import {
   createMarkupEditorToolStyle,
   createMarkupEditorToolStyles,
 } from '@pqina/pintura';
-
-type PinturaEditorBasicProps = NativeStackScreenProps<
-  MainStackParamList,
-  'PhotoEditor'
->;
+import { router, useLocalSearchParams } from 'expo-router';
 
 const ASPECT_RATIOS = {
   PORTRAIT: 4 / 5,
@@ -31,8 +26,9 @@ const ASPECT_RATIOS = {
   STORY: 9 / 16,
 };
 
-const PinturaEditorBasic = ({ route, navigation }: PinturaEditorBasicProps) => {
+const PinturaEditorBasic = ({}) => {
   const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams();
   const {
     uri,
     theme: propTheme,
@@ -43,7 +39,7 @@ const PinturaEditorBasic = ({ route, navigation }: PinturaEditorBasicProps) => {
     location = '',
     taggedUsers = '',
     onComplete,
-  } = route.params;
+  } = params;
 
   // State management
   const systemTheme = useColorScheme();
@@ -158,8 +154,8 @@ const PinturaEditorBasic = ({ route, navigation }: PinturaEditorBasicProps) => {
   // Handle editor close event
   const handleEditorClose = useCallback(() => {
     console.log('[PinturaEditorBasic] Editor closed');
-    navigation.goBack();
-  }, [navigation]);
+    router.back();
+  }, []);
 
   // Process image when editor completes
   const handleEditorProcess = useCallback(
@@ -246,13 +242,20 @@ const PinturaEditorBasic = ({ route, navigation }: PinturaEditorBasicProps) => {
           },
         };
 
-        // Navigate to PostReview screen with the processed image
-        navigation.navigate('PostReview', {
+        router.push('/(app)/(stacks)/(main)/post-review', {
           images: [draftImage],
           caption: '',
           location: location,
           taggedUsers: taggedUsers,
         });
+
+        // Navigate to PostReview screen with the processed image
+        // navigation.navigate('PostReview', {
+        //   images: [draftImage],
+        //   caption: '',
+        //   location: location,
+        //   taggedUsers: taggedUsers,
+        // });
 
         // Call the onComplete callback if provided
         if (onComplete) {
@@ -307,7 +310,7 @@ const PinturaEditorBasic = ({ route, navigation }: PinturaEditorBasicProps) => {
             padding: 10,
             textDecorationLine: 'underline',
           }}
-          onPress={() => navigation.goBack()}
+          onPress={() => router.back()}
         >
           Go Back
         </Text>

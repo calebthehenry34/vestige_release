@@ -19,6 +19,7 @@ import { Post as PostType } from '../../types/post';
 import { getMediaUrl } from '../../utils/imageUtils';
 import { postService } from '../../services/postService';
 import hashtagService from '../../services/hashtagService';
+import { router } from 'expo-router';
 
 type HashtagResultsScreenNavigationProp = NativeStackNavigationProp<
   MainStackParamList,
@@ -141,7 +142,13 @@ const HashtagResultsScreen = ({
   };
 
   const handlePostPress = (post: PostType) => {
-    navigation.navigate('Post', { postId: post._id });
+    router.push({
+      pathname: '/post',
+      params: {
+        postId: post._id,
+      },
+    });
+    // navigation.navigate('Post', { postId: post._id });
   };
 
   const getPostMediaUrl = (post: PostType): string | null => {

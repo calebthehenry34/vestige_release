@@ -23,6 +23,7 @@ import { getMediaUrl, DEFAULT_AVATAR } from '../../utils/imageUtils';
 import { LinearGradient } from 'expo-linear-gradient';
 import { debounce } from 'lodash';
 import ProfileAvatar from '../../components/Common/ProfileAvatar';
+import { router } from 'expo-router';
 
 type UserSearchScreenNavigationProp = NativeStackNavigationProp<
   MainStackParamList,
@@ -169,10 +170,17 @@ const UserSearchScreen = ({
       onUserSelect(user); // Call callback in selection mode
     } else if (mode === 'search') {
       // Default navigation behavior for search mode
-      navigation.navigate('Profile', {
-        userId: user.id,
-        username: user.username, // Add username parameter to ensure correct profile lookup
+      router.push({
+        pathname: '/profile',
+        params: {
+          userId: user.id,
+          username: user.username, // Add username parameter to ensure correct profile lookup
+        },
       });
+      // navigation.navigate('Profile', {
+      //   userId: user.id,
+      //   username: user.username, // Add username parameter to ensure correct profile lookup
+      // });
     }
   };
 

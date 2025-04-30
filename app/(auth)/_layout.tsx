@@ -1,12 +1,6 @@
 import React, { useEffect } from 'react';
 import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import {
-  StatusBar as RNStatusBar,
-  Platform,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { StatusBar as RNStatusBar, Platform } from 'react-native';
 
 export default function AuthLayout() {
   // Set status bar to transparent for native platforms
@@ -25,7 +19,7 @@ export default function AuthLayout() {
         contentStyle: {
           backgroundColor: '#000000',
         },
-        animation: 'fade',
+        // animation: 'fade',
         fullScreenGestureEnabled: true,
       }}
     >

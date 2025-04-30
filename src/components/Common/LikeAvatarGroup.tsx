@@ -4,6 +4,7 @@ import { SimplifiedUser } from '../../types/post';
 import ProfileAvatar from './ProfileAvatar';
 import { useNavigation, NavigationProp } from '@react-navigation/native';
 import { MainStackParamList } from '../../types/navigation';
+import { router } from 'expo-router';
 
 interface LikeAvatarGroupProps {
   likes: SimplifiedUser[];
@@ -20,7 +21,7 @@ const LikeAvatarGroup: React.FC<LikeAvatarGroupProps> = ({
   isDarkMode = true,
   size = 26,
   showText = false,
-  onPress
+  onPress,
 }) => {
   const navigation = useNavigation<NavigationProp<MainStackParamList>>();
   const totalLikes = likes?.length || 0;
@@ -30,105 +31,116 @@ const LikeAvatarGroup: React.FC<LikeAvatarGroupProps> = ({
 
   const containerStyles = [
     styles.likesContainer,
-    onPress ? styles.pressable : null
+    onPress ? styles.pressable : null,
   ];
 
   const avatarContainerSize = size + 4; // Add a little extra for the border
 
   const handleUserPress = (userId: string | undefined) => {
     if (userId) {
-      navigation.navigate('Profile', { userId });
+      // navigation.navigate('Profile', { userId });
+      router.push(`/profile?userId=${userId}`);
     }
   };
 
   const content = (
     <>
       <View style={styles.avatarsRow}>
-        {showSingleLike ? (
-          likes?.[0] && (
-            <TouchableOpacity
-              onPress={() => handleUserPress(likes?.[0]?._id)}
-              style={[
-                styles.likeAvatarWrapper,
-                { 
-                  zIndex: 1,
-                  borderColor: isDarkMode ? '#ffffff1A' : '#0000001A',
-                  width: avatarContainerSize,
-                  height: avatarContainerSize,
-                  borderRadius: avatarContainerSize / 2,
-                }
-              ]}
-            >
-              <ProfileAvatar
-                username={likes[0]?.username || 'Unknown'}
-                profilePicture={likes[0]?.profilePicture}
-                size={size}
-                containerStyle={styles.likeAvatar}
-                updatedAt={new Date().toISOString()}
-                rounded={true}
-              />
-            </TouchableOpacity>
-          )
-        ) : (
-          // Only show unique users - remove duplicates
-          [...new Map(displayLikes.map(like => [like._id, like])).values()].map((like, index) => (
-            like && (
+        {showSingleLike
+          ? likes?.[0] && (
               <TouchableOpacity
-                key={like._id || index}
-                onPress={() => handleUserPress(like._id)}
+                onPress={() => handleUserPress(likes?.[0]?._id)}
                 style={[
                   styles.likeAvatarWrapper,
-                  { 
-                    zIndex: maxDisplay - index,
-                    marginLeft: index > 0 ? -(avatarContainerSize / 3) : 0,
+                  {
+                    zIndex: 1,
                     borderColor: isDarkMode ? '#ffffff1A' : '#0000001A',
                     width: avatarContainerSize,
                     height: avatarContainerSize,
                     borderRadius: avatarContainerSize / 2,
-                  }
+                  },
                 ]}
               >
-              <ProfileAvatar
-                username={like.username || 'Unknown'}
-                profilePicture={like.profilePicture}
-                size={size}
-                containerStyle={styles.likeAvatar}
-                updatedAt={new Date().toISOString()}
-                rounded={true}
-                showPlaceholder={true}
-              />
+                <ProfileAvatar
+                  username={likes[0]?.username || 'Unknown'}
+                  profilePicture={likes[0]?.profilePicture}
+                  size={size}
+                  containerStyle={styles.likeAvatar}
+                  updatedAt={new Date().toISOString()}
+                  rounded={true}
+                />
               </TouchableOpacity>
             )
-          ))
-        )}
+          : // Only show unique users - remove duplicates
+            [
+              ...new Map(displayLikes.map((like) => [like._id, like])).values(),
+            ].map(
+              (like, index) =>
+                like && (
+                  <TouchableOpacity
+                    key={like._id || index}
+                    onPress={() => handleUserPress(like._id)}
+                    style={[
+                      styles.likeAvatarWrapper,
+                      {
+                        zIndex: maxDisplay - index,
+                        marginLeft: index > 0 ? -(avatarContainerSize / 3) : 0,
+                        borderColor: isDarkMode ? '#ffffff1A' : '#0000001A',
+                        width: avatarContainerSize,
+                        height: avatarContainerSize,
+                        borderRadius: avatarContainerSize / 2,
+                      },
+                    ]}
+                  >
+                    <ProfileAvatar
+                      username={like.username || 'Unknown'}
+                      profilePicture={like.profilePicture}
+                      size={size}
+                      containerStyle={styles.likeAvatar}
+                      updatedAt={new Date().toISOString()}
+                      rounded={true}
+                      showPlaceholder={true}
+                    />
+                  </TouchableOpacity>
+                )
+            )}
         {remainingCount > 0 && (
-          <View style={[
-            styles.likeAvatarWrapper,
-            { 
-              zIndex: 0,
-              marginLeft: -(avatarContainerSize / 3),
-              borderColor: isDarkMode ? '#ffffff1A' : '#0000001A',
-              backgroundColor: isDarkMode ? '#333333' : '#E5E5E5',
-              width: avatarContainerSize,
-              height: avatarContainerSize,
-              borderRadius: avatarContainerSize / 2,
-            }
-          ]}>
-            <Text style={[
-              styles.moreLikes,
-              { color: isDarkMode ? '#ffffff' : '#000000', fontSize: size / 2 }
-            ]}>
+          <View
+            style={[
+              styles.likeAvatarWrapper,
+              {
+                zIndex: 0,
+                marginLeft: -(avatarContainerSize / 3),
+                borderColor: isDarkMode ? '#ffffff1A' : '#0000001A',
+                backgroundColor: isDarkMode ? '#333333' : '#E5E5E5',
+                width: avatarContainerSize,
+                height: avatarContainerSize,
+                borderRadius: avatarContainerSize / 2,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.moreLikes,
+                {
+                  color: isDarkMode ? '#ffffff' : '#000000',
+                  fontSize: size / 2,
+                },
+              ]}
+            >
               +{remainingCount}
             </Text>
           </View>
         )}
       </View>
-      
+
       {showText && totalLikes > 0 && (
-        <Text style={[
-          styles.likedText,
-          { color: isDarkMode ? '#ffffff' : '#000000' }
-        ]}>
+        <Text
+          style={[
+            styles.likedText,
+            { color: isDarkMode ? '#ffffff' : '#000000' },
+          ]}
+        >
           {totalLikes > 0 && ' liked'}
         </Text>
       )}

@@ -1,18 +1,15 @@
 import React from 'react';
-import { View, Image, Text, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-
-type RootStackParamList = {
-  Login: undefined;
-  Register: undefined;
-};
-
-type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
+import {
+  View,
+  Image,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  Dimensions,
+} from 'react-native';
+import { router } from 'expo-router';
 
 const AccountSelectionScreen = () => {
-  const navigation = useNavigation<NavigationProp>();
-
   return (
     <View style={styles.container}>
       <View style={styles.logoContainer}>
@@ -22,18 +19,18 @@ const AccountSelectionScreen = () => {
           resizeMode="contain"
         />
       </View>
-      
+
       <View style={styles.buttonContainer}>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.button}
-          onPress={() => navigation.navigate('Login')}
+          onPress={() => router.push('/(auth)')}
         >
           <Text style={styles.buttonText}>Login</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity 
+        <TouchableOpacity
           style={[styles.button, styles.createAccountButton]}
-          onPress={() => navigation.navigate('Register')}
+          onPress={() => router.push('/(auth)/register')}
         >
           <Text style={styles.buttonText}>Create Account</Text>
         </TouchableOpacity>

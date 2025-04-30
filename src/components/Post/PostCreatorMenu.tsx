@@ -4,11 +4,8 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  Modal,
   Animated,
-  Dimensions,
   TouchableWithoutFeedback,
-  Easing,
   Platform,
   Alert,
 } from 'react-native';
@@ -24,7 +21,6 @@ interface PostCreatorMenuProps {
   isVisible: boolean;
 }
 
-const SCREEN_HEIGHT = Dimensions.get('window').height;
 // Remove fixed MENU_HEIGHT calculation for full screen
 
 const PostCreatorMenu = ({

@@ -1,20 +1,27 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, TextInput } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  SafeAreaView,
+  TextInput,
+} from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
-import { AuthStackNavigationProp, AuthStackParamList } from '../../types/navigation';
+import {
+  AuthStackNavigationProp,
+  AuthStackParamList,
+} from '../../types/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import axios from 'axios';
 import config from '../../config/config';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { router, useLocalSearchParams } from 'expo-router';
 
 const CODE_LENGTH = 6;
 
-type VerificationCodeScreenRouteProp = RouteProp<AuthStackParamList, 'VerificationCode'>;
-
 export const VerificationCodeScreen = () => {
-  const navigation = useNavigation<AuthStackNavigationProp<'VerificationCode'>>();
-  const route = useRoute<VerificationCodeScreenRouteProp>();
-  const { email } = route.params;
+  const { email } = useLocalSearchParams();
 
   const [code, setCode] = useState('');
   const [timer, setTimer] = useState(30);
@@ -64,13 +71,15 @@ export const VerificationCodeScreen = () => {
         setIsVerifying(true);
 
         // Create a new axios instance without auth interceptor for this public endpoint
-        const response = await axios.create({
-          baseURL: config.API_URL,
-          timeout: config.AUTH_TIMEOUT || 30000,
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        }).post('/auth/send-verification', { email });
+        const response = await axios
+          .create({
+            baseURL: config.API_URL,
+            timeout: config.AUTH_TIMEOUT || 30000,
+            headers: {
+              'Content-Type': 'application/json',
+            },
+          })
+          .post('/auth/send-verification', { email });
 
         startResendTimer();
         setError('');
@@ -112,7 +121,8 @@ export const VerificationCodeScreen = () => {
       setError('');
 
       // Get registration data from AsyncStorage
-      const registrationDataStr = await AsyncStorage.getItem('registrationData');
+      const registrationDataStr =
+        await AsyncStorage.getItem('registrationData');
       if (!registrationDataStr) {
         throw new Error('Registration data not found');
       }
@@ -126,54 +136,71 @@ export const VerificationCodeScreen = () => {
       console.log('Verifying code:', {
         email: emailToUse,
         code: verificationCode,
-        hasToken: !!registrationData.token
+        hasToken: !!registrationData.token,
       });
 
       // Include the token in the request and ensure code is sent as string
       const response = await axios.post(`${config.API_URL}/auth/verify-code`, {
         email: emailToUse, // Use the consistent email from registration data
         code: String(verificationCode), // Ensure code is sent as string
-        token: registrationData.token // Use the original token stored by RegisterScreen
+        token: registrationData.token, // Use the original token stored by RegisterScreen
       });
 
       console.log('Verification response:', {
         success: true,
-        hasValidationToken: !!response.data.validationToken
+        hasValidationToken: !!response.data.validationToken,
       });
 
       // Store the validation token if it's returned AND message indicates success
-      if (response.data.validationToken && response.data.message === 'Email verified successfully') {
+      if (
+        response.data.validationToken &&
+        response.data.message === 'Email verified successfully'
+      ) {
         console.log('Preparing to update AsyncStorage with verified data.'); // Log before update
         const updatedData = {
           ...registrationData, // Start with data loaded at screen start
           validationToken: response.data.validationToken, // Overwrite/add token from response
-          verified: true // Set verified flag
+          verified: true, // Set verified flag
         };
-        console.log('Data being saved to AsyncStorage:', JSON.stringify(updatedData, null, 2)); // Log data being saved
-        await AsyncStorage.setItem('registrationData', JSON.stringify(updatedData));
+        console.log(
+          'Data being saved to AsyncStorage:',
+          JSON.stringify(updatedData, null, 2)
+        ); // Log data being saved
+        await AsyncStorage.setItem(
+          'registrationData',
+          JSON.stringify(updatedData)
+        );
         console.log('AsyncStorage update complete.'); // Log after update
 
         // Navigate on success
         setError(''); // Clear any errors
         setTimeout(() => {
-          navigation.navigate('Age');
+          router.push('/(auth)/age');
         }, 500);
-
       } else if (response.data.message === 'Email verified successfully') {
         // Handle case where verification succeeded but token was missing in response (shouldn't happen ideally)
         // This case might still need the 'verified' flag set in storage
-        console.warn('Verification successful but validationToken missing in response.');
+        console.warn(
+          'Verification successful but validationToken missing in response.'
+        );
         const updatedData = {
           ...registrationData,
-          verified: true // Set verified flag even if token is missing
+          verified: true, // Set verified flag even if token is missing
         };
-        console.log('Data being saved to AsyncStorage (no token in response):', JSON.stringify(updatedData, null, 2));
-        await AsyncStorage.setItem('registrationData', JSON.stringify(updatedData));
+        console.log(
+          'Data being saved to AsyncStorage (no token in response):',
+          JSON.stringify(updatedData, null, 2)
+        );
+        await AsyncStorage.setItem(
+          'registrationData',
+          JSON.stringify(updatedData)
+        );
         console.log('AsyncStorage update complete (no token in response).');
 
         setError('');
         setTimeout(() => {
-          navigation.navigate('Age');
+          router.push('/(auth)/age');
+          // navigation.navigate('Age');
         }, 500);
       } else {
         // Handle unexpected success message or missing token if needed
@@ -246,17 +273,14 @@ export const VerificationCodeScreen = () => {
       return emailAddress;
     }
 
-    const maskedUsername = username.substring(0, 2) + '*'.repeat(Math.max(1, username.length - 2));
+    const maskedUsername =
+      username.substring(0, 2) + '*'.repeat(Math.max(1, username.length - 2));
     return `${maskedUsername}@${domain}`;
   };
 
-
   return (
     <SafeAreaView style={styles.container}>
-      <TouchableOpacity
-        style={styles.backButton}
-        onPress={() => navigation.goBack()}
-      >
+      <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
         <Ionicons name="arrow-back" size={24} color="white" />
       </TouchableOpacity>
 
@@ -267,49 +291,48 @@ export const VerificationCodeScreen = () => {
         </View>
 
         <View style={styles.codeMainContainer}>
-        <View style={styles.codeInputContainer}>
-          {Array(CODE_LENGTH).fill(0).map((_, index) => (
-            <View
-              key={index}
-              style={[
-                styles.codeInputBox,
-                code[index] ? styles.codeInputBoxFilled : null
-              ]}
-            >
-              <Text style={styles.codeInputText}>
-                {code[index] || ''}
-              </Text>
-              </View>
-          ))}
-          <TextInput
-            ref={inputRef}
-            value={code}
-            onChangeText={handleCodeChange}
-            style={styles.hiddenInput}
-            keyboardType="numeric"
-            maxLength={CODE_LENGTH}
-            autoFocus={true}
-          />
-        </View>
+          <View style={styles.codeInputContainer}>
+            {Array(CODE_LENGTH)
+              .fill(0)
+              .map((_, index) => (
+                <View
+                  key={index}
+                  style={[
+                    styles.codeInputBox,
+                    code[index] ? styles.codeInputBoxFilled : null,
+                  ]}
+                >
+                  <Text style={styles.codeInputText}>{code[index] || ''}</Text>
+                </View>
+              ))}
+            <TextInput
+              ref={inputRef}
+              value={code}
+              onChangeText={handleCodeChange}
+              style={styles.hiddenInput}
+              keyboardType="numeric"
+              maxLength={CODE_LENGTH}
+              autoFocus={true}
+            />
+          </View>
 
-          {error ? (
-            <Text style={styles.errorText}>{error}</Text>
-          ) : null}
+          {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
           <TouchableOpacity
             style={styles.resendContainer}
             onPress={handleResend}
             disabled={timer > 0}
           >
-            <Text style={[
-              styles.resendText,
-              timer > 0 && styles.resendTextDisabled
-            ]}>
+            <Text
+              style={[
+                styles.resendText,
+                timer > 0 && styles.resendTextDisabled,
+              ]}
+            >
               {timer > 0 ? `Tap to resend in ${timer}s` : 'Tap to resend'}
             </Text>
           </TouchableOpacity>
         </View>
-
       </View>
     </SafeAreaView>
   );

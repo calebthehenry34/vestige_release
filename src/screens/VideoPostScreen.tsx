@@ -31,13 +31,13 @@ import postService from '../services/postService';
 import { Video, ResizeMode, AVPlaybackStatus } from 'expo-av';
 import WebView from 'react-native-webview';
 import ContextMenu from '../components/Common/ContextMenu';
+import { router, useLocalSearchParams } from 'expo-router';
 
+type Props = {};
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
-
-type Props = MainStackScreenProps<'VideoPost'>;
-
-const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
+const VideoPostScreen: React.FC<Props> = ({}) => {
   const { themeMode } = useTheme();
+  const params = useLocalSearchParams();
   const { user } = useAuth();
   const isDark = themeMode === 'dark';
   const [post, setPost] = useState<PostType | null>(null);
@@ -56,7 +56,7 @@ const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
     const fetchPost = async () => {
       try {
         setLoading(true);
-        const fetchedPost = await postService.getPost(route.params.postId);
+        const fetchedPost = await postService.getPost(params.postId);
         setPost(fetchedPost);
         setError(null);
       } catch (err: any) {
@@ -68,12 +68,12 @@ const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
     };
 
     fetchPost();
-  }, [route.params.postId]);
+  }, [params.postId]);
 
   const handleDelete = async () => {
     try {
       await postService.deletePost(post!._id);
-      navigation.goBack();
+      router.back();
     } catch (error) {
       console.error('Error deleting post:', error);
       Alert.alert('Error', 'Failed to delete post');
@@ -250,7 +250,7 @@ const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
       >
         <View style={styles.headerContent}>
           <TouchableOpacity
-            onPress={() => navigation.goBack()}
+            onPress={() => router.back()}
             style={styles.headerBackButton}
           >
             <Ionicons
@@ -341,7 +341,10 @@ const VideoPostScreen: React.FC<Props> = ({ route, navigation }) => {
           <TouchableOpacity
             style={styles.userInfo}
             onPress={() =>
-              navigation.navigate('Profile', { userId: post.user._id })
+              router.push({
+                pathname: '/profile',
+                params: { userId: post.user._id },
+              })
             }
           >
             <ProfileAvatar

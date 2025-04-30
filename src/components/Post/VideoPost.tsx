@@ -19,6 +19,7 @@ import { format } from 'date-fns';
 import { getMediaUrl } from '../../utils/imageUtils'; // Import getMediaUrl
 import { useState, useRef } from 'react'; // Import useState, useRef (Remove duplicate React)
 import { PostContent, SharedVideoPost } from '../../types/post'; // Import PostContent, SharedVideoPost for type guard
+import { router } from 'expo-router';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -117,7 +118,11 @@ const VideoPost: React.FC<VideoPostProps> = ({
         <TouchableOpacity
           onPress={() => {
             if (post.user?._id && post.user?.username) {
-              navigation.navigate('Profile', { userId: post.user._id });
+              router.push({
+                pathname: '/profile',
+                params: { userId: post.user._id },
+              });
+              // navigation.navigate('Profile', { userId: post.user._id });
             }
           }}
           style={styles.userInfo}

@@ -1,12 +1,10 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import ModularSixesViewer from '../features/sixes/components/SixViewer/ModularSixesViewer';
-import { MainStackScreenProps } from '../types/navigation';
-
-type Props = MainStackScreenProps<'SixesViewer'>; // Assuming 'SixesViewer' will be added to MainStackParamList
-
-const SixesViewerScreen: React.FC<Props> = ({ route }) => {
-  const { userId, initialSixId } = route.params;
+import { useLocalSearchParams } from 'expo-router';
+type Props = {};
+const SixesViewerScreen: React.FC<Props> = () => {
+  const { userId, initialSixId } = useLocalSearchParams();
 
   return (
     <View style={styles.container}>

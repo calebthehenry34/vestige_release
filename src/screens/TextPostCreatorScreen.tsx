@@ -17,15 +17,12 @@ import { useAuth } from '../context/AuthContext';
 import { format } from 'date-fns';
 import { validateVideoUrl } from '../utils/videoUtils';
 import { postService } from '../services/postService';
-import { MainStackScreenProps, RootStackNavProp } from '../types/navigation';
 
-type Props = MainStackScreenProps<'TextPostCreator'> & {
-  rootNavigation?: RootStackNavProp<'Root'>;
-};
+import { router } from 'expo-router';
 
 const WORD_LIMIT = 500;
 
-const TextPostCreatorScreen = ({ navigation, rootNavigation }: Props) => {
+const TextPostCreatorScreen = () => {
   const { themeMode } = useTheme();
   const { user, isAuthenticated, accessToken } = useAuth();
   const isDark = themeMode === 'dark';
@@ -41,7 +38,8 @@ const TextPostCreatorScreen = ({ navigation, rootNavigation }: Props) => {
     // Check if the body contains a YouTube/Vimeo link
     if (validateVideoUrl(trimmedBody)) {
       // Redirect to WatchVideoCreator with the URL
-      navigation.navigate('WatchVideoCreator', { videoUri: trimmedBody });
+      router.push(`/watch-video?videoUri=${trimmedBody}`);
+      // navigation.navigate('WatchVideoCreator', { videoUri: trimmedBody });
       return;
     }
 
@@ -80,7 +78,7 @@ const TextPostCreatorScreen = ({ navigation, rootNavigation }: Props) => {
         console.log('Post created successfully:', post);
         setError(null);
 
-        navigation.navigate('Home', { refresh: true });
+        router.push(`/(app)/(stacks)/(tabs)?refresh=true`);
       } catch (postError: any) {
         if (postError.response?.status === 401) {
           Alert.alert(
@@ -89,7 +87,7 @@ const TextPostCreatorScreen = ({ navigation, rootNavigation }: Props) => {
             [
               {
                 text: 'OK',
-                onPress: () => rootNavigation?.navigate('Login'),
+                onPress: () => router.push('/(auth)'),
               },
             ]
           );
@@ -131,6 +129,7 @@ const TextPostCreatorScreen = ({ navigation, rootNavigation }: Props) => {
     container: {
       flex: 1,
       backgroundColor: isDark ? '#000000' : '#FFFFFF',
+      paddingTop: 60,
     },
     header: {
       flexDirection: 'row',
@@ -278,12 +277,12 @@ const TextPostCreatorScreen = ({ navigation, rootNavigation }: Props) => {
                     {
                       text: 'Discard',
                       style: 'destructive',
-                      onPress: () => navigation.goBack(),
+                      onPress: () => router.back(),
                     },
                   ]
                 );
               } else {
-                navigation.goBack();
+                router.back();
               }
             }}
           >
@@ -349,8 +348,9 @@ const TextPostCreatorScreen = ({ navigation, rootNavigation }: Props) => {
           <TouchableOpacity
             style={styles.dispatchButton}
             onPress={() =>
-              navigation.navigate('LongFormPostCreator', {
-                initialContent: body,
+              router.push({
+                pathname: '/long-form-post-creator',
+                params: { initialContent: body },
               })
             }
           >

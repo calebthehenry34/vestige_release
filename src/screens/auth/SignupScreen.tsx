@@ -6,15 +6,12 @@ import {
   Platform,
   TouchableWithoutFeedback,
   Keyboard,
-  Alert
+  Alert,
 } from 'react-native';
 import { Button, TextInput, Text } from 'react-native-paper';
 import { useAuth } from '../../context/AuthContext';
-import { useNavigation } from '@react-navigation/native';
-import { StackNavigationProp } from '@react-navigation/stack';
-import { RootStackParamList } from '../../types/navigation';
 
-type SignupScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Signup'>;
+import { router } from 'expo-router';
 
 export const SignupScreen = () => {
   const [email, setEmail] = useState('');
@@ -22,7 +19,6 @@ export const SignupScreen = () => {
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
   const { signup } = useAuth();
-  const navigation = useNavigation<SignupScreenNavigationProp>();
 
   const handleSignup = async () => {
     if (!email || !password || !name) {
@@ -37,7 +33,9 @@ export const SignupScreen = () => {
       console.error('Signup error:', error);
       Alert.alert(
         'Signup Failed',
-        error instanceof Error ? error.message : 'An error occurred during signup'
+        error instanceof Error
+          ? error.message
+          : 'An error occurred during signup'
       );
     } finally {
       setLoading(false);
@@ -95,7 +93,7 @@ export const SignupScreen = () => {
 
             <Button
               mode="text"
-              onPress={() => navigation.navigate('Login')}
+              onPress={() => router.push('/(auth)')}
               style={styles.linkButton}
             >
               Already have an account? Log in
@@ -110,38 +108,38 @@ export const SignupScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000'
+    backgroundColor: '#000',
   },
   inner: {
     flex: 1,
     justifyContent: 'center',
-    padding: 20
+    padding: 20,
   },
   logoContainer: {
     alignItems: 'center',
-    marginBottom: 40
+    marginBottom: 40,
   },
   logo: {
     fontSize: 32,
     fontWeight: 'bold',
     color: '#fff',
-    fontFamily: 'Roobert-Bold'
+    fontFamily: 'Roobert-Bold',
   },
   form: {
-    width: '100%'
+    width: '100%',
   },
   input: {
     marginBottom: 16,
-    backgroundColor: '#1A1A1A'
+    backgroundColor: '#1A1A1A',
   },
   button: {
     marginTop: 8,
     marginBottom: 16,
-    paddingVertical: 6
+    paddingVertical: 6,
   },
   linkButton: {
-    marginVertical: 4
-  }
+    marginVertical: 4,
+  },
 });
 
 export default SignupScreen;

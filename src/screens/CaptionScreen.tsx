@@ -8,24 +8,35 @@ import {
   Text,
 } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
-import { MainStackNavigationProp, MainStackParamList } from '../types/navigation';
+import {
+  MainStackNavigationProp,
+  MainStackParamList,
+} from '../types/navigation';
+import { router, useLocalSearchParams } from 'expo-router';
 
 type CaptionScreenRouteProp = RouteProp<MainStackParamList, 'Caption'>;
 
 export default function CaptionScreen() {
-  const navigation = useNavigation<MainStackNavigationProp<'Caption'>>();
-  const route = useRoute<CaptionScreenRouteProp>();
-  const { images, includeLocation } = route.params;
+  const params = useLocalSearchParams();
+  const { images, includeLocation } = params;
 
-  const [caption, setCaption] = useState(route.params.caption || '');
-  const [location, setLocation] = useState(route.params.location || '');
+  const [caption, setCaption] = useState(params.caption || '');
+  const [location, setLocation] = useState(params.location || '');
 
   const handleNext = () => {
-    navigation.navigate('PostReview', {
-      images,
-      caption,
-      location: includeLocation ? location : undefined,
+    router.push({
+      pathname: '/post-review',
+      params: {
+        images,
+        caption,
+        location: includeLocation ? location : undefined,
+      },
     });
+    // navigation.navigate('PostReview', {
+    //   images,
+    //   caption,
+    //   location: includeLocation ? location : undefined,
+    // });
   };
 
   return (
@@ -53,10 +64,7 @@ export default function CaptionScreen() {
         )}
       </View>
 
-      <TouchableOpacity 
-        style={styles.nextButton} 
-        onPress={handleNext}
-      >
+      <TouchableOpacity style={styles.nextButton} onPress={handleNext}>
         <Text style={styles.nextButtonText}>Next</Text>
       </TouchableOpacity>
     </SafeAreaView>

@@ -15,22 +15,22 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
-import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import DateTimePicker, {
+  DateTimePickerEvent,
+} from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
-import { StackNavigationProp } from '@react-navigation/stack';
 import { useAuth } from '../../context/AuthContext';
 import { API_URL } from '../../config';
 import ProfileImageEditor from './ProfileImageEditor';
 import { RootStackParamList } from '../../types/navigation';
 import { AuthState } from '../../types/auth';
+import { router } from 'expo-router';
 
 const { width } = Dimensions.get('window');
 
 const StepIndicator = ({ label }: { label: string }) => (
   <Text style={styles.stepIndicator}>{label}</Text>
 );
-
-type OnboardingScreenNavigationProp = StackNavigationProp<RootStackParamList>;
 
 interface FormData {
   firstName: string;
@@ -45,14 +45,13 @@ interface FormData {
 }
 
 const OnboardingFlow = () => {
-  const navigation = useNavigation<OnboardingScreenNavigationProp>();
   const { user, setState } = useAuth();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const slideAnim = useState(new Animated.Value(0))[0];
-  
+
   const [formData, setFormData] = useState<FormData>({
     firstName: '',
     lastName: '',
@@ -62,7 +61,7 @@ const OnboardingFlow = () => {
     profilePicture: null,
     username: user?.username || '',
     bio: '',
-    acceptedGuidelines: false
+    acceptedGuidelines: false,
   });
 
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -77,9 +76,13 @@ const OnboardingFlow = () => {
     }
   }, [error]);
 
-  const handleImageSave = async ({ croppedImage }: { croppedImage: string }) => {
+  const handleImageSave = async ({
+    croppedImage,
+  }: {
+    croppedImage: string;
+  }) => {
     try {
-      setFormData(prev => ({ ...prev, profilePicture: croppedImage }));
+      setFormData((prev) => ({ ...prev, profilePicture: croppedImage }));
       setPreviewUrl(croppedImage);
       setShowImageEditor(false);
     } catch (error) {
@@ -90,7 +93,13 @@ const OnboardingFlow = () => {
 
   const handleNext = async () => {
     if (step === 1) {
-      if (!formData.firstName || !formData.lastName || !formData.dateOfBirth || !formData.city || !formData.state) {
+      if (
+        !formData.firstName ||
+        !formData.lastName ||
+        !formData.dateOfBirth ||
+        !formData.city ||
+        !formData.state
+      ) {
         setError('All fields are required');
         return;
       }
@@ -149,10 +158,11 @@ const OnboardingFlow = () => {
 
       // Handle profile picture upload
       if (formData.profilePicture) {
-        const filename = formData.profilePicture.split('/').pop() || 'profile.jpg';
+        const filename =
+          formData.profilePicture.split('/').pop() || 'profile.jpg';
         const match = /\.(\w+)$/.exec(filename);
         const type = match ? `image/${match[1]}` : 'image/jpeg';
-        
+
         formDataToSend.append('profilePicture', {
           uri: formData.profilePicture,
           name: filename,
@@ -169,8 +179,8 @@ const OnboardingFlow = () => {
       const response = await fetch(`${API_URL}/users/onboarding/complete`, {
         method: 'POST',
         headers: {
-          'Accept': 'application/json',
-          'Authorization': `Bearer ${token}`,
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
           'Content-Type': 'multipart/form-data',
         },
         body: formDataToSend,
@@ -194,11 +204,12 @@ const OnboardingFlow = () => {
           state: formData.state,
           bio: formData.bio,
           profilePicture: data.user.profilePicture,
-          onboardingComplete: true
-        }
+          onboardingComplete: true,
+        },
       }));
 
-      navigation.navigate('DrawerNavigator');
+      router.push('/(app)/(stacks)/(tabs)');
+      // navigation.navigate('DrawerNavigator');
     } catch (error: any) {
       console.error('Onboarding error:', error);
       setError(error?.message || 'An error occurred');
@@ -209,12 +220,18 @@ const OnboardingFlow = () => {
 
   const getStepLabel = () => {
     switch (step) {
-      case 1: return "Basic Info";
-      case 2: return "Setup Profile";
-      case 3: return "Guidelines";
-      case 4: return "Choose Plan";
-      case 5: return "Complete Setup";
-      default: return "";
+      case 1:
+        return 'Basic Info';
+      case 2:
+        return 'Setup Profile';
+      case 3:
+        return 'Guidelines';
+      case 4:
+        return 'Choose Plan';
+      case 5:
+        return 'Complete Setup';
+      default:
+        return '';
     }
   };
 
@@ -245,7 +262,9 @@ const OnboardingFlow = () => {
             <TextInput
               style={styles.input}
               value={formData.firstName}
-              onChangeText={(text) => setFormData(prev => ({ ...prev, firstName: text }))}
+              onChangeText={(text) =>
+                setFormData((prev) => ({ ...prev, firstName: text }))
+              }
               placeholder="Enter first name"
               placeholderTextColor="#666"
             />
@@ -255,14 +274,16 @@ const OnboardingFlow = () => {
             <TextInput
               style={styles.input}
               value={formData.lastName}
-              onChangeText={(text) => setFormData(prev => ({ ...prev, lastName: text }))}
+              onChangeText={(text) =>
+                setFormData((prev) => ({ ...prev, lastName: text }))
+              }
               placeholder="Enter last name"
               placeholderTextColor="#666"
             />
           </View>
         </View>
 
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.dateInput}
           onPress={() => setShowDatePicker(true)}
         >
@@ -274,15 +295,17 @@ const OnboardingFlow = () => {
 
         {showDatePicker && (
           <DateTimePicker
-            value={formData.dateOfBirth ? new Date(formData.dateOfBirth) : new Date()}
+            value={
+              formData.dateOfBirth ? new Date(formData.dateOfBirth) : new Date()
+            }
             mode="date"
             display="default"
             onChange={(event: DateTimePickerEvent, selectedDate?: Date) => {
               setShowDatePicker(false);
               if (selectedDate) {
-                setFormData(prev => ({ 
-                  ...prev, 
-                  dateOfBirth: selectedDate.toISOString().split('T')[0]
+                setFormData((prev) => ({
+                  ...prev,
+                  dateOfBirth: selectedDate.toISOString().split('T')[0],
                 }));
               }
             }}
@@ -295,7 +318,9 @@ const OnboardingFlow = () => {
             <TextInput
               style={styles.input}
               value={formData.city}
-              onChangeText={(text) => setFormData(prev => ({ ...prev, city: text }))}
+              onChangeText={(text) =>
+                setFormData((prev) => ({ ...prev, city: text }))
+              }
               placeholder="Enter city"
               placeholderTextColor="#666"
             />
@@ -305,7 +330,9 @@ const OnboardingFlow = () => {
             <TextInput
               style={styles.input}
               value={formData.state}
-              onChangeText={(text) => setFormData(prev => ({ ...prev, state: text }))}
+              onChangeText={(text) =>
+                setFormData((prev) => ({ ...prev, state: text }))
+              }
               placeholder="Enter state"
               placeholderTextColor="#666"
             />
@@ -325,14 +352,14 @@ const OnboardingFlow = () => {
         />
       ) : (
         <View style={styles.profileSetup}>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.imageUpload}
             onPress={() => {
               ImagePicker.launchImageLibraryAsync({
                 mediaTypes: 'images',
                 allowsEditing: false,
                 quality: 1,
-              }).then(result => {
+              }).then((result) => {
                 if (!result.canceled && result.assets[0].uri) {
                   setPreviewUrl(result.assets[0].uri);
                   setShowImageEditor(true);
@@ -348,10 +375,10 @@ const OnboardingFlow = () => {
               </View>
             )}
             <View style={styles.uploadButton}>
-              <Ionicons 
-                name={previewUrl ? "refresh" : "add"} 
-                size={24} 
-                color="#fff" 
+              <Ionicons
+                name={previewUrl ? 'refresh' : 'add'}
+                size={24}
+                color="#fff"
               />
             </View>
           </TouchableOpacity>
@@ -359,7 +386,9 @@ const OnboardingFlow = () => {
           <TextInput
             style={styles.bioInput}
             value={formData.bio}
-            onChangeText={(text) => setFormData(prev => ({ ...prev, bio: text }))}
+            onChangeText={(text) =>
+              setFormData((prev) => ({ ...prev, bio: text }))
+            }
             placeholder="Write a short bio..."
             placeholderTextColor="#666"
             multiline
@@ -375,22 +404,32 @@ const OnboardingFlow = () => {
       <View style={styles.guidelinesContainer}>
         <Text style={styles.guidelinesTitle}>Our Community Standards</Text>
         <View style={styles.guidelinesList}>
-          <Text style={styles.guidelineItem}>• Be respectful and kind to others</Text>
+          <Text style={styles.guidelineItem}>
+            • Be respectful and kind to others
+          </Text>
           <Text style={styles.guidelineItem}>• No hate speech or bullying</Text>
-          <Text style={styles.guidelineItem}>• Protect your privacy and others'</Text>
-          <Text style={styles.guidelineItem}>• Share appropriate content only</Text>
+          <Text style={styles.guidelineItem}>
+            • Protect your privacy and others'
+          </Text>
+          <Text style={styles.guidelineItem}>
+            • Share appropriate content only
+          </Text>
         </View>
         <TouchableOpacity
           style={styles.checkbox}
-          onPress={() => setFormData(prev => ({ 
-            ...prev, 
-            acceptedGuidelines: !prev.acceptedGuidelines 
-          }))}
+          onPress={() =>
+            setFormData((prev) => ({
+              ...prev,
+              acceptedGuidelines: !prev.acceptedGuidelines,
+            }))
+          }
         >
-          <View style={[
-            styles.checkboxBox,
-            formData.acceptedGuidelines && styles.checkboxChecked
-          ]}>
+          <View
+            style={[
+              styles.checkboxBox,
+              formData.acceptedGuidelines && styles.checkboxChecked,
+            ]}
+          >
             {formData.acceptedGuidelines && (
               <Ionicons name="checkmark" size={16} color="#fff" />
             )}
@@ -418,7 +457,8 @@ const OnboardingFlow = () => {
             </View>
           </View>
           <Text style={styles.planDescription}>
-            You now have full access to all features during our beta period. Enjoy!
+            You now have full access to all features during our beta period.
+            Enjoy!
           </Text>
         </View>
       </View>
@@ -433,31 +473,39 @@ const OnboardingFlow = () => {
 
   const renderCurrentStep = () => {
     switch (step) {
-      case 1: return renderStepOne();
-      case 2: return renderStepTwo();
-      case 3: return renderStepThree();
-      case 4: return renderStepFour();
-      case 5: return renderStepFive();
-      default: return null;
+      case 1:
+        return renderStepOne();
+      case 2:
+        return renderStepTwo();
+      case 3:
+        return renderStepThree();
+      case 4:
+        return renderStepFour();
+      case 5:
+        return renderStepFive();
+      default:
+        return null;
     }
   };
 
   return (
     <View style={styles.container}>
       {renderHeader()}
-      <Animated.View 
+      <Animated.View
         style={[
           styles.content,
           {
-            transform: [{
-              translateX: slideAnim
-            }]
-          }
+            transform: [
+              {
+                translateX: slideAnim,
+              },
+            ],
+          },
         ]}
       >
         {renderCurrentStep()}
       </Animated.View>
-      
+
       {error ? (
         <View style={styles.errorContainer}>
           <Ionicons name="alert-circle" size={20} color="#fff" />
@@ -466,10 +514,7 @@ const OnboardingFlow = () => {
       ) : null}
 
       {step > 1 && (
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={handleBack}
-        >
+        <TouchableOpacity style={styles.backButton} onPress={handleBack}>
           <Text style={styles.backButtonText}>Back</Text>
         </TouchableOpacity>
       )}

@@ -30,6 +30,7 @@ import SwipeableComment from './SwipeableComment';
 import LikeAvatarGroup from '../Common/LikeAvatarGroup';
 import ContextMenu from '../Common/ContextMenu';
 import HashtagText from '../Common/HashtagText';
+import { router } from 'expo-router';
 
 interface PostCommentsProps {
   post: Post & {
@@ -1363,7 +1364,8 @@ export const PostComments: React.FC<PostCommentsProps> = ({
                   style={styles.likeItem}
                   onPress={() => {
                     setLikeModalVisible(false);
-                    navigation.navigate('Profile', { userId: like._id });
+                    router.push(`/profile?userId=${like._id}`);
+                    // navigation.navigate('Profile', { userId: like._id });
                   }}
                 >
                   <ProfileAvatar

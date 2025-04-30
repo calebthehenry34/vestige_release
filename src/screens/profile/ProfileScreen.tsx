@@ -13,15 +13,9 @@ import {
   TouchableOpacity,
   FlatList,
   Dimensions,
-  ActivityIndicator,
   StyleSheet,
   RefreshControl,
   Animated,
-  Easing,
-  ViewStyle,
-  TextStyle,
-  ImageStyle,
-  LayoutChangeEvent,
 } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -29,7 +23,7 @@ import userService from '../../services/userService';
 import postService from '../../services/postService';
 import settingsService from '../../services/settingsService';
 import notificationService from '../../services/notificationService';
-import { api } from '../../services/AxiosService';
+
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   Post as PostType,
@@ -39,11 +33,6 @@ import {
   isMicroblogPreviewPost,
   MediaItem,
 } from '../../types/post'; // Added MediaItem
-import { NotificationType } from '../../types/notification';
-import { CompositeScreenProps } from '@react-navigation/native';
-import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { TabParamList, MainStackParamList } from '../../types/navigation';
 import { User } from '../../types/user';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { getMediaUrl, DEFAULT_AVATAR } from '../../utils/imageUtils';
@@ -54,7 +43,7 @@ import { Post as PostComponent } from '../../components/Post/Post';
 import GridPostPreview from './components/GridPostPreview';
 
 import Skeleton from '../../components/Common/Skeleton';
-import { router, useLocalSearchParams, useRouter } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 
 const { width } = Dimensions.get('window');
 const GRID_SPACING = 8;
@@ -717,19 +706,14 @@ export default function ProfileScreen({}: Props) {
             return (
               <GridPostPreview
                 post={item}
-                onPress={
-                  () => router.push(`/(app)/(main)/post?postId=${item._id}`)
-                  // navigation.navigate('Post', { postId: item._id })
-                }
+                onPress={() => router.push(`/post?postId=${item._id}`)}
               />
             );
           }
           return (
             <PostComponent
               post={item}
-              onClick={() =>
-                router.push(`/(app)/(main)/post?postId=${item._id}`)
-              }
+              onClick={() => router.push(`/post?postId=${item._id}`)}
               onRefresh={(updatedPost: PostType) => {
                 if (!updatedPost?._id) return;
                 setAllPosts((prevPosts) => {

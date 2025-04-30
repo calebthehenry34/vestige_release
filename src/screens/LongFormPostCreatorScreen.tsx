@@ -1,6 +1,5 @@
 import React, { useState, useCallback, useRef } from 'react';
 import NetInfo from '@react-native-community/netinfo';
-import { TextPost, MediaItem } from '../types/post';
 import {
   View,
   StyleSheet,
@@ -17,7 +16,6 @@ import {
   TextInputSelectionChangeEventData,
   Keyboard,
   NativeScrollEvent,
-  findNodeHandle,
 } from 'react-native';
 import { Text, Icon } from '@rneui/themed';
 import { useTheme } from '../context/ThemeContext';
@@ -27,9 +25,9 @@ import { postService } from '../services/postService';
 import { MainStackScreenProps } from '../types/navigation';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
-import ProfileAvatar from '../components/Common/ProfileAvatar';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { titleCase } from '../utils/textUtils';
+import { router, useLocalSearchParams } from 'expo-router';
 
 type Props = MainStackScreenProps<'LongFormPostCreator'>;
 
@@ -43,17 +41,17 @@ enum Screen {
   Cover = 'cover',
 }
 
-const LongFormPostCreatorScreen: React.FC<Props> = ({ navigation, route }) => {
+const LongFormPostCreatorScreen = () => {
   const { themeMode } = useTheme();
   const { user, isAuthenticated, accessToken } = useAuth();
   const isDark = themeMode === 'dark';
   const [currentScreen, setCurrentScreen] = useState<Screen>(Screen.Content);
   const scrollViewRef = useRef<ScrollView>(null);
   const textInputRef = useRef<TextInput>(null);
-
+  const params = useLocalSearchParams();
   // Content screen state
   const [title, setTitle] = useState(
-    route.params?.initialTitle ? titleCase(route.params.initialTitle) : ''
+    params?.initialTitle ? titleCase(params?.initialTitle) : ''
   );
   const [richText, setRichText] = useState('');
   const [isPosting, setIsPosting] = useState(false);
@@ -71,16 +69,16 @@ const LongFormPostCreatorScreen: React.FC<Props> = ({ navigation, route }) => {
 
   // Initialize richText from route params
   React.useEffect(() => {
-    if (route.params?.initialContent) {
-      setRichText(route.params.initialContent);
+    if (params?.initialContent) {
+      setRichText(params?.initialContent);
       setWordCount(
-        route.params.initialContent
+        params?.initialContent
           .trim()
           .split(/\s+/)
           .filter((word: string) => word.length > 0).length
       );
     }
-  }, [route.params?.initialContent]);
+  }, [params?.initialContent]);
 
   React.useEffect(() => {
     const keyboardShow =
@@ -297,22 +295,7 @@ const LongFormPostCreatorScreen: React.FC<Props> = ({ navigation, route }) => {
       setError(null);
 
       // Navigate to Home with refresh param
-      navigation.navigate('Home', { refresh: true });
-
-      // Then reset the navigation stack to prevent going back
-      setTimeout(() => {
-        navigation.reset({
-          index: 0,
-          routes: [
-            {
-              name: 'Home',
-              params: {
-                refresh: true,
-              },
-            },
-          ],
-        });
-      }, 100);
+      router.push(`/(app)/(stacks)/(tabs)?refresh=true`);
     } catch (error: any) {
       console.error('Failed to create post:', error);
 
@@ -368,12 +351,12 @@ const LongFormPostCreatorScreen: React.FC<Props> = ({ navigation, route }) => {
                       {
                         text: 'Discard',
                         style: 'destructive',
-                        onPress: () => navigation.goBack(),
+                        onPress: () => router.back(),
                       },
                     ]
                   );
                 } else {
-                  navigation.goBack();
+                  router.back();
                 }
               }}
             >

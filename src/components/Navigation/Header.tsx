@@ -1,5 +1,13 @@
 import React from 'react'; // Removed useState, useEffect as they are no longer needed
-import { View, Image, TouchableOpacity, StyleSheet, Dimensions, Text, Platform } from 'react-native'; // Added Platform import
+import {
+  View,
+  Image,
+  TouchableOpacity,
+  StyleSheet,
+  Dimensions,
+  Text,
+  Platform,
+} from 'react-native'; // Added Platform import
 import { useNavigation, DrawerActions } from '@react-navigation/native';
 import { DrawerNavigationProp } from '@react-navigation/drawer';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,6 +15,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { RootStackParamList, DrawerParamList } from '../../types/navigation';
+import { router } from 'expo-router';
 
 interface HeaderProps {
   style?: any;
@@ -25,8 +34,8 @@ const Header: React.FC<HeaderProps> = ({ style }) => {
 
   const styles = StyleSheet.create({
     header: {
-      height: 50, 
-      paddingTop: Platform.OS === 'ios' ? 40 : 20, 
+      height: 50,
+      paddingTop: Platform.OS === 'ios' ? 40 : 20,
       paddingBottom: 10,
       paddingHorizontal: 16, // Adjusted padding
       width: '100%',
@@ -54,7 +63,8 @@ const Header: React.FC<HeaderProps> = ({ style }) => {
       flexDirection: 'row',
       alignItems: 'center',
     },
-    iconButton: { // New style for icon buttons
+    iconButton: {
+      // New style for icon buttons
       padding: 8,
       marginLeft: 8, // Add some space between icons
     },
@@ -63,7 +73,8 @@ const Header: React.FC<HeaderProps> = ({ style }) => {
       width: 100,
       resizeMode: 'contain',
     },
-    badge: { // Keep badge styles
+    badge: {
+      // Keep badge styles
       position: 'absolute',
       top: -4, // Adjusted badge position slightly for icons
       right: -4, // Adjusted badge position slightly for icons
@@ -75,12 +86,14 @@ const Header: React.FC<HeaderProps> = ({ style }) => {
       alignItems: 'center',
       zIndex: 1,
     },
-    badgeText: { // Keep badgeText styles
+    badgeText: {
+      // Keep badgeText styles
       color: isDarkMode ? '#F4F4F5' : '#FFFFFF', // Use isDarkMode
       fontSize: 12,
       paddingHorizontal: 4,
     },
-    drawerHeader: { // Keep the intended drawerHeader style
+    drawerHeader: {
+      // Keep the intended drawerHeader style
       padding: 20,
       borderBottomWidth: 1,
       borderBottomColor: isDarkMode ? '#1E1E1E' : '#E5E5E5', // Use isDarkMode
@@ -128,9 +141,13 @@ const Header: React.FC<HeaderProps> = ({ style }) => {
       <View style={styles.headerContent}>
         <View style={styles.topRow}>
           {/* Navigate to the MainStack when logo is pressed */}
-          <TouchableOpacity onPress={() => navigation.navigate('MainStack')}>
+          <TouchableOpacity
+            onPress={() => router.push('/(app)/(stacks)/(tabs)')}
+          >
             <Image
-              source={{ uri: 'https://vestige.s3.us-east-2.amazonaws.com/assets/logov.png' }}
+              source={{
+                uri: 'https://vestige.s3.us-east-2.amazonaws.com/assets/logov.png',
+              }}
               style={styles.logo}
               resizeMode="contain"
               defaultSource={require('../../../assets/logov.png')} // Ensure this path is correct
@@ -150,15 +167,23 @@ const Header: React.FC<HeaderProps> = ({ style }) => {
                   </Text>
                 </View>
               )}
-              <Ionicons name="chatbubble-ellipses-outline" size={28} color={isDarkMode ? '#FFFFFF' : '#000000'} />
+              <Ionicons
+                name="chatbubble-ellipses-outline"
+                size={28}
+                color={isDarkMode ? '#FFFFFF' : '#000000'}
+              />
             </TouchableOpacity>
 
             {/* Hamburger Menu Icon (Navigate to Settings) */}
             <TouchableOpacity
               style={styles.iconButton}
-              onPress={() => navigation.navigate('Settings')} // Navigate to Settings screen
+              onPress={() => navigation.dispatch(DrawerActions.openDrawer)} // Navigate to Settings screen
             >
-              <Ionicons name="menu" size={32} color={isDarkMode ? '#FFFFFF' : '#000000'} />
+              <Ionicons
+                name="menu"
+                size={32}
+                color={isDarkMode ? '#FFFFFF' : '#000000'}
+              />
             </TouchableOpacity>
           </View>
         </View>

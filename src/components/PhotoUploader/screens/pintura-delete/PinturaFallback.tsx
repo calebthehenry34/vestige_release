@@ -15,6 +15,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as FileSystem from 'expo-file-system';
 import { DraftImage } from '../../../types/draft';
+import { router } from 'expo-router';
 
 type Props = NativeStackScreenProps<MainStackParamList, 'PhotoEditor'>;
 
@@ -112,13 +113,19 @@ export default function PinturaFallback({ route, navigation }: Props) {
         },
       };
 
-      // Navigate to post review
-      navigation.navigate('PostReview', {
+      router.push('/(app)/(stacks)/(main)/post-review', {
         images: [draftImage],
         caption: '',
         location: '',
         taggedUsers: '',
       });
+      // // Navigate to post review
+      // navigation.navigate('PostReview', {
+      //   images: [draftImage],
+      //   caption: '',
+      //   location: '',
+      //   taggedUsers: '',
+      // });
 
       // Call onComplete callback if provided
       if (route.params.onComplete) {

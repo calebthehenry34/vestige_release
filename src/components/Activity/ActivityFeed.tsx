@@ -8,7 +8,6 @@ import {
   RefreshControl,
 } from 'react-native';
 import { Text, Icon } from '@rneui/themed';
-import { useNavigation, NavigationProp } from '@react-navigation/native';
 import type { Notification } from '../../types/notification';
 import { useTheme } from '../../context/ThemeContext';
 import { useNotifications } from '../../context/NotificationContext';
@@ -18,14 +17,9 @@ import authService from '../../services/authService';
 import ProfileAvatar from '../Common/ProfileAvatar';
 import FollowButton from '../Common/FollowButton';
 import { NotificationSkeleton } from '../Common/Skeleton';
-
-type RootStackParamList = {
-  Post: { postId: string };
-  Profile: { userId: string };
-};
+import { router } from 'expo-router';
 
 const ActivityFeed: React.FC = () => {
-  const navigation = useNavigation<NavigationProp<RootStackParamList>>();
   const { themeMode } = useTheme();
   const isDark = themeMode === 'dark';
   const { notifications, markAllAsRead: contextMarkAllAsRead } =
@@ -108,9 +102,11 @@ const ActivityFeed: React.FC = () => {
     }
 
     if (notification.post) {
-      navigation.navigate('Post', { postId: notification.post._id });
+      router.push(`/post?postId=${notification.post?._id}`);
+      // navigation.navigate('Post', { postId: notification.post._id });
     } else if (notification.type === 'follow' && notification.sender) {
-      navigation.navigate('Profile', { userId: notification.sender._id });
+      router.push(`/profile?userId=${notification.sender._id}`);
+      // navigation.navigate('Profile', { userId: notification.sender._id });
     }
   };
 
@@ -316,10 +312,14 @@ const ActivityFeed: React.FC = () => {
               {notification.sender ? (
                 <>
                   <TouchableOpacity
-                    onPress={() =>
-                      navigation.navigate('Profile', {
-                        userId: notification.sender?._id,
-                      })
+                    onPress={
+                      () =>
+                        router.push(
+                          `/profile?userId=${notification.sender?._id}`
+                        )
+                      // navigation.navigate('Profile', {
+                      //   userId: notification.sender?._id,
+                      // })
                     }
                   >
                     <ProfileAvatar
