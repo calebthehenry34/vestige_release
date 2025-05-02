@@ -13,11 +13,8 @@ import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { format } from 'date-fns';
 import postService from '../../services/postService';
-import { MainStackScreenProps } from '../../types/navigation';
 import { titleCase } from '../../utils/textUtils';
 import { router } from 'expo-router';
-
-type Props = MainStackScreenProps<'MicroblogCreator'>;
 
 const MicroblogCreatorScreen = () => {
   const { themeMode } = useTheme();

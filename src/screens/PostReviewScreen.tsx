@@ -20,27 +20,16 @@ import * as FileSystem from 'expo-file-system';
 import DateTimePickerModal from 'react-native-modal-datetime-picker';
 import { format } from 'date-fns';
 import UploadProgress from '../components/Common/UploadProgress';
-import type { MainStackScreenProps } from '../types/navigation';
-import type { MediaPost, AspectRatio, MediaItem } from '../types/post';
 import { useAuth } from '../context/AuthContext';
 import { useUploadManager } from '../hooks/useUploadManager';
 import { useUpload } from '../context/UploadContext';
 import {
-  preprocessImage,
   preprocessImageWithAspectRatio,
   normalizeVerticalImage,
 } from '../utils/enhancedImageUtils';
 import { DraftImage, Draft } from '../types/draft'; // Added Draft type
 import draftService from '../services/draftService'; // Added draftService
 import { router, useLocalSearchParams } from 'expo-router';
-
-type PostReviewParams = {
-  images: DraftImage[];
-  caption?: string;
-  location?: string;
-  draftId?: string; // Added draftId to handle editing existing drafts
-  createdAt?: string; // Added createdAt for existing drafts
-};
 
 const MAX_CAPTION_LENGTH = 500;
 

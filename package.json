@@ -65,7 +65,6 @@
     "react-native-flash-message": "^0.4.2",
     "react-native-gesture-handler": "~2.20.2",
     "react-native-loader-kit": "^2.0.8",
-    "react-native-modal": "^14.0.0-rc.1",
     "react-native-modal-datetime-picker": "^18.0.0",
     "react-native-parsed-text": "^0.0.22",
     "react-native-pell-rich-editor": "^1.9.0",
