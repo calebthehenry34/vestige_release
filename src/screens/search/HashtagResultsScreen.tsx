@@ -12,43 +12,21 @@ import {
 import { Text, Icon } from '@rneui/themed';
 import { useTheme } from '../../context/ThemeContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { MainStackParamList } from '../../types/navigation';
-import { RouteProp } from '@react-navigation/native';
 import { Post as PostType } from '../../types/post';
 import { getMediaUrl } from '../../utils/imageUtils';
 import { postService } from '../../services/postService';
-import hashtagService from '../../services/hashtagService';
-import { router } from 'expo-router';
-
-type HashtagResultsScreenNavigationProp = NativeStackNavigationProp<
-  MainStackParamList,
-  'HashtagResults'
->;
-
-type HashtagResultsScreenRouteProp = RouteProp<
-  MainStackParamList,
-  'HashtagResults'
->;
-
-type HashtagResultsScreenProps = {
-  navigation: HashtagResultsScreenNavigationProp;
-  route: HashtagResultsScreenRouteProp;
-};
+import { router, useLocalSearchParams } from 'expo-router';
 
 const { width } = Dimensions.get('window');
 const GRID_SPACING = 8;
 const COLUMN_COUNT = 3;
 const ITEM_SIZE = (width - (COLUMN_COUNT + 1) * GRID_SPACING) / COLUMN_COUNT;
 
-const HashtagResultsScreen = ({
-  navigation,
-  route,
-}: HashtagResultsScreenProps) => {
+const HashtagResultsScreen = () => {
   const { themeMode } = useTheme();
   const isDark = themeMode === 'dark';
   const insets = useSafeAreaInsets();
-  const { tag } = route.params;
+  const { tag } = useLocalSearchParams();
 
   const [posts, setPosts] = useState<PostType[]>([]);
   const [loading, setLoading] = useState(true);
@@ -240,7 +218,7 @@ const HashtagResultsScreen = ({
         ]}
       >
         <TouchableOpacity
-          onPress={() => navigation.goBack()}
+          onPress={() => router.back()}
           style={styles.backButton}
         >
           <Icon

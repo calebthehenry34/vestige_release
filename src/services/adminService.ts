@@ -1,13 +1,12 @@
 import axios from 'axios';
-import { Platform } from 'react-native';
-// Import the helper function directly
-import config, { getApiUrl } from '../config/config'; 
+
+import { getApiUrl } from '../config/config';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axiosService from './AxiosService';
 
 class AdminService {
   private token: string | null = null;
-   // Removed baseUrl property and constructor
+  // Removed baseUrl property and constructor
 
   async updateToken(token: string | null) {
     this.token = token;
@@ -27,7 +26,10 @@ class AdminService {
 
       // Use the axios instance directly to get the authorization header
       if (!this.token) {
-        const authHeader = axiosService.getAxiosInstance().defaults.headers.common['Authorization'];
+        const authHeader =
+          axiosService.getAxiosInstance().defaults.headers.common[
+            'Authorization'
+          ];
         if (authHeader && typeof authHeader === 'string') {
           // Extract token from 'Bearer TOKEN' format
           const tokenMatch = authHeader.match(/Bearer\s+(.+)/i);
@@ -44,7 +46,7 @@ class AdminService {
 
       return {
         'Content-Type': 'application/json',
-        'Authorization': this.token ? `Bearer ${this.token}` : '',
+        Authorization: this.token ? `Bearer ${this.token}` : '',
       };
     } catch (error) {
       console.error('AdminService: Error getting headers', error);
@@ -56,11 +58,11 @@ class AdminService {
 
   private async makeRequest(method: string, url: string, data?: any) {
     const headers = await this.getHeaders();
-    
+
     // Use the imported getApiUrl helper function
     // Ensure the endpoint starts with a slash if 'url' doesn't
     const endpoint = url.startsWith('/') ? `/admin${url}` : `/admin/${url}`;
-    const fullUrl = getApiUrl(endpoint); 
+    const fullUrl = getApiUrl(endpoint);
 
     console.log('Admin API Request:', {
       method,
@@ -68,18 +70,18 @@ class AdminService {
       endpoint, // Constructed endpoint for getApiUrl
       fullUrl, // Final URL from getApiUrl
       headers,
-       data
-     });
- 
-     // Add extra logging right before the axios call
-     console.log('Admin API Request - Final URL Check:', fullUrl);
- 
-     try {
-       const response = await axios({
-         method,
-         url: fullUrl, // Use the logged fullUrl
+      data,
+    });
+
+    // Add extra logging right before the axios call
+    console.log('Admin API Request - Final URL Check:', fullUrl);
+
+    try {
+      const response = await axios({
+        method,
+        url: fullUrl, // Use the logged fullUrl
         headers,
-        data
+        data,
       });
 
       return response.data;
@@ -88,7 +90,7 @@ class AdminService {
         status: error.response?.status,
         url,
         headers,
-        data: error.response?.data
+        data: error.response?.data,
       });
       throw error;
     }
@@ -105,7 +107,10 @@ class AdminService {
 
   async getUsers(page = 1, limit = 10) {
     try {
-      return await this.makeRequest('get', `/users?page=${page}&limit=${limit}`);
+      return await this.makeRequest(
+        'get',
+        `/users?page=${page}&limit=${limit}`
+      );
     } catch (error) {
       console.error('Failed to get users:', error);
       throw error;
@@ -132,7 +137,10 @@ class AdminService {
 
   async getPosts(page = 1, limit = 10) {
     try {
-      return await this.makeRequest('get', `/posts?page=${page}&limit=${limit}`);
+      return await this.makeRequest(
+        'get',
+        `/posts?page=${page}&limit=${limit}`
+      );
     } catch (error) {
       console.error('Failed to get posts:', error);
       throw error;
@@ -150,7 +158,10 @@ class AdminService {
 
   async getReports(filter = 'all', range = 'week') {
     try {
-      return await this.makeRequest('get', `/reports?filter=${filter}&range=${range}`);
+      return await this.makeRequest(
+        'get',
+        `/reports?filter=${filter}&range=${range}`
+      );
     } catch (error) {
       console.error('Failed to get reports:', error);
       throw error;
@@ -175,24 +186,34 @@ class AdminService {
     }
   }
 
-  async updateSecuritySetting(settingId: string, updates: { enabled?: boolean; value?: number }) {
+  async updateSecuritySetting(
+    settingId: string,
+    updates: { enabled?: boolean; value?: number }
+  ) {
     try {
-      return await this.makeRequest('patch', `/security-settings/${settingId}`, updates);
+      return await this.makeRequest(
+        'patch',
+        `/security-settings/${settingId}`,
+        updates
+      );
     } catch (error) {
       console.error('Failed to update security setting:', error);
       throw error;
     }
   }
-  
+
   async searchUsers(query: string, limit = 10) {
     try {
-      return await this.makeRequest('get', `/users/search?query=${encodeURIComponent(query)}&limit=${limit}`);
+      return await this.makeRequest(
+        'get',
+        `/users/search?query=${encodeURIComponent(query)}&limit=${limit}`
+      );
     } catch (error) {
       console.error('Failed to search users:', error);
       throw error;
     }
   }
-  
+
   async createUser(userData: {
     email: string;
     username: string;
@@ -208,44 +229,56 @@ class AdminService {
       throw error;
     }
   }
-  
-  async updateUser(userId: string, updates: {
-    email?: string;
-    username?: string;
-    firstName?: string;
-    lastName?: string;
-    password?: string;
-    isAdmin?: boolean;
-    subscriptionTier?: string;
-  }) {
+
+  async updateUser(
+    userId: string,
+    updates: {
+      email?: string;
+      username?: string;
+      firstName?: string;
+      lastName?: string;
+      password?: string;
+      isAdmin?: boolean;
+      subscriptionTier?: string;
+    }
+  ) {
     try {
       // Use PATCH instead of PUT, and since there's no general update endpoint,
       // we'll pass the updates as query parameters to a custom update endpoint
-      return await this.makeRequest('patch', `/users/${userId}/update`, updates);
+      return await this.makeRequest(
+        'patch',
+        `/users/${userId}/update`,
+        updates
+      );
     } catch (error) {
       console.error('Failed to update user:', error);
       throw error;
     }
   }
-  
+
   async deleteUser(userId: string, permanentDelete: boolean = false) {
     try {
-      return await this.makeRequest('delete', `/users/${userId}?permanent=${permanentDelete}`);
+      return await this.makeRequest(
+        'delete',
+        `/users/${userId}?permanent=${permanentDelete}`
+      );
     } catch (error) {
       console.error('Failed to delete user:', error);
       throw error;
     }
   }
-  
+
   async suspendUser(userId: string, duration: number) {
     try {
-      return await this.makeRequest('post', `/users/${userId}/suspend`, { duration });
+      return await this.makeRequest('post', `/users/${userId}/suspend`, {
+        duration,
+      });
     } catch (error) {
       console.error('Failed to suspend user:', error);
       throw error;
     }
   }
-  
+
   async unsuspendUser(userId: string) {
     try {
       return await this.makeRequest('post', `/users/${userId}/unsuspend`);
@@ -259,17 +292,25 @@ class AdminService {
   async checkSystemHealth(encodedSystemName: string) {
     try {
       // The makeRequest method already adds the /api/admin prefix
-      return await this.makeRequest('get', `/health/check/${encodedSystemName}`);
+      return await this.makeRequest(
+        'get',
+        `/health/check/${encodedSystemName}`
+      );
     } catch (error) {
-      console.error(`Failed to check health for system ${decodeURIComponent(encodedSystemName)}:`, error);
+      console.error(
+        `Failed to check health for system ${decodeURIComponent(encodedSystemName)}:`,
+        error
+      );
       // Re-throw the error so the calling component can handle it
       throw error;
     }
   }
-  
+
   async updateEncryptionCheckFrequency(hours: number) {
     try {
-      return await this.makeRequest('post', '/health/encryption-frequency', { hours });
+      return await this.makeRequest('post', '/health/encryption-frequency', {
+        hours,
+      });
     } catch (error) {
       console.error('Failed to update encryption check frequency:', error);
       throw error;

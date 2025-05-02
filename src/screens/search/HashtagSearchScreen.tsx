@@ -7,39 +7,15 @@ import {
   TouchableOpacity,
   RefreshControl,
   TextInput,
-  Dimensions,
 } from 'react-native';
 import { Text, Icon } from '@rneui/themed';
 import { useTheme } from '../../context/ThemeContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { MainStackParamList } from '../../types/navigation';
-import { RouteProp } from '@react-navigation/native';
 import { debounce } from 'lodash';
 import hashtagService, { Hashtag } from '../../services/hashtagService';
 import { router } from 'expo-router';
 
-type HashtagSearchScreenNavigationProp = NativeStackNavigationProp<
-  MainStackParamList,
-  'HashtagSearch'
->;
-
-type HashtagSearchScreenRouteProp = RouteProp<
-  MainStackParamList,
-  'HashtagSearch'
->;
-
-type HashtagSearchScreenProps = {
-  navigation: HashtagSearchScreenNavigationProp;
-  route: HashtagSearchScreenRouteProp;
-};
-
-const { width } = Dimensions.get('window');
-
-const HashtagSearchScreen = ({
-  navigation,
-  route,
-}: HashtagSearchScreenProps) => {
+const HashtagSearchScreen = () => {
   const { isDarkMode } = useTheme(); // Use isDarkMode
   const isDark = isDarkMode; // Assign isDarkMode to isDark
   const insets = useSafeAreaInsets();
@@ -194,7 +170,7 @@ const HashtagSearchScreen = ({
         ]}
       >
         <TouchableOpacity
-          onPress={() => navigation.goBack()}
+          onPress={() => router.back()}
           style={styles.backButton}
         >
           <Icon

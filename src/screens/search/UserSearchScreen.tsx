@@ -25,18 +25,11 @@ import { debounce } from 'lodash';
 import ProfileAvatar from '../../components/Common/ProfileAvatar';
 import { router } from 'expo-router';
 
-type UserSearchScreenNavigationProp = NativeStackNavigationProp<
-  MainStackParamList,
-  'UserSearch'
->;
-
 // Define the RouteProp type even if optional
 type UserSearchScreenRouteProp = RouteProp<MainStackParamList, 'UserSearch'>;
 
 // Define more generic props for reusability
 interface UserSearchScreenProps {
-  navigation: any; // Use 'any' for broader compatibility or create a specific combined type
-  route?: UserSearchScreenRouteProp; // Route is optional
   // New props for customization
   mode?: 'search' | 'selection';
   onUserSelect?: (user: User) => void; // Callback for selection mode
@@ -52,8 +45,6 @@ const NUM_COLUMNS = 2;
 const ITEM_SIZE = (width - (NUM_COLUMNS + 1) * GRID_SPACING) / NUM_COLUMNS;
 
 const UserSearchScreen = ({
-  navigation,
-  route,
   mode = 'search',
   onUserSelect,
   selectedUsers = new Set<string>(),
@@ -249,7 +240,7 @@ const UserSearchScreen = ({
           ]}
         >
           <TouchableOpacity
-            onPress={() => navigation.goBack()}
+            onPress={() => router.back()}
             style={styles.backButton}
           >
             <Icon

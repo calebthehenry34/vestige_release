@@ -17,10 +17,9 @@ import {
   Pressable, // Import Pressable
 } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons'; // Added Ionicons
-import { useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+
 import { Video } from 'expo-av';
-import { MainStackParamList } from '../../../../types/navigation';
+
 import { Six } from '../../../../types/six'; // Import postToSix converter
 import { SimplifiedUser } from '../../../../types/post'; // Import Post type
 import sixesService from '../../../../services/sixesService'; // Correct: Import sixesService
@@ -35,6 +34,7 @@ import { LinearGradient } from 'expo-linear-gradient'; // Import LinearGradient
 
 // Import modular components for Sixes
 import SixMedia from '../SixMedia/SixMedia';
+import { router } from 'expo-router';
 // Removed imports for StoryHeader and StoryActions
 // import AnimatedScrollView from './AnimatedScrollView'; // Assuming this can be reused or adapted
 // import { useSixPreloader } from '../../hooks/useSixPreloader'; // Assuming a preloader hook for sixes
@@ -53,14 +53,12 @@ interface ModularSixesViewerProps {
   initialSixId?: string; // Optional: Start at a specific six
 }
 
-type SixesViewerNavigationProp = NativeStackNavigationProp<MainStackParamList>; // Renamed
-
 const ModularSixesViewer: React.FC<ModularSixesViewerProps> = ({
   userId,
   initialSixId,
 }) => {
   // Renamed component
-  const navigation = useNavigation<SixesViewerNavigationProp>(); // Use renamed type
+
   const { user } = useAuth();
   const { isDarkMode } = useTheme();
   const scrollViewRef = useRef<any>(null);
@@ -122,7 +120,7 @@ const ModularSixesViewer: React.FC<ModularSixesViewerProps> = ({
           console.warn(
             '[ModularSixesViewer] No six-second videos found for user, navigating back.'
           );
-          navigation.goBack();
+          router.back();
           return;
         }
 
@@ -231,12 +229,12 @@ const ModularSixesViewer: React.FC<ModularSixesViewerProps> = ({
         });
         setIsLoading(false); // Restoring in error case too
         Alert.alert('Error', 'Could not load Sixes.'); // Updated message
-        navigation.goBack();
+        router.back();
       }
     };
 
     loadSixes(); // Call the renamed function
-  }, [userId, navigation, initialSixId]); // Added initialSixId dependency
+  }, [userId, initialSixId]); // Added initialSixId dependency
 
   const handleVideoProgress = useCallback((value: number) => {
     setProgress(value);
@@ -251,10 +249,10 @@ const ModularSixesViewer: React.FC<ModularSixesViewerProps> = ({
     } else {
       // Decide where to navigate after the last six (e.g., back or home)
       console.log('[ModularSixesViewer] End of sixes, navigating back.'); // Updated log
-      navigation.goBack();
+      router.back();
       // navigation.navigate('Home', { refresh: true }); // Alternative
     }
-  }, [userSixes, currentIndex, navigation]); // Removed handleNext dependency
+  }, [userSixes, currentIndex]); // Removed handleNext dependency
 
   const handleNext = useCallback(() => {
     console.log('[ModularSixesViewer] handleNext triggered'); // Updated log
@@ -289,10 +287,10 @@ const ModularSixesViewer: React.FC<ModularSixesViewerProps> = ({
       }
     } else {
       console.log('[ModularSixesViewer] End of sixes, navigating back.'); // Updated log
-      navigation.goBack();
+      router.back();
       // navigation.navigate('Home', { refresh: true }); // Alternative
     }
-  }, [userSixes, currentIndex, navigation]);
+  }, [userSixes, currentIndex]);
 
   const handlePrevious = useCallback(() => {
     console.log('[ModularSixesViewer] handlePrevious triggered'); // Updated log
@@ -315,10 +313,10 @@ const ModularSixesViewer: React.FC<ModularSixesViewerProps> = ({
       });
     } else {
       console.log('[ModularSixesViewer] Beginning of sixes, navigating back.'); // Updated log
-      navigation.goBack();
+      router.back();
       // navigation.navigate('Home', { refresh: true }); // Alternative
     }
-  }, [userSixes, currentIndex, navigation]);
+  }, [userSixes, currentIndex]);
 
   const handleScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -606,10 +604,7 @@ const ModularSixesViewer: React.FC<ModularSixesViewerProps> = ({
           </Text>
         </View>
         <View style={{ flex: 1 }} />
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={{ padding: 12 }}
-        >
+        <TouchableOpacity onPress={router.back} style={{ padding: 12 }}>
           <Feather name="x" size={24} color="#FFFFFF" />
         </TouchableOpacity>
       </View>

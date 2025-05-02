@@ -28,7 +28,7 @@ export default function MainLayout() {
         <Stack.Screen name="sixes-creator" />
         <Stack.Screen name="text-post-creator" />
         <Stack.Screen name="short-form-video-creator" />
-        <Stack.Screen name="share-video-screen" />
+        <Stack.Screen name="share-video" />
         <Stack.Screen name="post-review" />
         <Stack.Screen name="photo-editor" />
         <Stack.Screen name="image-editor-options" />

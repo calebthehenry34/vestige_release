@@ -1,8 +1,8 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { 
-  View, 
-  StyleSheet, 
-  TouchableOpacity, 
+import {
+  View,
+  StyleSheet,
+  TouchableOpacity,
   TextInput,
   Dimensions,
   ActivityIndicator,
@@ -17,6 +17,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AspectRatio } from '../../types/post';
+import { useLocalSearchParams } from 'expo-router';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -44,15 +45,18 @@ const ASPECT_RATIOS = {
 } as const;
 
 const PostReview = () => {
-  const navigation = useNavigation<NativeStackNavigationProp<any>>();
-  const route = useRoute();
-  const params = route.params as PostReviewParams;
+  const params = useLocalSearchParams();
+
   const insets = useSafeAreaInsets();
 
   const [caption, setCaption] = useState('');
   const [location, setLocation] = useState('');
   const [isPosting, setIsPosting] = useState(false);
-  const [imageDimensions, setImageDimensions] = useState<{ width: number; height: number; scale: number } | null>(null);
+  const [imageDimensions, setImageDimensions] = useState<{
+    width: number;
+    height: number;
+    scale: number;
+  } | null>(null);
 
   // Calculate image dimensions and scale based on aspect ratio
   useEffect(() => {
@@ -88,7 +92,7 @@ const PostReview = () => {
       setImageDimensions({
         width: targetWidth,
         height: targetHeight,
-        scale: scale * params.cropPosition.scale
+        scale: scale * params.cropPosition.scale,
       });
     });
   }, [params.imageUri, params.aspectRatio, params.cropPosition.scale]);
@@ -97,7 +101,6 @@ const PostReview = () => {
     if (!params.imageUri) return;
     setIsPosting(true);
     try {
-    
       navigation.navigate('Feed');
     } catch (error) {
       console.error('Error creating post:', error);
@@ -115,13 +118,13 @@ const PostReview = () => {
   }
 
   return (
-    <KeyboardAvoidingView 
+    <KeyboardAvoidingView
       style={[styles.container, { paddingTop: insets.top }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.backButton}
             onPress={() => navigation.goBack()}
           >
@@ -130,21 +133,20 @@ const PostReview = () => {
           <Text style={styles.headerTitle}>New Post</Text>
         </View>
         {!isPosting && (
-          <TouchableOpacity 
-            style={styles.shareButton}
-            onPress={handlePost}
-          >
+          <TouchableOpacity style={styles.shareButton} onPress={handlePost}>
             <Text style={styles.shareButtonText}>Share</Text>
           </TouchableOpacity>
         )}
-        {isPosting && (
-          <ActivityIndicator color="#1e90ff" />
-        )}
+        {isPosting && <ActivityIndicator color="#1e90ff" />}
       </View>
 
       <View style={styles.contentContainer}>
-        <View style={[styles.previewContainer, { height: imageDimensions.height }]}>
-          <View style={[styles.imageWrapper, { height: imageDimensions.height }]}>
+        <View
+          style={[styles.previewContainer, { height: imageDimensions.height }]}
+        >
+          <View
+            style={[styles.imageWrapper, { height: imageDimensions.height }]}
+          >
             <Image
               source={{ uri: params.imageUri }}
               style={[
@@ -154,9 +156,9 @@ const PostReview = () => {
                   height: imageDimensions.height,
                   transform: [
                     { scale: imageDimensions.scale },
-                    { translateY: params.cropPosition.translateY }
-                  ]
-                }
+                    { translateY: params.cropPosition.translateY },
+                  ],
+                },
               ]}
               resizeMode="cover"
             />
@@ -181,7 +183,12 @@ const PostReview = () => {
           </View>
 
           <TouchableOpacity style={styles.inputRow} onPress={() => {}}>
-            <Ionicons name="location-outline" size={24} color="#fff" style={styles.inputIcon} />
+            <Ionicons
+              name="location-outline"
+              size={24}
+              color="#fff"
+              style={styles.inputIcon}
+            />
             <TextInput
               style={styles.locationInput}
               placeholder="Add location"
@@ -191,12 +198,15 @@ const PostReview = () => {
             />
           </TouchableOpacity>
 
-          {params.cropPosition.filterType && params.cropPosition.filterType !== 'none' && (
-            <View style={styles.filterInfo}>
-              <Ionicons name="color-filter-outline" size={20} color="#666" />
-              <Text style={styles.filterText}>{params.cropPosition.filterType}</Text>
-            </View>
-          )}
+          {params.cropPosition.filterType &&
+            params.cropPosition.filterType !== 'none' && (
+              <View style={styles.filterInfo}>
+                <Ionicons name="color-filter-outline" size={20} color="#666" />
+                <Text style={styles.filterText}>
+                  {params.cropPosition.filterType}
+                </Text>
+              </View>
+            )}
         </ScrollView>
       </View>
     </KeyboardAvoidingView>

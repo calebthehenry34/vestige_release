@@ -13,21 +13,19 @@ import {
   Share,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { RootStackParamList, MainStackParamList } from '../types/navigation';
+
+import { MainStackParamList } from '../types/navigation';
+import { RouteProp } from '@react-navigation/native';
 import { useTheme } from '../context/ThemeContext';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Post, Comment, TextPost, PostContent } from '../types/post';
+import { Post, TextPost } from '../types/post';
 import postService from '../services/postService';
 import ProfileAvatar from '../components/Common/ProfileAvatar';
-
-type TextPostDetailRouteProp = RouteProp<MainStackParamList, 'TextPostDetail'>;
+import { router, useLocalSearchParams } from 'expo-router';
 
 const TextPostDetailScreen: React.FC = () => {
-  const navigation =
-    useNavigation<NativeStackNavigationProp<MainStackParamList>>();
-  const route = useRoute<TextPostDetailRouteProp>();
+  const params = useLocalSearchParams();
+  // const navigation = useNavigation();
   const { themeMode } = useTheme();
   const isDark = themeMode === 'dark';
   const scrollViewRef = useRef<ScrollView>(null);
@@ -104,13 +102,13 @@ const TextPostDetailScreen: React.FC = () => {
 
   useEffect(() => {
     loadPost();
-  }, [route.params.postId]);
+  }, [params.postId]);
 
   const loadPost = async () => {
     try {
       setLoading(true);
       setError(null);
-      const fetchedPost = await postService.getPost(route.params.postId);
+      const fetchedPost = await postService.getPost(params.postId);
       const normalizedPost = normalizePost(fetchedPost);
 
       if (!isTextPost(normalizedPost.content)) {
@@ -127,7 +125,7 @@ const TextPostDetailScreen: React.FC = () => {
   };
 
   const handleBack = () => {
-    navigation.goBack();
+    router.back();
   };
 
   const handleScroll = (event: any) => {
@@ -481,7 +479,7 @@ const TextPostDetailScreen: React.FC = () => {
                   try {
                     if (post?._id) {
                       await postService.deletePost(post._id);
-                      navigation.goBack();
+                      router.back();
                     }
                   } catch (error) {
                     console.error('Failed to delete post:', error);

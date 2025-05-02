@@ -25,22 +25,32 @@ interface SystemStatusContextType {
   lastRegistrationCheck: string | null;
 }
 
-const SystemStatusContext = createContext<SystemStatusContextType | undefined>(undefined);
+const SystemStatusContext = createContext<SystemStatusContextType | undefined>(
+  undefined
+);
 
 export const useSystemStatus = (): SystemStatusContextType => {
   const context = useContext(SystemStatusContext);
   if (!context) {
-    throw new Error('useSystemStatus must be used within a SystemStatusProvider');
+    throw new Error(
+      'useSystemStatus must be used within a SystemStatusProvider'
+    );
   }
   return context;
 };
 
-export const SystemStatusProvider: React.FC<{children: React.ReactNode}> = ({ children }) => {
+export const SystemStatusProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
   const [systemStatuses, setSystemStatuses] = useState<SystemStatus[]>([]);
   const [isCheckingApiServer, setIsCheckingApiServer] = useState(false);
-  const [lastApiServerCheck, setLastApiServerCheck] = useState<string | null>(null);
+  const [lastApiServerCheck, setLastApiServerCheck] = useState<string | null>(
+    null
+  );
   const [isCheckingRegistration, setIsCheckingRegistration] = useState(false);
-  const [lastRegistrationCheck, setLastRegistrationCheck] = useState<string | null>(null);
+  const [lastRegistrationCheck, setLastRegistrationCheck] = useState<
+    string | null
+  >(null);
 
   // Load saved statuses on mount
   useEffect(() => {
@@ -61,9 +71,12 @@ export const SystemStatusProvider: React.FC<{children: React.ReactNode}> = ({ ch
 
   // Auto-check API server status every 5 minutes if the app is active
   useEffect(() => {
-    const checkInterval = setInterval(() => {
-      checkApiServerStatus();
-    }, 5 * 60 * 1000);
+    const checkInterval = setInterval(
+      () => {
+        checkApiServerStatus();
+      },
+      5 * 60 * 1000
+    );
 
     // Initial check on mount
     checkApiServerStatus();
@@ -74,10 +87,12 @@ export const SystemStatusProvider: React.FC<{children: React.ReactNode}> = ({ ch
   }, []);
 
   const updateSystemStatus = (updatedStatus: SystemStatus) => {
-    setSystemStatuses(prevStatuses => {
+    setSystemStatuses((prevStatuses) => {
       const newStatuses = [...prevStatuses];
-      const index = newStatuses.findIndex(status => status.name === updatedStatus.name);
-      
+      const index = newStatuses.findIndex(
+        (status) => status.name === updatedStatus.name
+      );
+
       if (index >= 0) {
         newStatuses[index] = updatedStatus;
       } else {
@@ -85,44 +100,48 @@ export const SystemStatusProvider: React.FC<{children: React.ReactNode}> = ({ ch
       }
 
       // Save the updated statuses to AsyncStorage
-      AsyncStorage.setItem('systemStatuses', JSON.stringify(newStatuses))
-        .catch(error => console.error('Failed to save system statuses:', error));
-      
+      AsyncStorage.setItem('systemStatuses', JSON.stringify(newStatuses)).catch(
+        (error) => console.error('Failed to save system statuses:', error)
+      );
+
       return newStatuses;
     });
   };
 
   const checkApiServerStatus = async () => {
     if (isCheckingApiServer) return;
-    
+
     setIsCheckingApiServer(true);
-    
+
     try {
       // For API Server, we'll directly check if we can connect
       // Use config.API_URL which already has platform-specific logic
-      const apiEndpoint = Platform.OS === 'web' 
-        ? (typeof window !== 'undefined' && window.location ? window.location.origin : config.API_URL)
-        : config.API_URL;
+      const apiEndpoint =
+        Platform.OS === 'web'
+          ? typeof window !== 'undefined' && window.location
+            ? window.location.origin
+            : config.API_URL
+          : config.API_URL;
 
       console.log(`[SystemStatus] Checking API server at: ${apiEndpoint}`);
-      
+
       // Use a direct axios instance without auth for API server check
       // This avoids potential token-related issues when checking server status
-      const response = await axios.create().get(apiEndpoint, { 
+      const response = await axios.create().get(apiEndpoint, {
         timeout: 5000,
         validateStatus: () => true, // Accept any status to check if server is responding
         headers: {
           'Cache-Control': 'no-cache',
-          'Pragma': 'no-cache'
-        }
+          Pragma: 'no-cache',
+        },
       });
-      
+
       // If we got any response, the server is up (even if it's a 404)
       const now = new Date().toLocaleString();
-      const serverAddress = apiEndpoint.includes('://') 
+      const serverAddress = apiEndpoint.includes('://')
         ? new URL(apiEndpoint).hostname
         : apiEndpoint.split('/')[0];
-      
+
       // Any response (even an error) means the server is up
       const updatedStatus: SystemStatus = {
         name: 'API Server',
@@ -131,14 +150,15 @@ export const SystemStatusProvider: React.FC<{children: React.ReactNode}> = ({ ch
         lastChecked: now,
         isChecking: false,
       };
-      
+
       updateSystemStatus(updatedStatus);
       setLastApiServerCheck(now);
     } catch (error) {
       // Network error or timeout means server is down
-      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       console.error(`API Server check failed: ${errorMessage}`);
-      
+
       const updatedStatus: SystemStatus = {
         name: 'API Server',
         status: 'down',
@@ -146,7 +166,7 @@ export const SystemStatusProvider: React.FC<{children: React.ReactNode}> = ({ ch
         lastChecked: new Date().toLocaleString(),
         isChecking: false,
       };
-      
+
       updateSystemStatus(updatedStatus);
       setLastApiServerCheck(new Date().toLocaleString());
     } finally {
@@ -156,18 +176,18 @@ export const SystemStatusProvider: React.FC<{children: React.ReactNode}> = ({ ch
 
   const checkRegistrationStatus = async () => {
     if (isCheckingRegistration) return;
-    
+
     setIsCheckingRegistration(true);
-    
+
     try {
       // Import adminService dynamically to prevent circular dependencies
-      const adminService = (await import('../services/adminService')).default;
-      
+      const adminService = (await require('../services/adminService')).default;
+
       // Use adminService to check registration health
       const result = await adminService.checkSystemHealth('Registration');
-      
+
       const now = new Date().toLocaleString();
-      
+
       const updatedStatus: SystemStatus = {
         name: 'Registration',
         status: result.status,
@@ -175,14 +195,15 @@ export const SystemStatusProvider: React.FC<{children: React.ReactNode}> = ({ ch
         lastChecked: now,
         isChecking: false,
       };
-      
+
       updateSystemStatus(updatedStatus);
       setLastRegistrationCheck(now);
     } catch (error) {
       // Handle error more gracefully
-      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       console.error(`Registration check failed: ${errorMessage}`);
-      
+
       const updatedStatus: SystemStatus = {
         name: 'Registration',
         status: 'down',
@@ -190,7 +211,7 @@ export const SystemStatusProvider: React.FC<{children: React.ReactNode}> = ({ ch
         lastChecked: new Date().toLocaleString(),
         isChecking: false,
       };
-      
+
       updateSystemStatus(updatedStatus);
       setLastRegistrationCheck(new Date().toLocaleString());
     } finally {
@@ -199,16 +220,16 @@ export const SystemStatusProvider: React.FC<{children: React.ReactNode}> = ({ ch
   };
 
   return (
-    <SystemStatusContext.Provider 
-      value={{ 
-        systemStatuses, 
-        updateSystemStatus, 
+    <SystemStatusContext.Provider
+      value={{
+        systemStatuses,
+        updateSystemStatus,
         checkApiServerStatus,
         isCheckingApiServer,
         lastApiServerCheck,
         checkRegistrationStatus,
         isCheckingRegistration,
-        lastRegistrationCheck
+        lastRegistrationCheck,
       }}
     >
       {children}

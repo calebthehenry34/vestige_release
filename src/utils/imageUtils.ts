@@ -6,11 +6,6 @@
  */
 
 import { MediaItem } from '../types/post';
-import { getApiUrl, getImageUrl } from '../config/config';
-import * as FileSystem from 'expo-file-system';
-import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
-import { ImageSourcePropType, Image, Platform } from 'react-native';
-import * as ImageManipulator from 'expo-image-manipulator';
 
 // Import from enhanced implementation
 import {

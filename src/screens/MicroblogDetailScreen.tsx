@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   StyleSheet,
@@ -16,7 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
-import { MainStackScreenProps } from '../types/navigation';
+
 import {
   Post as PostType,
   isMicroblogPost,
@@ -29,14 +29,15 @@ import LikeAvatarGroup from '../components/Common/LikeAvatarGroup';
 import postService from '../services/postService';
 import { LinearGradient } from 'expo-linear-gradient';
 import ContextMenu from '../components/Common/ContextMenu';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
-type Props = MainStackScreenProps<'MicroblogDetail'>;
+type Props = {};
 
-const MicroblogDetailScreen: React.FC<Props> = ({ route }) => {
+const MicroblogDetailScreen: React.FC<Props> = () => {
   const { themeMode } = useTheme();
+  const params = useLocalSearchParams();
   const { user } = useAuth();
   const isDark = themeMode === 'dark';
   const [post, setPost] = useState<PostType | null>(null);
@@ -57,7 +58,7 @@ const MicroblogDetailScreen: React.FC<Props> = ({ route }) => {
     const fetchPost = async () => {
       try {
         setLoading(true);
-        const fetchedPost = await postService.getPost(route.params.postId);
+        const fetchedPost = await postService.getPost(params.postId);
         setPost(fetchedPost);
         setError(null);
       } catch (err: any) {
@@ -69,7 +70,7 @@ const MicroblogDetailScreen: React.FC<Props> = ({ route }) => {
     };
 
     fetchPost();
-  }, [route.params.postId]);
+  }, [params.postId]);
 
   const handleDelete = async () => {
     try {

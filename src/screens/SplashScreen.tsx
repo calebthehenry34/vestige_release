@@ -1,10 +1,11 @@
 import React, { useEffect } from 'react';
 import { View, StyleSheet, Animated, Image } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { RootStackScreenProps } from '../types/navigation';
-import { useAuth } from '../context/AuthContext';
 
-const SplashScreen = ({ navigation }: RootStackScreenProps<'SplashScreen'>) => {
+import { useAuth } from '../context/AuthContext';
+import { router } from 'expo-router';
+
+const SplashScreen = () => {
   const fadeAnim = new Animated.Value(0);
   const { user, isLoading, isAuthenticated } = useAuth();
 
@@ -18,18 +19,17 @@ const SplashScreen = ({ navigation }: RootStackScreenProps<'SplashScreen'>) => {
         useNativeDriver: true,
       }).start(() => {
         if (isAuthenticated && user) {
-          navigation.reset({
-            index: 0,
-            routes: [{ name: 'Root', params: { screen: 'MainStack' } }],
+          router.replace({
+            pathname: '/(app)/(stacks)/(tabs)',
           });
         } else {
-          navigation.replace('Login');
+          router.replace('/(auth)');
         }
       });
     }, 500); // Small delay to ensure smooth transition
 
     return () => clearTimeout(timeout);
-  }, [user, isLoading, isAuthenticated, navigation]);
+  }, [user, isLoading, isAuthenticated]);
 
   return (
     <View style={styles.container}>

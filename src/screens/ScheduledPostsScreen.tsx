@@ -15,8 +15,6 @@ import ScheduledPostSkeletonLoader from '../components/Post/ScheduledPostSkeleto
 import { Swipeable } from 'react-native-gesture-handler';
 import { Icon } from '@rneui/themed';
 import { format } from 'date-fns';
-import { useNavigation } from '@react-navigation/native';
-import { MainStackNavigationProp } from '../types/navigation';
 import { postService } from '../services/postService';
 import { Post } from '../types/post';
 import DateTimePickerModal from 'react-native-modal-datetime-picker';
@@ -29,7 +27,6 @@ interface ScheduledPost extends Post {
 }
 
 const ScheduledPostsScreen = () => {
-  const navigation = useNavigation<MainStackNavigationProp<'TabNavigator'>>();
   const { isDarkMode } = useTheme();
   const [scheduledPosts, setScheduledPosts] = useState<ScheduledPost[]>([]);
   const [loading, setLoading] = useState(true);
@@ -433,7 +430,7 @@ const ScheduledPostsScreen = () => {
       >
         <TouchableOpacity
           style={styles.backButton}
-          onPress={() => navigation.goBack()}
+          onPress={() => router.back()}
         >
           <Icon
             name="arrow-left"

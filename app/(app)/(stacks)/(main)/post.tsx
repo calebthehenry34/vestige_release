@@ -40,18 +40,7 @@ export default function Post() {
         { backgroundColor: isDarkMode ? '#000000' : '#FFFFFF' },
       ]}
     >
-      <View style={styles.contentContainer}>
-        <PostScreen
-        // navigation={navigationAdapter as any}
-        // route={{
-        //   key: 'post',
-        //   name: 'Post',
-        //   params: {
-        //     postId: params.postId
-        //   }
-        // } as any}
-        />
-      </View>
+      <PostScreen />
     </SafeAreaView>
   );
 }

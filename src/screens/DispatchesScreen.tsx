@@ -35,22 +35,10 @@ import { RouteProp, CompositeNavigationProp } from '@react-navigation/native';
 import { DrawerNavigationProp } from '@react-navigation/drawer';
 import { router } from 'expo-router';
 
-type DispatchesScreenNavigationProp = CompositeNavigationProp<
-  NativeStackNavigationProp<MainStackParamList, 'Dispatches'>,
-  DrawerNavigationProp<DrawerParamList>
->;
-
-type DispatchesScreenRouteProp = RouteProp<MainStackParamList, 'Dispatches'>;
-
-type DispatchesScreenProps = {
-  navigation: DispatchesScreenNavigationProp;
-  route: DispatchesScreenRouteProp;
-};
-
 const PAGE_SIZE = 20;
 const MAX_PAGES = 10; // Limit to 200 posts total for performance
 
-const DispatchesScreen = ({ navigation }: DispatchesScreenProps) => {
+const DispatchesScreen = () => {
   const { themeMode } = useTheme();
   const { user } = useAuth();
   const { width: SCREEN_WIDTH } = useWindowDimensions();
@@ -647,7 +635,9 @@ const DispatchesScreen = ({ navigation }: DispatchesScreenProps) => {
           style={styles.retryButton}
           onPress={() => {
             if (isAccountDeleted || isUnauthenticated) {
-              navigation.getParent()?.navigate('Login');
+              router.push({
+                pathname: '/(auth)',
+              });
             } else {
               handleRefresh();
             }
@@ -683,7 +673,7 @@ const DispatchesScreen = ({ navigation }: DispatchesScreenProps) => {
       >
         <View style={styles.headerLeft}>
           <TouchableOpacity
-            onPress={() => navigation.goBack()}
+            onPress={() => router.back()}
             style={{ paddingRight: 16 }}
           >
             <Icon

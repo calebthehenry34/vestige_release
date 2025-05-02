@@ -78,11 +78,14 @@ const TagSection = React.memo(
 
 const PostReviewScreen = (): JSX.Element => {
   const params = useLocalSearchParams();
+  const paramsData = JSON.parse(params?.images as string);
+
+  console.log('[PostReviewScreen] Params: -----------------', params);
   const [imagePreviewVisible, setImagePreviewVisible] = useState(false);
   const [images] = useState<DraftImage[]>(() => {
     // Keep images in state
-    if (!params.images?.length) return [];
-    return params.images.map((img) => ({
+    if (!paramsData?.length) return [];
+    return paramsData.map((img: any) => ({
       ...img,
       order: img.order ?? 0,
       scale: img.scale ?? 1,
@@ -584,27 +587,27 @@ const PostReviewScreen = (): JSX.Element => {
       router.push(`/(app)/(stacks)/(tabs)?refresh=true`);
 
       // Start the upload in background
-      uploadPost(formData)
-        .then(() => {
-          // Optional: Clean up local draft file after successful upload
-          if (uploadUri.startsWith(localDirPrefix)) {
-            FileSystem.deleteAsync(uploadUri, { idempotent: true }).catch((e) =>
-              console.warn(
-                'Failed to clean up local draft image after upload:',
-                e
-              )
-            );
-          }
-          // Refresh feed after a short delay
-          setTimeout(() => {
-            router.replace(`/(app)/(stacks)/(tabs)?refresh=true`);
-          }, 1000);
-        })
-        .catch((error) => {
-          console.error('[PostReviewScreen] Background upload failed:', error);
-          setError('Upload failed: ' + error.message);
-          // Keep the local file if upload fails so user can retry
-        });
+      // uploadPost(formData)
+      //   .then(() => {
+      //     // Optional: Clean up local draft file after successful upload
+      //     if (uploadUri.startsWith(localDirPrefix)) {
+      //       FileSystem.deleteAsync(uploadUri, { idempotent: true }).catch((e) =>
+      //         console.warn(
+      //           'Failed to clean up local draft image after upload:',
+      //           e
+      //         )
+      //       );
+      //     }
+      //     // Refresh feed after a short delay
+      //     setTimeout(() => {
+      //       router.replace(`/(app)/(stacks)/(tabs)?refresh=true`);
+      //     }, 1000);
+      //   })
+      //   .catch((error) => {
+      //     console.error('[PostReviewScreen] Background upload failed:', error);
+      //     setError('Upload failed: ' + error.message);
+      //     // Keep the local file if upload fails so user can retry
+      //   });
     } catch (error: any) {
       console.error('[PostReviewScreen] Error during handlePost setup:', error);
       setError(error.message || 'Failed to prepare post. Please try again.');

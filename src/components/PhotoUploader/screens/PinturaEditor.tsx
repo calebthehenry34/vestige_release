@@ -19,7 +19,8 @@ import {
   createMarkupEditorToolStyle,
   createMarkupEditorToolStyles,
 } from '@pqina/pintura';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useTheme } from '@/src/context/ThemeContext';
 
 type PhotoEditorProps = NativeStackScreenProps<
   MainStackParamList,
@@ -32,7 +33,9 @@ const ASPECT_RATIOS = {
   STORY: 9 / 16,
 };
 
-function PhotoEditor({ route, navigation }: PhotoEditorProps) {
+function PhotoEditor() {
+  const { themeMode } = useTheme();
+  const params = useLocalSearchParams();
   const {
     uri,
     theme = 'light',
@@ -42,7 +45,7 @@ function PhotoEditor({ route, navigation }: PhotoEditorProps) {
     taggedUsers = '',
     onComplete,
     quickMode = false, // Added support for quickMode
-  } = route.params;
+  } = params;
 
   const [imageSource, setImageSource] = useState<string | undefined>(undefined);
   const [isLoading, setIsLoading] = useState(true);
@@ -137,7 +140,7 @@ function PhotoEditor({ route, navigation }: PhotoEditorProps) {
             padding: 10,
             textDecorationLine: 'underline',
           }}
-          onPress={() => navigation.goBack()}
+          onPress={() => router.back()}
         >
           Go Back
         </Text>
@@ -178,7 +181,7 @@ function PhotoEditor({ route, navigation }: PhotoEditorProps) {
       >
         <TouchableOpacity
           style={styles.headerButton}
-          onPress={() => navigation.goBack()}
+          onPress={() => router.back()}
         >
           <Text
             style={[
@@ -276,7 +279,7 @@ function PhotoEditor({ route, navigation }: PhotoEditorProps) {
         }}
         onClose={() => {
           console.log('Editor closed');
-          navigation.goBack();
+          router.back();
         }}
         onProcess={async ({ dest, imageState }) => {
           console.log('Processing image with state:', imageState);
@@ -301,9 +304,8 @@ function PhotoEditor({ route, navigation }: PhotoEditorProps) {
             let processedUri = dest;
             if (AIenhanced) {
               try {
-                const { preprocessImage } = await import(
-                  '../../../utils/enhancedImageUtils'
-                );
+                const { preprocessImage } =
+                  await require('../../../utils/enhancedImageUtils');
                 processedUri = await preprocessImage(dest);
                 console.log(
                   'Successfully preprocessed image for higher quality'
@@ -385,11 +387,14 @@ function PhotoEditor({ route, navigation }: PhotoEditorProps) {
             const imagesToPass = [{ ...draftImage }];
 
             // Navigate with proper types
-            router.push('/(app)/(stacks)/(main)/post-review', {
-              images: imagesToPass,
-              caption: '',
-              location: location,
-              taggedUsers: taggedUsers,
+            router.push({
+              pathname: '/(app)/(stacks)/(main)/post-review',
+              params: {
+                images: imagesToPass,
+                caption: '',
+                location: location,
+                taggedUsers: taggedUsers,
+              },
             });
             // navigation.navigate('PostReview', {
             //   images: imagesToPass,

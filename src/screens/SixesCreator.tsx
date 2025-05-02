@@ -1,10 +1,4 @@
-import React, {
-  useState,
-  useEffect,
-  useRef,
-  useCallback,
-  useMemo,
-} from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
   StyleSheet,
@@ -18,12 +12,9 @@ import {
   Image,
 } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
-// Removed getMediaUrl as it's not used here
-import { useTheme } from '../context/ThemeContext';
+
 import { useUpload } from '../context/UploadContext'; // Import useUpload directly
 import { Feather } from '@expo/vector-icons';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { MainStackParamList } from '../types/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as VideoThumbnails from 'expo-video-thumbnails'; // Import thumbnail generator
 import { useAuth } from '../context/AuthContext'; // Import useAuth to get user profile picture
@@ -31,9 +22,8 @@ import EnhancedTextEditor from '../features/mediaEditor/components/VideoEditor/E
 import StickerPicker from '../features/mediaEditor/components/VideoEditor/StickerPicker';
 import VideoEditor from '../features/mediaEditor/components/VideoEditor/VideoEditor';
 import sixesService from '../services/sixesService'; // Import sixesService
-import { router } from 'expo-router';
-
-type Props = NativeStackScreenProps<MainStackParamList, 'SixesCreator'>;
+import { router, useNavigation } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 
 type TextOverlay = {
   content: string;
@@ -59,16 +49,15 @@ const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 // Maximum video duration for Sixes in seconds
 const MAX_VIDEO_DURATION = 6; // 6-second cap for Vine-like videos
 
-const SixesCreator = ({ route, navigation }: Props) => {
+const SixesCreator = () => {
   // Extract params with safe defaults
-  const videoUri = route.params.videoUri || '';
-  const isImage = route.params.isImage || false; // Keep for potential future use, but Sixes are video
-  const isSix = route.params.isSix || false; // Flag indicating this is for a Six
-  // const userId = route.params.userId || ''; // userId not directly needed here, comes from auth context
+  const params = useLocalSearchParams();
+  const navigation = useNavigation();
+  const videoUri = params.videoUri || '';
+  const isImage = params.isImage || false; // Keep for potential future use, but Sixes are video
+  const isSix = params.isSix || false; // Flag indicating this is for a Six
+  // const userId = params.userId || ''; // userId not directly needed here, comes from auth context
 
-  // Theme setup
-  const { themeMode } = useTheme();
-  const isDark = themeMode === 'dark';
   const { user } = useAuth(); // Get user context for profile pic fallback
   const { uploadState, startUpload, updateProgress, completeUpload } =
     useUpload(); // Use UploadContext hooks
@@ -127,17 +116,17 @@ const SixesCreator = ({ route, navigation }: Props) => {
       ? useVideoPlayer(processedUri)
       : null;
 
-  // Log params effect
-  useEffect(() => {
-    if (videoUri) {
-      console.log('[SixesCreator] Mounted with params:', {
-        videoUri: videoUri.split('/').pop(),
-        isImage,
-        isSix,
-        // userId // Not needed directly from params
-      });
-    }
-  }, [videoUri, isImage, isSix]);
+  // // Log params effect
+  // useEffect(() => {
+  //   if (videoUri) {
+  //     console.log('[SixesCreator] Mounted with params:', {
+  //       videoUri: videoUri.split('/').pop(),
+  //       isImage,
+  //       isSix,
+  //       // userId // Not needed directly from params
+  //     });
+  //   }
+  // }, [videoUri, isImage, isSix]);
 
   // Handle video cleanup
   const cleanupVideo = useCallback(async () => {
@@ -213,7 +202,7 @@ const SixesCreator = ({ route, navigation }: Props) => {
             console.error('Error loading video:', event.error);
             Alert.alert('Error', 'Failed to load video. Please try again.');
             cleanupVideo();
-            navigation.goBack();
+            router.back();
           }
         });
 
@@ -234,7 +223,7 @@ const SixesCreator = ({ route, navigation }: Props) => {
         console.warn('Effect cleanup error:', error);
       });
     };
-  }, [player, navigation, isVideoMounted, cleanupVideo, isImage, processedUri]);
+  }, [player, isVideoMounted, cleanupVideo, isImage, processedUri]);
 
   // Handle navigation events
   useEffect(() => {
@@ -397,11 +386,11 @@ const SixesCreator = ({ route, navigation }: Props) => {
 
   const handleClose = async () => {
     try {
-      await handleNavigationCleanup();
-      navigation.goBack();
+      // await handleNavigationCleanup();
+      router.back();
     } catch (error) {
       console.warn('Close cleanup error:', error);
-      navigation.goBack();
+      router.back();
     }
   };
 

@@ -58,6 +58,7 @@ const PostCreatorMenu = ({
 
         if (!result.canceled && result.assets[0]) {
           // Navigate to the new ImageEditorOptions screen instead of directly to PhotoEditor
+          router.back();
           router.push(`/image-editor-options?uri=${result.assets[0].uri}`);
         }
       } else if (option === 'write') {
@@ -84,6 +85,7 @@ const PostCreatorMenu = ({
         });
 
         if (!result.canceled && result.assets[0]) {
+          router.back();
           router.push(
             `/short-form-video-creator?videoUri=${result.assets[0].uri}&isStory=true`
           );
@@ -113,6 +115,7 @@ const PostCreatorMenu = ({
         });
 
         if (!result.canceled && result.assets[0]) {
+          router.back();
           router.push(
             `/sixes-creator?videoUri=${result.assets[0].uri}&isSix=true&userId=0`
           );
@@ -124,7 +127,8 @@ const PostCreatorMenu = ({
         }
       } else if (option === 'shareVideo') {
         // Navigate to a new screen for handling video link sharing
-        router.push('/share-video-screen');
+        router.back();
+        router.push('/share-video');
       }
 
       // onClose();

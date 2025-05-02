@@ -140,7 +140,16 @@ function ImageEditorOptions() {
 
       // Navigate to post review
       router.push(
-        `/post-review?images=${JSON.stringify(imagesToPass)}&caption=&location=&taggedUsers=`
+        // `/post-review?images=${JSON.stringify(imagesToPass)}&caption=&location=&taggedUsers=`
+        {
+          pathname: '/(app)/(stacks)/(main)/post-review',
+          params: {
+            images: JSON.stringify(imagesToPass),
+            caption: '',
+            location: '',
+            taggedUsers: '',
+          },
+        }
       );
       // navigation.navigate('PostReview', {
       //   images: imagesToPass,
