@@ -1137,7 +1137,7 @@ class PostService {
         const savedTheme = await AsyncStorage.getItem(
           '@vestige_theme_preference'
         );
-        if (savedthemeMode === 'dark' || savedTheme === 'light') {
+        if (savedTheme === 'dark' || savedTheme === 'light') {
           theme = savedTheme;
         } else {
           // Fallback to checking platform color scheme

@@ -52,7 +52,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
     const loadSavedTheme = async () => {
       try {
         const savedTheme = await AsyncStorage.getItem(THEME_STORAGE_KEY);
-        if (savedTheme === 'light' || savedthemeMode === 'dark') {
+        if (savedTheme === 'light' || savedTheme === 'dark') {
           setThemeMode(savedTheme);
           setVisualThemeMode(savedTheme); // Initialize visual theme as well
         }
