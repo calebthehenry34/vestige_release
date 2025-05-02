@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from "react";
-import { Animated } from "react-native";
+import React, { useState, useEffect, useRef } from 'react';
+import { Animated } from 'react-native';
 import {
   View,
   Text,
@@ -12,28 +12,28 @@ import {
   Image,
   Keyboard,
   ActivityIndicator,
-} from "react-native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { BlurView } from "expo-blur";
-import { useRouter } from "expo-router";
-import { useAuth } from "../../context/AuthContext";
-import { Ionicons } from "@expo/vector-icons";
-import validationService from "../../services/validationService";
+} from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { BlurView } from 'expo-blur';
+import { useRouter } from 'expo-router';
+import { useAuth } from '../../context/AuthContext';
+import { Ionicons } from '@expo/vector-icons';
+import validationService from '../../services/validationService';
 
 const RegisterScreen = () => {
   const router = useRouter();
   // Get setState from useAuth to manage isVerificationPending
   const { signup, setState: setAuthState } = useAuth();
 
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState(""); // Added confirm password state
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState(''); // Added confirm password state
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false); // Added state for confirm password visibility
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState(""); // General error
+  const [error, setError] = useState(''); // General error
   const [errors, setErrors] = useState<{
     firstName?: string;
     lastName?: string;
@@ -90,7 +90,7 @@ const RegisterScreen = () => {
 
   // Show/hide password requirements with animation
   useEffect(() => {
-    if (focusedInput === "password") {
+    if (focusedInput === 'password') {
       Animated.timing(requirementsAnimation, {
         toValue: 1,
         duration: 300,
@@ -137,25 +137,25 @@ const RegisterScreen = () => {
 
     // Name validation - check for empty values and length constraints
     if (!firstName.trim()) {
-      newErrors.firstName = "First name is required.";
+      newErrors.firstName = 'First name is required.';
     } else if (firstName.trim().length > 50) {
-      newErrors.firstName = "First name must be less than 50 characters.";
+      newErrors.firstName = 'First name must be less than 50 characters.';
     }
 
     if (!lastName.trim()) {
-      newErrors.lastName = "Last name is required.";
+      newErrors.lastName = 'Last name is required.';
     } else if (lastName.trim().length > 50) {
-      newErrors.lastName = "Last name must be less than 50 characters.";
+      newErrors.lastName = 'Last name must be less than 50 characters.';
     }
 
     // Email validation with more robust regex
     if (!email.trim()) {
-      newErrors.email = "Email is required.";
+      newErrors.email = 'Email is required.';
     } else {
       // More comprehensive email format validation
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailRegex.test(email.trim())) {
-        newErrors.email = "Please enter a valid email address.";
+        newErrors.email = 'Please enter a valid email address.';
       }
     }
 
@@ -164,7 +164,7 @@ const RegisterScreen = () => {
     if (!passwordValidation.isValid) {
       newErrors.password = passwordValidation.message;
     } else if (password !== confirmPassword) {
-      newErrors.confirmPassword = "Passwords do not match.";
+      newErrors.confirmPassword = 'Passwords do not match.';
     }
 
     setErrors(newErrors);
@@ -172,7 +172,7 @@ const RegisterScreen = () => {
   };
 
   // Removed registrationSuccess state and useEffect for delayed navigation
-  const registeredEmail = useRef<string>("");
+  const registeredEmail = useRef<string>('');
 
   const handleRegister = async () => {
     Keyboard.dismiss();
@@ -199,7 +199,7 @@ const RegisterScreen = () => {
     }
 
     // Clear general error if validation passes
-    setError("");
+    setError('');
     setIsLoading(true);
 
     // Sanitize inputs
@@ -212,16 +212,16 @@ const RegisterScreen = () => {
       const fullName = `${sanitizedFirstName} ${sanitizedLastName}`;
 
       // Pass required fields to signup (empty username since it's handled in onboarding)
-      await signup(sanitizedEmail, password, fullName, "");
+      await signup(sanitizedEmail, password, fullName, '');
 
       // Reset attempt counter on success
       setRegistrationAttempts(0);
 
       // Store email in AsyncStorage to be used by VerificationScreen
       try {
-        await AsyncStorage.setItem("pendingVerificationEmail", sanitizedEmail);
+        await AsyncStorage.setItem('pendingVerificationEmail', sanitizedEmail);
       } catch (storageError) {
-        console.log("Failed to store email for verification:", storageError);
+        console.log('Failed to store email for verification:', storageError);
         // Continue anyway, as the session might still have the email
       }
 
@@ -231,24 +231,24 @@ const RegisterScreen = () => {
       // If signup completes without error (e.g., verification disabled), navigate immediately
 
       // Navigate to the main app area or onboarding if needed
-      router.replace("/(app)"); // Or potentially '/(onboarding)/'
+      router.replace('/(app)'); // Or potentially '/(onboarding)/'
     } catch (err: any) {
       // Increment attempt counter on failure
       setRegistrationAttempts((prev) => prev + 1);
       setLastRegistrationTime(Date.now());
 
       // If we get an error, handle it appropriately
-      console.log("Registration error:", err);
+      console.log('Registration error:', err);
 
       // Check if the error message indicates email verification is required
-      if (err.message && err.message.includes("Email verification required")) {
+      if (err.message && err.message.includes('Email verification required')) {
         // This is the expected flow for email verification
 
         // Set the verification pending flag in AuthContext state
         setAuthState((prev) => ({ ...prev, isVerificationPending: true }));
         try {
           await AsyncStorage.setItem(
-            "pendingVerificationEmail",
+            'pendingVerificationEmail',
             sanitizedEmail
           );
         } catch (storageError) {}
@@ -258,16 +258,16 @@ const RegisterScreen = () => {
 
         // No Alert, navigate directly to the post-signup screen
 
-        router.replace("/(auth)/post-signup-verification");
-      } else if (err.message && err.message.includes("already exists")) {
+        router.replace('/(auth)/post-signup-verification');
+      } else if (err.message && err.message.includes('already exists')) {
         // Provide a generic error for security (avoid confirming account existence)
         setError(
-          "Registration failed. Please check your information and try again."
+          'Registration failed. Please check your information and try again.'
         );
         setAuthState((prev) => ({ ...prev, isVerificationPending: false }));
       } else {
         // Other error - display a generic message for security
-        setError("Registration failed. Please try again later.");
+        setError('Registration failed. Please try again later.');
         setAuthState((prev) => ({ ...prev, isVerificationPending: false })); // Reset flag on other errors
       }
     } finally {
@@ -278,7 +278,7 @@ const RegisterScreen = () => {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
       <ScrollView
@@ -291,7 +291,7 @@ const RegisterScreen = () => {
           <View style={styles.logoContainer}>
             <BlurView intensity={20} style={styles.blurContainer} tint="dark">
               <Image
-                source={require("../../../assets/logov.png")}
+                source={require('../../../assets/logov.png')}
                 style={styles.logo}
                 resizeMode="contain"
               />
@@ -310,7 +310,7 @@ const RegisterScreen = () => {
               style={[
                 styles.inputContainer,
                 errors.firstName ? styles.inputError : null,
-                focusedInput === "firstName" ? styles.inputFocused : null,
+                focusedInput === 'firstName' ? styles.inputFocused : null,
               ]}
             >
               <TextInput
@@ -325,7 +325,7 @@ const RegisterScreen = () => {
                 placeholderTextColor="#666666" // Medium gray to match login screen
                 autoCapitalize="words"
                 autoComplete="given-name"
-                onFocus={() => setFocusedInput("firstName")}
+                onFocus={() => setFocusedInput('firstName')}
                 onBlur={() => setFocusedInput(null)}
               />
             </View>
@@ -338,7 +338,7 @@ const RegisterScreen = () => {
               style={[
                 styles.inputContainer,
                 errors.lastName ? styles.inputError : null,
-                focusedInput === "lastName" ? styles.inputFocused : null,
+                focusedInput === 'lastName' ? styles.inputFocused : null,
               ]}
             >
               <TextInput
@@ -353,7 +353,7 @@ const RegisterScreen = () => {
                 placeholderTextColor="#666666" // Medium gray to match login screen
                 autoCapitalize="words"
                 autoComplete="family-name"
-                onFocus={() => setFocusedInput("lastName")}
+                onFocus={() => setFocusedInput('lastName')}
                 onBlur={() => setFocusedInput(null)}
               />
             </View>
@@ -366,7 +366,7 @@ const RegisterScreen = () => {
               style={[
                 styles.inputContainer,
                 errors.email ? styles.inputError : null,
-                focusedInput === "email" ? styles.inputFocused : null,
+                focusedInput === 'email' ? styles.inputFocused : null,
               ]}
             >
               <TextInput
@@ -382,7 +382,7 @@ const RegisterScreen = () => {
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoComplete="email"
-                onFocus={() => setFocusedInput("email")}
+                onFocus={() => setFocusedInput('email')}
                 onBlur={() => setFocusedInput(null)}
               />
             </View>
@@ -395,7 +395,7 @@ const RegisterScreen = () => {
               style={[
                 styles.passwordInputContainer,
                 errors.password ? styles.inputError : null,
-                focusedInput === "password" ? styles.inputFocused : null,
+                focusedInput === 'password' ? styles.inputFocused : null,
               ]}
             >
               <TextInput
@@ -410,7 +410,7 @@ const RegisterScreen = () => {
                 placeholderTextColor="#666666" // Medium gray to match login screen
                 secureTextEntry={!showPassword}
                 autoComplete="new-password" // Use new-password for registration
-                onFocus={() => setFocusedInput("password")}
+                onFocus={() => setFocusedInput('password')}
                 onBlur={() => setFocusedInput(null)}
               />
               <TouchableOpacity
@@ -418,7 +418,7 @@ const RegisterScreen = () => {
                 onPress={() => setShowPassword(!showPassword)}
               >
                 <Ionicons
-                  name={showPassword ? "eye-off-outline" : "eye-outline"} // Use outline icons to match login
+                  name={showPassword ? 'eye-off-outline' : 'eye-outline'} // Use outline icons to match login
                   size={20}
                   color="#AAAAAA" // Light gray to match login
                 />
@@ -438,7 +438,7 @@ const RegisterScreen = () => {
                     outputRange: [0, 200],
                   }),
                   opacity: requirementsAnimation,
-                  overflow: "hidden",
+                  overflow: 'hidden',
                 },
               ]}
             >
@@ -449,11 +449,11 @@ const RegisterScreen = () => {
                 <Ionicons
                   name={
                     passwordRequirements.length
-                      ? "checkmark-circle"
-                      : "ellipse-outline"
+                      ? 'checkmark-circle'
+                      : 'ellipse-outline'
                   }
                   size={16}
-                  color={passwordRequirements.length ? "#10B981" : "#AAAAAA"}
+                  color={passwordRequirements.length ? '#10B981' : '#AAAAAA'}
                 />
                 <Text
                   style={[
@@ -468,11 +468,11 @@ const RegisterScreen = () => {
                 <Ionicons
                   name={
                     passwordRequirements.uppercase
-                      ? "checkmark-circle"
-                      : "ellipse-outline"
+                      ? 'checkmark-circle'
+                      : 'ellipse-outline'
                   }
                   size={16}
-                  color={passwordRequirements.uppercase ? "#10B981" : "#AAAAAA"}
+                  color={passwordRequirements.uppercase ? '#10B981' : '#AAAAAA'}
                 />
                 <Text
                   style={[
@@ -487,11 +487,11 @@ const RegisterScreen = () => {
                 <Ionicons
                   name={
                     passwordRequirements.lowercase
-                      ? "checkmark-circle"
-                      : "ellipse-outline"
+                      ? 'checkmark-circle'
+                      : 'ellipse-outline'
                   }
                   size={16}
-                  color={passwordRequirements.lowercase ? "#10B981" : "#AAAAAA"}
+                  color={passwordRequirements.lowercase ? '#10B981' : '#AAAAAA'}
                 />
                 <Text
                   style={[
@@ -506,11 +506,11 @@ const RegisterScreen = () => {
                 <Ionicons
                   name={
                     passwordRequirements.number
-                      ? "checkmark-circle"
-                      : "ellipse-outline"
+                      ? 'checkmark-circle'
+                      : 'ellipse-outline'
                   }
                   size={16}
-                  color={passwordRequirements.number ? "#10B981" : "#AAAAAA"}
+                  color={passwordRequirements.number ? '#10B981' : '#AAAAAA'}
                 />
                 <Text
                   style={[
@@ -525,11 +525,11 @@ const RegisterScreen = () => {
                 <Ionicons
                   name={
                     passwordRequirements.special
-                      ? "checkmark-circle"
-                      : "ellipse-outline"
+                      ? 'checkmark-circle'
+                      : 'ellipse-outline'
                   }
                   size={16}
-                  color={passwordRequirements.special ? "#10B981" : "#AAAAAA"}
+                  color={passwordRequirements.special ? '#10B981' : '#AAAAAA'}
                 />
                 <Text
                   style={[
@@ -547,7 +547,7 @@ const RegisterScreen = () => {
               style={[
                 styles.passwordInputContainer,
                 errors.confirmPassword ? styles.inputError : null,
-                focusedInput === "confirmPassword" ? styles.inputFocused : null,
+                focusedInput === 'confirmPassword' ? styles.inputFocused : null,
               ]}
             >
               <TextInput
@@ -565,7 +565,7 @@ const RegisterScreen = () => {
                 placeholderTextColor="#666666" // Medium gray to match login screen
                 secureTextEntry={!showConfirmPassword}
                 autoComplete="new-password" // Use new-password
-                onFocus={() => setFocusedInput("confirmPassword")}
+                onFocus={() => setFocusedInput('confirmPassword')}
                 onBlur={() => setFocusedInput(null)}
               />
               <TouchableOpacity
@@ -573,7 +573,7 @@ const RegisterScreen = () => {
                 onPress={() => setShowConfirmPassword(!showConfirmPassword)}
               >
                 <Ionicons
-                  name={showConfirmPassword ? "eye-off-outline" : "eye-outline"} // Use outline icons to match login
+                  name={showConfirmPassword ? 'eye-off-outline' : 'eye-outline'} // Use outline icons to match login
                   size={20}
                   color="#AAAAAA" // Light gray to match login
                 />
@@ -586,10 +586,10 @@ const RegisterScreen = () => {
             )}
 
             <Text style={styles.disclaimerText}>
-              By continuing, you agree to our{" "}
+              By continuing, you agree to our{' '}
               <Text
                 style={styles.linkText}
-                onPress={() => console.log("Terms pressed")}
+                onPress={() => console.log('Terms pressed')}
               >
                 terms of service
               </Text>
@@ -616,7 +616,7 @@ const RegisterScreen = () => {
           {/* Footer */}
           <View style={styles.footer}>
             <Text style={styles.footerPrompt}>Already have an account? </Text>
-            <TouchableOpacity onPress={() => router.push("/(auth)/")}>
+            <TouchableOpacity onPress={() => router.push('/(auth)')}>
               <Text style={styles.footerLink}>Sign in here</Text>
             </TouchableOpacity>
           </View>
@@ -631,24 +631,24 @@ const RegisterScreen = () => {
 const maxCardWidth = 450; // Maximum width of the card on larger screens
 
 // Define the brand purple color
-const PURPLE_ACCENT = "#906EF0";
+const PURPLE_ACCENT = '#906EF0';
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#000000", // Dark background to match login
+    backgroundColor: '#000000', // Dark background to match login
   },
   logoContainer: {
     marginBottom: 40,
-    alignItems: "center",
-    justifyContent: "center",
-    width: "100%",
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '100%',
   },
   blurContainer: {
     padding: 30,
     borderRadius: 15,
-    overflow: "hidden",
-    backgroundColor: "rgba(40, 40, 40, 0.7)",
+    overflow: 'hidden',
+    backgroundColor: 'rgba(40, 40, 40, 0.7)',
   },
   logo: {
     width: 150,
@@ -656,18 +656,18 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: "center", // Center content vertically
-    alignItems: "center", // Center content horizontally
+    justifyContent: 'center', // Center content vertically
+    alignItems: 'center', // Center content horizontally
     paddingHorizontal: 16,
     paddingVertical: 40,
   },
   cardContainer: {
-    width: "100%",
+    width: '100%',
     maxWidth: maxCardWidth,
-    backgroundColor: "#121212", // Slightly lighter black for card
+    backgroundColor: '#121212', // Slightly lighter black for card
     borderRadius: 16,
     padding: 24,
-    shadowColor: "#000",
+    shadowColor: '#000',
     shadowOffset: {
       width: 0,
       height: 8,
@@ -678,41 +678,41 @@ const styles = StyleSheet.create({
   },
   headerContainer: {
     marginBottom: 20,
-    alignItems: "center",
+    alignItems: 'center',
   },
   title: {
     fontSize: 28,
-    fontWeight: "bold",
-    color: "#FFFFFF", // White text
+    fontWeight: 'bold',
+    color: '#FFFFFF', // White text
     // fontFamily: 'Roobert-Bold',
   },
   formContainer: {
-    width: "100%",
+    width: '100%',
   },
   label: {
     fontSize: 14,
-    fontWeight: "500",
-    color: "#E5E5E5", // Light gray for dark theme
+    fontWeight: '500',
+    color: '#E5E5E5', // Light gray for dark theme
     marginBottom: 10, // Increased spacing
     marginTop: 10, // Added top margin for spacing between fields
     // fontFamily: 'Roobert-Medium',
   },
   input: {
-    backgroundColor: "#1A1A1A", // Dark gray for input background
+    backgroundColor: '#1A1A1A', // Dark gray for input background
     borderWidth: 1,
-    borderColor: "#333333", // Slightly lighter border
+    borderColor: '#333333', // Slightly lighter border
     borderRadius: 8,
     paddingHorizontal: 16,
     paddingVertical: 12,
     fontSize: 16,
-    color: "#FFFFFF", // White text
+    color: '#FFFFFF', // White text
     marginBottom: 8, // Increased spacing
     // fontFamily: 'Roobert-Regular',
   },
   inputContainer: {
-    backgroundColor: "#1A1A1A", // Dark gray for input background
+    backgroundColor: '#1A1A1A', // Dark gray for input background
     borderWidth: 1,
-    borderColor: "#333333", // Slightly lighter border
+    borderColor: '#333333', // Slightly lighter border
     borderRadius: 8,
     marginBottom: 8, // Increased spacing
   },
@@ -720,17 +720,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     fontSize: 16,
-    color: "#FFFFFF", // White text
+    color: '#FFFFFF', // White text
   },
   inputError: {
-    borderColor: "#FF6B6B", // red color for errors
+    borderColor: '#FF6B6B', // red color for errors
   },
   passwordInputContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#1A1A1A", // Dark gray for input background
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1A1A1A', // Dark gray for input background
     borderWidth: 1,
-    borderColor: "#333333", // Slightly lighter border
+    borderColor: '#333333', // Slightly lighter border
     borderRadius: 8,
     marginBottom: 8, // Increased spacing
   },
@@ -739,7 +739,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     fontSize: 16,
-    color: "#FFFFFF", // White text
+    color: '#FFFFFF', // White text
     // fontFamily: 'Roobert-Regular',
   },
   eyeIcon: {
@@ -747,63 +747,63 @@ const styles = StyleSheet.create({
   },
   disclaimerText: {
     fontSize: 14,
-    color: "#CCCCCC", // Light gray text for dark theme
+    color: '#CCCCCC', // Light gray text for dark theme
     marginTop: 16, // Space above disclaimer
     marginBottom: 24,
-    textAlign: "center",
+    textAlign: 'center',
     // fontFamily: 'Roobert-Regular',
   },
   linkText: {
-    color: "#60A5FA", // Light blue for dark theme
-    fontWeight: "500",
+    color: '#60A5FA', // Light blue for dark theme
+    fontWeight: '500',
     // fontFamily: 'Roobert-Medium',
   },
   button: {
     borderRadius: 8,
     paddingVertical: 14,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   signupButton: {
-    backgroundColor: "#FFFFFF", // White button
+    backgroundColor: '#FFFFFF', // White button
     marginBottom: 24,
   },
   buttonText: {
-    color: "#000000", // Black text on white button
+    color: '#000000', // Black text on white button
     fontSize: 16,
-    fontWeight: "600",
+    fontWeight: '600',
     // fontFamily: 'Roobert-Bold',
   },
   footer: {
     marginTop: 20,
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   footerPrompt: {
     fontSize: 14,
-    color: "#CCCCCC", // Light gray text for dark theme
+    color: '#CCCCCC', // Light gray text for dark theme
     // fontFamily: 'Roobert-Regular',
   },
   footerLink: {
     fontSize: 14,
-    color: "#60A5FA", // Light blue for dark theme
-    fontWeight: "500",
+    color: '#60A5FA', // Light blue for dark theme
+    fontWeight: '500',
     marginLeft: 4,
     // fontFamily: 'Roobert-Medium',
   },
   errorTextInline: {
-    color: "#FF6B6B", // Red for dark theme
+    color: '#FF6B6B', // Red for dark theme
     fontSize: 12,
     marginTop: 4, // Space below input
     marginBottom: 16, // Increased space before next label
     // fontFamily: 'Roobert-Regular',
   },
   errorTextGeneral: {
-    color: "#FF6B6B", // Red for dark theme
+    color: '#FF6B6B', // Red for dark theme
     fontSize: 14,
     marginBottom: 16,
-    textAlign: "center",
+    textAlign: 'center',
     // fontFamily: 'Roobert-Regular',
   },
   // Purple focus state for inputs
@@ -813,29 +813,29 @@ const styles = StyleSheet.create({
   },
   // Password requirements styles
   requirementsContainer: {
-    backgroundColor: "#1A1A1A",
+    backgroundColor: '#1A1A1A',
     borderRadius: 8,
     padding: 12,
     marginBottom: 16,
   },
   requirementsTitle: {
-    color: "#FFFFFF",
+    color: '#FFFFFF',
     fontSize: 14,
-    fontWeight: "500",
+    fontWeight: '500',
     marginBottom: 8,
   },
   requirementRow: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     marginBottom: 6,
   },
   requirementText: {
-    color: "#AAAAAA",
+    color: '#AAAAAA',
     fontSize: 12,
     marginLeft: 8,
   },
   requirementMet: {
-    color: "#10B981", // Green color for met requirements
+    color: '#10B981', // Green color for met requirements
   },
 });
 

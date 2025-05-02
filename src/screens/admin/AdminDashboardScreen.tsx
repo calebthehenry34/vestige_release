@@ -1,5 +1,13 @@
-import React, { useEffect, useState, createContext, useContext } from 'react';
-import { View, StyleSheet, ActivityIndicator, Text, Switch, TouchableOpacity, ScrollView, useColorScheme } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import {
+  View,
+  StyleSheet,
+  ActivityIndicator,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  useColorScheme,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import adminService from '../../services/adminService';
@@ -69,28 +77,30 @@ const AdminDashboardScreen: React.FC = () => {
       try {
         setIsLoading(true);
         setError(null);
-        
+
         // Try to fetch analytics to validate admin rights
         await adminService.getAnalytics();
-        
+
         setIsLoading(false);
       } catch (err: any) {
         setIsLoading(false);
-        
+
         // Handle different error types
         let errorMessage = 'Failed to initialize admin dashboard';
-        
+
         if (err.response) {
           // Handle specific HTTP errors
           switch (err.response.status) {
             case 401:
-              errorMessage = 'Authentication failed. Please log out and log in again.';
+              errorMessage =
+                'Authentication failed. Please log out and log in again.';
               break;
             case 403:
               errorMessage = 'You do not have admin privileges.';
               break;
             case 404:
-              errorMessage = 'Admin API endpoint not found. Please verify server configuration.';
+              errorMessage =
+                'Admin API endpoint not found. Please verify server configuration.';
               break;
             default:
               errorMessage = `Server error: ${err.response.status}`;
@@ -98,7 +108,7 @@ const AdminDashboardScreen: React.FC = () => {
         } else if (err.message) {
           errorMessage = err.message;
         }
-        
+
         setError(errorMessage);
         console.error('Admin dashboard initialization error:', err);
       }
@@ -106,7 +116,6 @@ const AdminDashboardScreen: React.FC = () => {
 
     initializeAdminService();
   }, []);
-
 
   const renderTabContent = () => {
     // Render the appropriate tab content based on the active tab
@@ -131,33 +140,35 @@ const AdminDashboardScreen: React.FC = () => {
   const retryInitialization = () => {
     // Reset error state and try again
     setError(null);
-    
+
     // Initialize admin service and fetch data
     const initializeAdminService = async () => {
       try {
         setIsLoading(true);
-        
+
         // Try to fetch analytics to validate admin rights
         await adminService.getAnalytics();
-        
+
         setIsLoading(false);
       } catch (err: any) {
         setIsLoading(false);
-        
+
         // Handle different error types
         let errorMessage = 'Failed to initialize admin dashboard';
-        
+
         if (err.response) {
           // Handle specific HTTP errors
           switch (err.response.status) {
             case 401:
-              errorMessage = 'Authentication failed. Please log out and log in again.';
+              errorMessage =
+                'Authentication failed. Please log out and log in again.';
               break;
             case 403:
               errorMessage = 'You do not have admin privileges.';
               break;
             case 404:
-              errorMessage = 'Admin API endpoint not found. Please verify server configuration.';
+              errorMessage =
+                'Admin API endpoint not found. Please verify server configuration.';
               break;
             default:
               errorMessage = `Server error: ${err.response.status}`;
@@ -165,7 +176,7 @@ const AdminDashboardScreen: React.FC = () => {
         } else if (err.message) {
           errorMessage = err.message;
         }
-        
+
         setError(errorMessage);
         console.error('Admin dashboard retry error:', err);
       }
@@ -178,7 +189,9 @@ const AdminDashboardScreen: React.FC = () => {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={[styles.loadingText, { color: colors.text }]}>Loading admin dashboard...</Text>
+        <Text style={[styles.loadingText, { color: colors.text }]}>
+          Loading admin dashboard...
+        </Text>
       </View>
     );
   }
@@ -188,22 +201,36 @@ const AdminDashboardScreen: React.FC = () => {
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         <View style={styles.errorContainer}>
           <Ionicons name="alert-circle" size={48} color={colors.danger} />
-          <Text style={[styles.errorText, { color: colors.danger }]}>Error</Text>
-          <Text style={[styles.errorMessage, { color: colors.text }]}>{error}</Text>
-          
+          <Text style={[styles.errorText, { color: colors.danger }]}>
+            Error
+          </Text>
+          <Text style={[styles.errorMessage, { color: colors.text }]}>
+            {error}
+          </Text>
+
           <TouchableOpacity
             style={[styles.retryButton, { backgroundColor: colors.primary }]}
             onPress={retryInitialization}
           >
             <Text style={styles.retryButtonText}>Retry Connection</Text>
           </TouchableOpacity>
-          
+
           <View style={styles.errorTipsContainer}>
-            <Text style={[styles.errorTipsTitle, { color: colors.text }]}>Troubleshooting Tips:</Text>
-            <Text style={[styles.errorTipsText, { color: colors.text }]}>• Verify you have admin privileges</Text>
-            <Text style={[styles.errorTipsText, { color: colors.text }]}>• Try logging out and logging back in</Text>
-            <Text style={[styles.errorTipsText, { color: colors.text }]}>• Check your internet connection</Text>
-            <Text style={[styles.errorTipsText, { color: colors.text }]}>• Verify the API server is running</Text>
+            <Text style={[styles.errorTipsTitle, { color: colors.text }]}>
+              Troubleshooting Tips:
+            </Text>
+            <Text style={[styles.errorTipsText, { color: colors.text }]}>
+              • Verify you have admin privileges
+            </Text>
+            <Text style={[styles.errorTipsText, { color: colors.text }]}>
+              • Try logging out and logging back in
+            </Text>
+            <Text style={[styles.errorTipsText, { color: colors.text }]}>
+              • Check your internet connection
+            </Text>
+            <Text style={[styles.errorTipsText, { color: colors.text }]}>
+              • Verify the API server is running
+            </Text>
           </View>
         </View>
       </View>
@@ -211,31 +238,50 @@ const AdminDashboardScreen: React.FC = () => {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: colors.background }]}
+    >
       <View style={styles.header}>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>Admin Dashboard</Text>
+        <Text style={[styles.headerTitle, { color: colors.text }]}>
+          Admin Dashboard
+        </Text>
       </View>
-      
-      <View style={[styles.tabBar, { backgroundColor: colors.tabBar, borderBottomColor: colors.border }]}>
+
+      <View
+        style={[
+          styles.tabBar,
+          { backgroundColor: colors.tabBar, borderBottomColor: colors.border },
+        ]}
+      >
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          {tabs.map(tab => (
+          {tabs.map((tab) => (
             <TouchableOpacity
               key={tab.key}
               style={[
                 styles.tabItem,
-                activeTab === tab.key && { borderBottomColor: colors.primary, borderBottomWidth: 2 }
+                activeTab === tab.key && {
+                  borderBottomColor: colors.primary,
+                  borderBottomWidth: 2,
+                },
               ]}
               onPress={() => setActiveTab(tab.key)}
             >
               <Ionicons
                 name={tab.icon as any}
-                color={activeTab === tab.key ? colors.tabActive : colors.tabInactive}
+                color={
+                  activeTab === tab.key ? colors.tabActive : colors.tabInactive
+                }
                 size={20}
               />
               <Text
                 style={[
                   styles.tabLabel,
-                  { color: activeTab === tab.key ? colors.tabActive : colors.tabInactive }
+                  {
+                    color:
+                      activeTab === tab.key
+                        ? colors.tabActive
+                        : colors.tabInactive,
+                  },
                 ]}
               >
                 {tab.title}
@@ -244,14 +290,11 @@ const AdminDashboardScreen: React.FC = () => {
           ))}
         </ScrollView>
       </View>
-      
-      <View style={styles.tabContent}>
-        {renderTabContent()}
-      </View>
+
+      <View style={styles.tabContent}>{renderTabContent()}</View>
     </SafeAreaView>
   );
 };
-
 
 const styles = StyleSheet.create({
   container: {
