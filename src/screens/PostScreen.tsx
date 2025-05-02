@@ -23,20 +23,11 @@ import {
   KeyboardAvoidingView,
   ImageLoadEventData, // Import ImageLoadEventData
 } from 'react-native';
-import {
-  MaterialCommunityIcons,
-  Ionicons,
-  AntDesign,
-} from '@expo/vector-icons';
+import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import LottieView from 'lottie-react-native';
 import SocialMediaPlayer from '../components/Post/SocialMediaPlayer';
 import { extractSocialMediaContent } from '../utils/socialMediaUtils';
-import { RouteProp } from '@react-navigation/native';
-import { router, useLocalSearchParams, useRouter } from 'expo-router'; // Import useRouter
-import {
-  MainStackParamList,
-  MainStackNavigationProp,
-} from '../types/navigation';
+import { router, useLocalSearchParams } from 'expo-router'; // Import useRouter
 import {
   Post,
   Comment,
@@ -1132,7 +1123,7 @@ const PostScreen: React.FC<Props> = ({}) => {
               onPress={
                 () =>
                   router.push(
-                    `/(app)/(settings)/profile?userId=${post.user._id}`
+                    `/(app)/(stacks)/(tabs)/profile?userId=${post.user._id}`
                   )
                 // navigation.navigate('Profile', { userId: post.user._id })
               }
@@ -1540,7 +1531,7 @@ const PostScreen: React.FC<Props> = ({}) => {
                       const username = userTag.substring(1);
                       // Navigate to the user's profile by username
                       router.push(
-                        `/(app)/(settings)/profile?userId=${username}`
+                        `/(app)/(stacks)/(tabs)/profile?userId=${username}`
                       );
                     },
                   },
@@ -1782,7 +1773,9 @@ const PostScreen: React.FC<Props> = ({}) => {
                               // }
                               // Navigate back and refresh feed
                               router.back();
-                              router.push('/(app)/(tabs)?refresh=true');
+                              router.push(
+                                '/(app)/(stacks)/(tabs)?refresh=true'
+                              );
                             } catch (error) {
                               console.error('Failed to delete post:', error);
                               Alert.alert('Error', 'Failed to delete post');

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -9,17 +9,17 @@ import {
   ScrollView,
 } from 'react-native';
 import { Text, Icon } from '@rneui/themed';
-import { useTheme } from '../context/ThemeContext';
-import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
 import { format } from 'date-fns';
-import postService from '../services/postService';
-import { MainStackScreenProps } from '../types/navigation';
-import { titleCase } from '../utils/textUtils';
+import postService from '../../services/postService';
+import { MainStackScreenProps } from '../../types/navigation';
+import { titleCase } from '../../utils/textUtils';
 import { router } from 'expo-router';
 
 type Props = MainStackScreenProps<'MicroblogCreator'>;
 
-const MicroblogCreatorScreen = ({ navigation }: Props) => {
+const MicroblogCreatorScreen = () => {
   const { themeMode } = useTheme();
   const { user } = useAuth();
   const isDark = themeMode === 'dark';
@@ -95,6 +95,7 @@ const MicroblogCreatorScreen = ({ navigation }: Props) => {
   const styles = StyleSheet.create({
     container: {
       flex: 1,
+
       backgroundColor: isDark ? '#000000' : '#FFFFFF',
     },
     header: {
@@ -193,7 +194,7 @@ const MicroblogCreatorScreen = ({ navigation }: Props) => {
     >
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
+          <TouchableOpacity onPress={() => router.back()}>
             <Icon
               name="close"
               type="material-community"

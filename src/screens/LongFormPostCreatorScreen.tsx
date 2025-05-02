@@ -331,7 +331,7 @@ const LongFormPostCreatorScreen = () => {
 
     return (
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        style={{ flex: 1, paddingTop: 34 }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
       >
@@ -458,7 +458,7 @@ const LongFormPostCreatorScreen = () => {
 
     return (
       <>
-        <View style={styles.header}>
+        <View style={[styles.header, { marginTop: 34 }]}>
           <View style={styles.headerLeft}>
             <TouchableOpacity onPress={() => setCurrentScreen(Screen.Content)}>
               <Icon
