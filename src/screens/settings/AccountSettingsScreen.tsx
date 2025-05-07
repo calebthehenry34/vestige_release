@@ -10,6 +10,7 @@ import {
   Platform,
   Modal,
   Animated,
+  Switch,
 } from 'react-native'; // Added Platform, Modal
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -19,7 +20,6 @@ import {
 import { useTheme } from '../../context/ThemeContext';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon } from '@rneui/themed';
-import SwitchToggle from 'react-native-switch-toggle'; // Import SwitchToggle
 import { useSettings } from '../../context/SettingsContext';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
@@ -477,16 +477,15 @@ const AccountSettingsScreen = () => {
                 Dark Mode
               </Text>
               <View style={styles.settingControl}>
-                <SwitchToggle
-                  switchOn={isDarkMode}
-                  onPress={handleToggleTheme}
-                  circleColorOff="#FFFFFF"
-                  circleColorOn="#FFFFFF"
-                  backgroundColorOn="#ae25c3"
-                  backgroundColorOff={isDarkMode ? '#71717A' : '#E5E5E5'}
-                  containerStyle={styles.switchContainer}
-                  circleStyle={styles.switchCircle}
-                  duration={300}
+                <Switch
+                  value={isDarkMode}
+                  onValueChange={handleToggleTheme}
+                  trackColor={{
+                    false: isDarkMode ? '#71717A' : '#E5E5E5',
+                    true: '#ae25c3',
+                  }}
+                  thumbColor="#FFFFFF"
+                  ios_backgroundColor={isDarkMode ? '#71717A' : '#E5E5E5'}
                 />
               </View>
             </View>
@@ -523,16 +522,15 @@ const AccountSettingsScreen = () => {
                 Show Followers Modal
               </Text>
               <View style={styles.settingControl}>
-                <SwitchToggle
-                  switchOn={localShowFollowersModal}
-                  onPress={handleToggleFollowersModal}
-                  circleColorOff="#FFFFFF"
-                  circleColorOn="#FFFFFF"
-                  backgroundColorOn="#ae25c3"
-                  backgroundColorOff={isDarkMode ? '#71717A' : '#E5E5E5'}
-                  containerStyle={styles.switchContainer}
-                  circleStyle={styles.switchCircle}
-                  duration={300}
+                <Switch
+                  value={localShowFollowersModal}
+                  onValueChange={handleToggleFollowersModal}
+                  trackColor={{
+                    false: isDarkMode ? '#71717A' : '#E5E5E5',
+                    true: '#ae25c3',
+                  }}
+                  thumbColor="#FFFFFF"
+                  ios_backgroundColor={isDarkMode ? '#71717A' : '#E5E5E5'}
                 />
               </View>
             </View>
@@ -558,16 +556,15 @@ const AccountSettingsScreen = () => {
                 Show Likes Modal
               </Text>
               <View style={styles.settingControl}>
-                <SwitchToggle
-                  switchOn={localShowLikesModal}
-                  onPress={handleToggleLikesModal}
-                  circleColorOff="#FFFFFF"
-                  circleColorOn="#FFFFFF"
-                  backgroundColorOn="#ae25c3"
-                  backgroundColorOff={isDarkMode ? '#71717A' : '#E5E5E5'}
-                  containerStyle={styles.switchContainer}
-                  circleStyle={styles.switchCircle}
-                  duration={300}
+                <Switch
+                  value={localShowLikesModal}
+                  onValueChange={handleToggleLikesModal}
+                  trackColor={{
+                    false: isDarkMode ? '#71717A' : '#E5E5E5',
+                    true: '#ae25c3',
+                  }}
+                  thumbColor="#FFFFFF"
+                  ios_backgroundColor={isDarkMode ? '#71717A' : '#E5E5E5'}
                 />
               </View>
             </View>
@@ -715,21 +712,20 @@ const AccountSettingsScreen = () => {
               </Text>
               <View style={styles.settingControl}>
                 <View style={{ opacity: 0.7 }}>
-                  <SwitchToggle
-                    switchOn={false}
-                    onPress={() =>
+                  <Switch
+                    value={false}
+                    onValueChange={() =>
                       Alert.alert(
                         'Coming Soon',
                         'Private profiles will be available in a future update.'
                       )
                     }
-                    circleColorOff="#FFFFFF"
-                    circleColorOn="#FFFFFF"
-                    backgroundColorOn="#ae25c3"
-                    backgroundColorOff={isDarkMode ? '#3F3F46' : '#D4D4D8'}
-                    containerStyle={styles.switchContainer}
-                    circleStyle={styles.switchCircle}
-                    duration={300}
+                    trackColor={{
+                      false: isDarkMode ? '#3F3F46' : '#D4D4D8',
+                      true: '#ae25c3',
+                    }}
+                    thumbColor="#FFFFFF"
+                    ios_backgroundColor={isDarkMode ? '#3F3F46' : '#D4D4D8'}
                   />
                 </View>
               </View>
@@ -998,17 +994,6 @@ const styles = StyleSheet.create({
     marginTop: 20,
     fontSize: 16,
     fontFamily: 'Roobert-Regular',
-  },
-  switchContainer: {
-    width: 48,
-    height: 24,
-    borderRadius: 12,
-    padding: 2,
-  },
-  switchCircle: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
   },
   modalOverlay: {
     flex: 1,
