@@ -2,13 +2,11 @@
 import { View, Text, StyleSheet, FlatList, KeyboardAvoidingView, Platform, TouchableOpacity } from 'react-native'; // Removed TextInput
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../../context/ThemeContext';
-import { useAuth } from '../../../context/AuthContext'; // Import useAuth
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { MainStackParamList } from '../../../types/navigation'; // Assuming chat screens will be in MainStack
 import { Feather } from '@expo/vector-icons'; // For back/send icons
 import MessageBubble from '../components/MessageBubble'; // Import MessageBubble
 import MessageInput from '../components/MessageInput'; // Import MessageInput
 import TypingIndicator from '../components/TypingIndicator'; // Import TypingIndicator
+import { useAuth } from '@/src/context/AuthContext';
 
 // TODO: Define ChatScreenProps using route params (chatId, userName)
 // type ChatScreenProps = NativeStackScreenProps<MainStackParamList, 'Chat'>;
