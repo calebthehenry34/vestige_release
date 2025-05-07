@@ -1,4 +1,3 @@
-
 import { Platform, Image, ImageSourcePropType } from 'react-native';
 import { MediaItem } from '../types/post';
 import * as FileSystem from 'expo-file-system';
@@ -8,10 +7,10 @@ import { getApiUrl, getImageUrl } from '../config/config';
 
 // Define the standard aspect ratios supported by the platform
 export const SUPPORTED_ASPECT_RATIOS = {
-  LANDSCAPE_WIDESCREEN: 16 / 9,  // 16:9
-  PORTRAIT_WIDESCREEN: 9 / 16,   // 9:16
-  PORTRAIT_CLASSIC: 4 / 5,       // 4:5
-  PORTRAIT_TALL: 7 / 12          // 7:12
+  LANDSCAPE_WIDESCREEN: 16 / 9, // 16:9
+  PORTRAIT_WIDESCREEN: 9 / 16, // 9:16
+  PORTRAIT_CLASSIC: 4 / 5, // 4:5
+  PORTRAIT_TALL: 7 / 12, // 7:12
 };
 
 // Format for display purposes
@@ -19,17 +18,17 @@ export const SUPPORTED_ASPECT_RATIOS_DISPLAY = {
   LANDSCAPE_WIDESCREEN: '16:9',
   PORTRAIT_WIDESCREEN: '9:16',
   PORTRAIT_CLASSIC: '4:5',
-  PORTRAIT_TALL: '7:12'
+  PORTRAIT_TALL: '7:12',
 };
 
 // Import our enhanced image service
-import { 
-  enhancedImageService, 
-  loadImage, 
-  prefetchImages as servicePrefetchImages, 
+import {
+  enhancedImageService,
+  loadImage,
+  prefetchImages as servicePrefetchImages,
   getImageDimensions,
   ImagePriority,
-  ImageType
+  ImageType,
 } from './EnhancedImageService';
 
 // Import necessary config values and the helper
@@ -72,7 +71,10 @@ const getBestMediaUrl = (mediaItem: MediaItem): string => {
     return getImageUrl(mediaItem.url);
   }
 
-  console.warn('[getBestMediaUrl] No suitable URL found for media item:', mediaItem);
+  console.warn(
+    '[getBestMediaUrl] No suitable URL found for media item:',
+    mediaItem
+  );
   return ''; // Return empty if no URL found
 };
 
@@ -99,18 +101,27 @@ export function getMediaUrl(input: MediaItem | string): string {
       // Check if it's a full HTTP/HTTPS URL
       if (input.startsWith('http://') || input.startsWith('https://')) {
         // Check if it's an S3 URL from our bucket that should be converted to CloudFront
-        const s3Pattern = new RegExp(`https://${config.S3_BUCKET}\\.s3\\.[^./]+\\.amazonaws\\.com/`);
-        const isConvertibleS3Url = config.CLOUDFRONT_URL && s3Pattern.test(input);
+        const s3Pattern = new RegExp(
+          `https://${config.S3_BUCKET}\\.s3\\.[^./]+\\.amazonaws\\.com/`
+        );
+        const isConvertibleS3Url =
+          config.CLOUDFRONT_URL && s3Pattern.test(input);
 
         if (isConvertibleS3Url) {
           try {
             const url = new URL(input);
             const key = url.pathname.replace(/^\//, ''); // Extract the object key
-            console.log(`[getMediaUrl] Detected S3 URL (${input}), converting to CloudFront using key: ${key}`);
+            console.log(
+              `[getMediaUrl] Detected S3 URL (${input}), converting to CloudFront using key: ${key}`
+            );
             // Use the config helper to get the proper CloudFront URL with params
             return configGetImageUrl(key);
           } catch (e) {
-            console.warn('[getMediaUrl] Failed to parse/convert S3 URL, returning original:', input, e);
+            console.warn(
+              '[getMediaUrl] Failed to parse/convert S3 URL, returning original:',
+              input,
+              e
+            );
             return input; // Fallback to the original S3 URL if conversion fails
           }
         } else {
@@ -119,24 +130,30 @@ export function getMediaUrl(input: MediaItem | string): string {
         }
       } else {
         // If it's not a full URL, assume it's a key and use the config helper
-        console.log(`[getMediaUrl] Input is not a full URL, treating as key: ${input}`);
+        console.log(
+          `[getMediaUrl] Input is not a full URL, treating as key: ${input}`
+        );
         return configGetImageUrl(input);
       }
     }
     // Handle MediaItem input
     else if (input && typeof input === 'object') {
-       // If input is null or undefined (already checked by typeof string)
-       if (!input) {
-         console.log('[getMediaUrl] Received null/undefined MediaItem input.');
-         return '';
-       }
+      // If input is null or undefined (already checked by typeof string)
+      if (!input) {
+        console.log('[getMediaUrl] Received null/undefined MediaItem input.');
+        return '';
+      }
       // Get the best available URL from the MediaItem object
       console.log('[getMediaUrl] Input is MediaItem, getting best URL.');
       return getBestMediaUrl(input);
     }
     // Handle invalid input type
     else {
-      console.warn('[getMediaUrl] Received invalid input type:', typeof input, input);
+      console.warn(
+        '[getMediaUrl] Received invalid input type:',
+        typeof input,
+        input
+      );
       return '';
     }
   } catch (error) {
@@ -148,7 +165,10 @@ export function getMediaUrl(input: MediaItem | string): string {
 /**
  * Preload an image and return its cached path
  */
-export const preloadImage = async (uri: string | null | undefined, retries = 3): Promise<string> => {
+export const preloadImage = async (
+  uri: string | null | undefined,
+  retries = 3
+): Promise<string> => {
   if (!uri) {
     console.warn('[preloadImage] No URI provided');
     return '';
@@ -157,9 +177,9 @@ export const preloadImage = async (uri: string | null | undefined, retries = 3):
   try {
     // Pass through local file URIs
     if (
-      uri.startsWith('file://') || 
-      uri.startsWith('assets-library://') || 
-      uri.startsWith('content://') || 
+      uri.startsWith('file://') ||
+      uri.startsWith('assets-library://') ||
+      uri.startsWith('content://') ||
       uri.startsWith('data:')
     ) {
       // For local files, just check if they exist and return the URI
@@ -174,9 +194,9 @@ export const preloadImage = async (uri: string | null | undefined, retries = 3):
     }
 
     // For remote URLs, use our enhanced image service
-    return await loadImage(uri, { 
+    return await loadImage(uri, {
       priority: ImagePriority.HIGH,
-      forceReload: false 
+      forceReload: false,
     });
   } catch (error) {
     console.error('[preloadImage] Error:', uri, error);
@@ -194,27 +214,36 @@ export const preprocessImage = async (uri: string): Promise<string> => {
       uri,
       platform: Platform.OS,
       isFileUri: uri.startsWith('file://'),
-      length: uri.length
+      length: uri.length,
     });
 
     // Normalize URI based on platform
     let processedUri = uri;
     if (Platform.OS === 'ios' && uri.startsWith('file://')) {
       processedUri = uri.replace('file://', '');
-    } else if (Platform.OS === 'android' && !uri.startsWith('file://') && !uri.startsWith('content://') && !uri.startsWith('data:')) {
+    } else if (
+      Platform.OS === 'android' &&
+      !uri.startsWith('file://') &&
+      !uri.startsWith('content://') &&
+      !uri.startsWith('data:')
+    ) {
       processedUri = `file://${uri}`;
     }
 
     // Check if file exists before processing
-    if (processedUri.startsWith('file://') || (Platform.OS === 'ios' && !processedUri.startsWith('data:'))) {
+    if (
+      processedUri.startsWith('file://') ||
+      (Platform.OS === 'ios' && !processedUri.startsWith('data:'))
+    ) {
       try {
-        const checkUri = Platform.OS === 'ios' && !processedUri.startsWith('file://') 
-          ? `file://${processedUri}` 
-          : processedUri;
-          
+        const checkUri =
+          Platform.OS === 'ios' && !processedUri.startsWith('file://')
+            ? `file://${processedUri}`
+            : processedUri;
+
         const fileInfo = await FileSystem.getInfoAsync(checkUri);
         console.log('[preprocessImage] File check:', fileInfo);
-        
+
         if (!fileInfo.exists) {
           console.error('[preprocessImage] File not found:', checkUri);
           throw new Error('Image file not found');
@@ -230,10 +259,10 @@ export const preprocessImage = async (uri: string): Promise<string> => {
     const result = await manipulateAsync(
       processedUri,
       [], // No manipulations to preserve original image exactly
-      { 
-        format: SaveFormat.JPEG, 
+      {
+        format: SaveFormat.JPEG,
         compress: 1.0, // Maximum quality - no compression at all
-        base64: false
+        base64: false,
         // Note: exif preservation is automatic when not explicitly removed
       }
     );
@@ -242,15 +271,20 @@ export const preprocessImage = async (uri: string): Promise<string> => {
     try {
       const originalInfo = await FileSystem.getInfoAsync(processedUri);
       const newInfo = await FileSystem.getInfoAsync(result.uri);
-      const originalSize = originalInfo.exists ? (originalInfo as any).size || 0 : 0;
+      const originalSize = originalInfo.exists
+        ? (originalInfo as any).size || 0
+        : 0;
       const newSize = newInfo.exists ? (newInfo as any).size || 0 : 0;
       console.log('[preprocessImage] File info comparison:', {
         original: originalSize,
         new: newSize,
-        ratio: originalSize > 0 ? newSize / originalSize : 1
+        ratio: originalSize > 0 ? newSize / originalSize : 1,
       });
     } catch (sizeError) {
-      console.warn('[preprocessImage] Could not get file size info:', sizeError);
+      console.warn(
+        '[preprocessImage] Could not get file size info:',
+        sizeError
+      );
     }
 
     // Verify the result file exists and has content
@@ -266,7 +300,8 @@ export const preprocessImage = async (uri: string): Promise<string> => {
 
     console.log('[preprocessImage] Successfully processed:', {
       input: uri.substring(0, 50) + (uri.length > 50 ? '...' : ''),
-      output: result.uri.substring(0, 50) + (result.uri.length > 50 ? '...' : '')
+      output:
+        result.uri.substring(0, 50) + (result.uri.length > 50 ? '...' : ''),
     });
 
     return result.uri;
@@ -275,7 +310,7 @@ export const preprocessImage = async (uri: string): Promise<string> => {
       error,
       message: error instanceof Error ? error.message : 'Unknown error',
       uri: uri.substring(0, 50) + (uri.length > 50 ? '...' : ''),
-      platform: Platform.OS
+      platform: Platform.OS,
     });
     throw error;
   }
@@ -292,30 +327,38 @@ export const preprocessImageWithAspectRatio = async (
 ): Promise<string> => {
   try {
     onProgress?.(0.1);
-    
+
     // Log the input parameters for debugging
     console.log('[preprocessImageWithAspectRatio] Inputs:', {
       uri: uri.substring(0, 50) + (uri.length > 50 ? '...' : ''),
       targetAspectRatio,
-      maxDimension
+      maxDimension,
     });
-    
+
     // First get accurate dimensions of the input image
     const dimensions = await getImageDimensions(uri);
-    console.log('[preprocessImageWithAspectRatio] Original dimensions:', dimensions);
-    
+    console.log(
+      '[preprocessImageWithAspectRatio] Original dimensions:',
+      dimensions
+    );
+
     onProgress?.(0.2);
-    
+
     // Check if the image metadata has Pintura crop information
     // This would typically be stored in EXIF data, but for our implementation
     // we'll assume Pintura already gave us the properly cropped image
     // and we just need to maintain the quality and aspect ratio
-    
+
     // Normalize URI for platform differences
     let processedUri = uri;
     if (Platform.OS === 'ios' && uri.startsWith('file://')) {
       processedUri = uri.replace('file://', '');
-    } else if (Platform.OS === 'android' && !uri.startsWith('file://') && !uri.startsWith('content://') && !uri.startsWith('data:')) {
+    } else if (
+      Platform.OS === 'android' &&
+      !uri.startsWith('file://') &&
+      !uri.startsWith('content://') &&
+      !uri.startsWith('data:')
+    ) {
       processedUri = `file://${uri}`;
     }
 
@@ -324,34 +367,36 @@ export const preprocessImageWithAspectRatio = async (
     const imageRatio = width / height;
     let targetWidth = width;
     let targetHeight = height;
-    
+
     onProgress?.(0.3);
-    
+
     // Only resize if the image exceeds max dimensions, otherwise preserve original resolution
     if (width > maxDimension || height > maxDimension) {
       // Determine which dimension is limiting and scale accordingly
       const scale = maxDimension / Math.max(width, height);
       targetWidth = Math.round(width * scale);
       targetHeight = Math.round(height * scale);
-      
+
       console.log('[preprocessImageWithAspectRatio] Resizing to:', {
         targetWidth,
         targetHeight,
-        scale
+        scale,
       });
     } else {
-      console.log('[preprocessImageWithAspectRatio] No resize needed, keeping original dimensions');
+      console.log(
+        '[preprocessImageWithAspectRatio] No resize needed, keeping original dimensions'
+      );
     }
-    
+
     // Perform high-quality resize if needed
     let resizedImageUri = processedUri;
     if (targetWidth !== width || targetHeight !== height) {
       const resizedImage = await manipulateAsync(
         processedUri,
         [{ resize: { width: targetWidth, height: targetHeight } }],
-        { 
-          compress: 1.0,  // No compression
-          format: SaveFormat.JPEG
+        {
+          compress: 1.0, // No compression
+          format: SaveFormat.JPEG,
           // Metadata preserved by default
         }
       );
@@ -360,22 +405,25 @@ export const preprocessImageWithAspectRatio = async (
     } else {
       onProgress?.(0.5);
     }
-    
+
     // Now determine whether we need to crop to match the target aspect ratio
     // Only crop if the current aspect ratio is significantly different
     const ASPECT_RATIO_TOLERANCE = 0.02; // Allow 2% difference
     let finalImageUri = resizedImageUri;
-    
+
     if (Math.abs(imageRatio - targetAspectRatio) > ASPECT_RATIO_TOLERANCE) {
-      console.log('[preprocessImageWithAspectRatio] Aspect ratio adjustment needed:', {
-        current: imageRatio,
-        target: targetAspectRatio,
-        difference: Math.abs(imageRatio - targetAspectRatio)
-      });
-      
+      console.log(
+        '[preprocessImageWithAspectRatio] Aspect ratio adjustment needed:',
+        {
+          current: imageRatio,
+          target: targetAspectRatio,
+          difference: Math.abs(imageRatio - targetAspectRatio),
+        }
+      );
+
       // Calculate crop dimensions to achieve target aspect ratio
       let cropWidth, cropHeight, cropX, cropY;
-      
+
       if (imageRatio > targetAspectRatio) {
         // Image too wide - crop width
         cropHeight = targetHeight;
@@ -389,96 +437,116 @@ export const preprocessImageWithAspectRatio = async (
         cropX = 0;
         cropY = (targetHeight - cropHeight) / 2; // Center vertically
       }
-      
+
       console.log('[preprocessImageWithAspectRatio] Cropping to:', {
         cropX,
         cropY,
         cropWidth,
-        cropHeight
+        cropHeight,
       });
-      
+
       // Ensure all crop values are definitely numbers (not undefined)
       const safeCropX = typeof cropX === 'number' ? cropX : 0;
       const safeCropY = typeof cropY === 'number' ? cropY : 0;
-      const safeCropWidth = typeof cropWidth === 'number' ? cropWidth : targetWidth;
-      const safeCropHeight = typeof cropHeight === 'number' ? cropHeight : targetHeight;
-      
+      const safeCropWidth =
+        typeof cropWidth === 'number' ? cropWidth : targetWidth;
+      const safeCropHeight =
+        typeof cropHeight === 'number' ? cropHeight : targetHeight;
+
       // Perform precision cropping
       const croppedImage = await manipulateAsync(
         resizedImageUri,
-        [{ 
-          crop: { 
-            originX: safeCropX, 
-            originY: safeCropY, 
-            width: safeCropWidth, 
-            height: safeCropHeight 
-          } 
-        }],
-        { 
-          compress: 1.0,    // No compression
-          format: SaveFormat.JPEG
+        [
+          {
+            crop: {
+              originX: safeCropX,
+              originY: safeCropY,
+              width: safeCropWidth,
+              height: safeCropHeight,
+            },
+          },
+        ],
+        {
+          compress: 1.0, // No compression
+          format: SaveFormat.JPEG,
           // Metadata preserved by default
         }
       );
       finalImageUri = croppedImage.uri;
-      
+
       onProgress?.(0.7);
-      
+
       // Clean up intermediate file if it was created
       if (resizedImageUri !== processedUri) {
         try {
           await FileSystem.deleteAsync(resizedImageUri, { idempotent: true });
         } catch (cleanupError) {
-          console.warn('[preprocessImageWithAspectRatio] Cleanup error:', cleanupError);
+          console.warn(
+            '[preprocessImageWithAspectRatio] Cleanup error:',
+            cleanupError
+          );
           // Non-fatal, continue processing
         }
       }
     } else {
-      console.log('[preprocessImageWithAspectRatio] No crop needed, aspect ratio within tolerance');
+      console.log(
+        '[preprocessImageWithAspectRatio] No crop needed, aspect ratio within tolerance'
+      );
       onProgress?.(0.7);
     }
-    
+
     // Apply final high-quality processing pass to ensure maximum quality
     const finalImage = await manipulateAsync(
       finalImageUri,
       [], // No manipulations - this is just to ensure highest quality output
-      { 
-        compress: 1.0,     // No compression - maximum quality  
-        format: SaveFormat.JPEG
+      {
+        compress: 1.0, // No compression - maximum quality
+        format: SaveFormat.JPEG,
         // Metadata preserved by default
       }
     );
-    
+
     // Clean up the penultimate file if it was created and is different
     if (finalImageUri !== processedUri && finalImageUri !== resizedImageUri) {
       try {
         await FileSystem.deleteAsync(finalImageUri, { idempotent: true });
       } catch (cleanupError) {
-        console.warn('[preprocessImageWithAspectRatio] Final cleanup error:', cleanupError);
+        console.warn(
+          '[preprocessImageWithAspectRatio] Final cleanup error:',
+          cleanupError
+        );
         // Non-fatal, continue processing
       }
     }
-    
+
     // Verify the final image has content
     try {
       const fileInfo = await FileSystem.getInfoAsync(finalImage.uri);
-      console.log('[preprocessImageWithAspectRatio] Final image info:', fileInfo);
-      
+      console.log(
+        '[preprocessImageWithAspectRatio] Final image info:',
+        fileInfo
+      );
+
       if (!fileInfo.exists || ((fileInfo as any).size || 0) === 0) {
         throw new Error('Final image file is empty or does not exist');
       }
     } catch (verifyError) {
-      console.warn('[preprocessImageWithAspectRatio] Result verification error:', verifyError);
+      console.warn(
+        '[preprocessImageWithAspectRatio] Result verification error:',
+        verifyError
+      );
     }
-    
+
     onProgress?.(0.9);
-    
+
     // Return the fully processed, maximum quality image
     return finalImage.uri;
   } catch (error) {
     console.error('[preprocessImageWithAspectRatio] Error:', error);
     // Provide a more detailed error for debugging
-    throw new Error(`Image processing failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    throw new Error(
+      `Image processing failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
   }
 };
 
@@ -486,11 +554,11 @@ export const preprocessImageWithAspectRatio = async (
  * Queue an image for background download
  */
 export const queueImageForDownload = (
-  uri: string | null | undefined, 
+  uri: string | null | undefined,
   priority: ImagePriority = ImagePriority.LOW
 ) => {
   if (!uri) return;
-  
+
   enhancedImageService.queueImage(uri, priority);
 };
 
@@ -501,28 +569,36 @@ export const prefetchImages = async (
   uris: (string | undefined | null)[],
   priority: ImagePriority = ImagePriority.LOW
 ): Promise<void> => {
-  const validUris = uris.filter(uri => !!uri) as string[];
+  const validUris = uris.filter((uri) => !!uri) as string[];
   return servicePrefetchImages(validUris, priority);
 };
 
 /**
  * Prefetch profile images with HIGH priority
  */
-export const prefetchProfileImages = async (profileImageUris: (string | undefined | null)[]) => {
+export const prefetchProfileImages = async (
+  profileImageUris: (string | undefined | null)[]
+) => {
   return prefetchImages(profileImageUris, ImagePriority.HIGH);
 };
 
 /**
  * Prefetch explore images with MEDIUM priority
  */
-export const prefetchExploreImages = async (exploreImageUris: (string | undefined | null)[]) => {
+export const prefetchExploreImages = async (
+  exploreImageUris: (string | undefined | null)[]
+) => {
   return prefetchImages(exploreImageUris, ImagePriority.MEDIUM);
 };
 
 /**
  * Create a thumbnail from an image
  */
-export async function createThumbnail(uri: string, maxWidth: number = 300, maxHeight: number = 300): Promise<string> {
+export async function createThumbnail(
+  uri: string,
+  maxWidth: number = 300,
+  maxHeight: number = 300
+): Promise<string> {
   try {
     if (!uri) {
       throw new Error('No URI provided for thumbnail creation');
@@ -531,15 +607,18 @@ export async function createThumbnail(uri: string, maxWidth: number = 300, maxHe
     console.log('[createThumbnail] Creating thumbnail for:', uri);
 
     // Handle file URI based on platform
-    const processedUri = Platform.OS === 'ios' && uri.startsWith('file://') ? uri.replace('file://', '') : uri;
+    const processedUri =
+      Platform.OS === 'ios' && uri.startsWith('file://')
+        ? uri.replace('file://', '')
+        : uri;
 
     // Resize and compress the image for thumbnail
     const result = await ImageManipulator.manipulateAsync(
       processedUri,
       [{ resize: { width: maxWidth, height: maxHeight } }],
-      { 
+      {
         format: ImageManipulator.SaveFormat.JPEG,
-        compress: 1 // Using 90% quality for thumbnails too
+        compress: 1, // Using 90% quality for thumbnails too
       }
     );
 
@@ -549,7 +628,7 @@ export async function createThumbnail(uri: string, maxWidth: number = 300, maxHe
     console.error('[createThumbnail] Error:', {
       error,
       uri,
-      platform: Platform.OS
+      platform: Platform.OS,
     });
     throw error;
   }
@@ -558,7 +637,9 @@ export async function createThumbnail(uri: string, maxWidth: number = 300, maxHe
 /**
  * Ensure an image is loaded and get its dimensions
  */
-export const ensureImageLoaded = async (uri: string | undefined | null): Promise<{ width: number; height: number }> => {
+export const ensureImageLoaded = async (
+  uri: string | undefined | null
+): Promise<{ width: number; height: number }> => {
   try {
     if (!uri) {
       console.warn('[ensureImageLoaded] Called with undefined uri');
@@ -567,9 +648,9 @@ export const ensureImageLoaded = async (uri: string | undefined | null): Promise
 
     // For local resources, use the Image.getSize directly
     if (
-      uri.startsWith('file://') || 
-      uri.startsWith('assets-library://') || 
-      uri.startsWith('content://') || 
+      uri.startsWith('file://') ||
+      uri.startsWith('assets-library://') ||
+      uri.startsWith('content://') ||
       uri.startsWith('data:')
     ) {
       return new Promise<{ width: number; height: number }>((resolve) => {
@@ -579,7 +660,10 @@ export const ensureImageLoaded = async (uri: string | undefined | null): Promise
             resolve({ width, height });
           },
           (error: any) => {
-            console.warn(`[ensureImageLoaded] Failed to get size for local image: ${uri}`, error);
+            console.warn(
+              `[ensureImageLoaded] Failed to get size for local image: ${uri}`,
+              error
+            );
             return resolve({ width: 300, height: 300 });
           }
         );
@@ -630,25 +714,33 @@ export const customPreprocessImageWithPosition = async (
 ): Promise<string> => {
   try {
     onProgress?.(0.1);
-    
+
     console.log('[customPreprocessImageWithPosition] Inputs:', {
       uri: uri.substring(0, 50) + (uri.length > 50 ? '...' : ''),
       targetAspectRatio,
       verticalPosition,
-      maxDimension
+      maxDimension,
     });
-    
+
     // First get accurate dimensions of the input image
     const dimensions = await getImageDimensions(uri);
-    console.log('[customPreprocessImageWithPosition] Original dimensions:', dimensions);
-    
+    console.log(
+      '[customPreprocessImageWithPosition] Original dimensions:',
+      dimensions
+    );
+
     onProgress?.(0.2);
-    
+
     // Normalize URI for platform differences
     let processedUri = uri;
     if (Platform.OS === 'ios' && uri.startsWith('file://')) {
       processedUri = uri.replace('file://', '');
-    } else if (Platform.OS === 'android' && !uri.startsWith('file://') && !uri.startsWith('content://') && !uri.startsWith('data:')) {
+    } else if (
+      Platform.OS === 'android' &&
+      !uri.startsWith('file://') &&
+      !uri.startsWith('content://') &&
+      !uri.startsWith('data:')
+    ) {
       processedUri = `file://${uri}`;
     }
 
@@ -657,34 +749,36 @@ export const customPreprocessImageWithPosition = async (
     const imageRatio = width / height;
     let targetWidth = width;
     let targetHeight = height;
-    
+
     onProgress?.(0.3);
-    
+
     // Only resize if the image exceeds max dimensions, otherwise preserve original resolution
     if (width > maxDimension || height > maxDimension) {
       // Determine which dimension is limiting and scale accordingly
       const scale = maxDimension / Math.max(width, height);
       targetWidth = Math.round(width * scale);
       targetHeight = Math.round(height * scale);
-      
+
       console.log('[customPreprocessImageWithPosition] Resizing to:', {
         targetWidth,
         targetHeight,
-        scale
+        scale,
       });
     } else {
-      console.log('[customPreprocessImageWithPosition] No resize needed, keeping original dimensions');
+      console.log(
+        '[customPreprocessImageWithPosition] No resize needed, keeping original dimensions'
+      );
     }
-    
+
     // Perform high-quality resize if needed
     let resizedImageUri = processedUri;
     if (targetWidth !== width || targetHeight !== height) {
       const resizedImage = await manipulateAsync(
         processedUri,
         [{ resize: { width: targetWidth, height: targetHeight } }],
-        { 
-          compress: 1.0,  // No compression
-          format: SaveFormat.JPEG
+        {
+          compress: 1.0, // No compression
+          format: SaveFormat.JPEG,
           // Metadata preserved by default
         }
       );
@@ -693,27 +787,30 @@ export const customPreprocessImageWithPosition = async (
     } else {
       onProgress?.(0.5);
     }
-    
+
     // Now determine whether we need to crop to match the target aspect ratio
     // Only crop if the current aspect ratio is significantly different
     const ASPECT_RATIO_TOLERANCE = 0.02; // Allow 2% difference
     let finalImageUri = resizedImageUri;
-    
+
     if (Math.abs(imageRatio - targetAspectRatio) > ASPECT_RATIO_TOLERANCE) {
-      console.log('[customPreprocessImageWithPosition] Aspect ratio adjustment needed:', {
-        current: imageRatio,
-        target: targetAspectRatio,
-        difference: Math.abs(imageRatio - targetAspectRatio)
-      });
-      
+      console.log(
+        '[customPreprocessImageWithPosition] Aspect ratio adjustment needed:',
+        {
+          current: imageRatio,
+          target: targetAspectRatio,
+          difference: Math.abs(imageRatio - targetAspectRatio),
+        }
+      );
+
       // Calculate crop dimensions to achieve target aspect ratio
       let cropWidth, cropHeight, cropX, cropY;
-      
+
       if (imageRatio > targetAspectRatio) {
         // Image too wide - crop width
         cropHeight = targetHeight;
         cropWidth = targetHeight * targetAspectRatio;
-        
+
         // For wide images, we handle horizontal positioning
         if (verticalPosition === 0) {
           // Center horizontally by default
@@ -723,44 +820,50 @@ export const customPreprocessImageWithPosition = async (
           const maxOffset = targetWidth - cropWidth;
           // Convert from [-1,1] to [0,1] range
           const normalizedPosition = (verticalPosition + 1) / 2;
-          cropX = Math.max(0, Math.min(maxOffset, normalizedPosition * maxOffset));
+          cropX = Math.max(
+            0,
+            Math.min(maxOffset, normalizedPosition * maxOffset)
+          );
         }
-        
+
         // Top aligned by default for wide images
         cropY = 0;
-        
+
         console.log('[customPreprocessImageWithPosition] Wide image crop:', {
           cropX,
           cropY,
           cropWidth,
           cropHeight,
           verticalPosition,
-          horizontalPosition: verticalPosition
+          horizontalPosition: verticalPosition,
         });
       } else {
         // Image too tall - crop height - this is the critical part
         cropWidth = targetWidth;
         cropHeight = targetWidth / targetAspectRatio;
         cropX = 0; // Always left-aligned for tall images
-        
+
         // Calculate Y origin based on verticalPosition parameter
         // This is the main fix for the positioning issue
         const maxOffset = targetHeight - cropHeight;
-        
+
         if (verticalPosition === 0) {
           // Center crop
           cropY = maxOffset / 2;
         } else {
           // Convert from [-1,1] to [0,1] range for calculation
           const normalizedPosition = (verticalPosition + 1) / 2;
-          
+
           // Apply the vertical position
           // For top (-1): normalizedPosition = 0, so cropY = 0
           // For center (0): normalizedPosition = 0.5, so cropY = maxOffset/2
           // For bottom (1): normalizedPosition = 1, so cropY = maxOffset
-          cropY = Math.max(0, Math.min(maxOffset, normalizedPosition * maxOffset));
+          cropY = Math.max(
+            0,
+            Math.min(maxOffset, normalizedPosition * maxOffset)
+          );
         }
-        
+
         console.log('[customPreprocessImageWithPosition] Tall image crop:', {
           cropX,
           cropY,
@@ -769,107 +872,130 @@ export const customPreprocessImageWithPosition = async (
           originalHeight: targetHeight,
           maxOffset,
           verticalPosition,
-          normalizedPosition: (verticalPosition + 1) / 2
+          normalizedPosition: (verticalPosition + 1) / 2,
         });
-        
+
         // Double check cropY is within valid range
         cropY = Math.max(0, Math.min(targetHeight - cropHeight, cropY));
       }
-      
+
       console.log('[customPreprocessImageWithPosition] Cropping to:', {
         cropX,
         cropY,
         cropWidth,
         cropHeight,
-        verticalPosition
+        verticalPosition,
       });
-      
+
       // Ensure all crop values are definitely numbers (not undefined)
-const safeCropX = typeof cropX === 'number' ? cropX : 0;
-const safeCropY = typeof cropY === 'number' ? cropY : 0;
-const safeCropWidth = typeof cropWidth === 'number' ? cropWidth : targetWidth;
-const safeCropHeight = typeof cropHeight === 'number' ? cropHeight : targetHeight;
+      const safeCropX = typeof cropX === 'number' ? cropX : 0;
+      const safeCropY = typeof cropY === 'number' ? cropY : 0;
+      const safeCropWidth =
+        typeof cropWidth === 'number' ? cropWidth : targetWidth;
+      const safeCropHeight =
+        typeof cropHeight === 'number' ? cropHeight : targetHeight;
 
-console.log('[customPreprocessImageWithPosition] Using safe crop values:', {
-  originalValues: { cropX, cropY, cropWidth, cropHeight },
-  safeValues: { safeCropX, safeCropY, safeCropWidth, safeCropHeight }
-});
+      console.log(
+        '[customPreprocessImageWithPosition] Using safe crop values:',
+        {
+          originalValues: { cropX, cropY, cropWidth, cropHeight },
+          safeValues: { safeCropX, safeCropY, safeCropWidth, safeCropHeight },
+        }
+      );
 
-const croppedImage = await manipulateAsync(
-  resizedImageUri,
-  [{ 
-    crop: { 
-      originX: safeCropX, 
-      originY: safeCropY, 
-      width: safeCropWidth, 
-      height: safeCropHeight 
-    } 
-  }],
-        { 
-          compress: 1.0,    // No compression
-          format: SaveFormat.JPEG
+      const croppedImage = await manipulateAsync(
+        resizedImageUri,
+        [
+          {
+            crop: {
+              originX: safeCropX,
+              originY: safeCropY,
+              width: safeCropWidth,
+              height: safeCropHeight,
+            },
+          },
+        ],
+        {
+          compress: 1.0, // No compression
+          format: SaveFormat.JPEG,
           // Metadata preserved by default
         }
       );
       finalImageUri = croppedImage.uri;
-      
+
       onProgress?.(0.7);
-      
+
       // Clean up intermediate file if it was created
       if (resizedImageUri !== processedUri) {
         try {
           await FileSystem.deleteAsync(resizedImageUri, { idempotent: true });
         } catch (cleanupError) {
-          console.warn('[customPreprocessImageWithPosition] Cleanup error:', cleanupError);
+          console.warn(
+            '[customPreprocessImageWithPosition] Cleanup error:',
+            cleanupError
+          );
           // Non-fatal, continue processing
         }
       }
     } else {
-      console.log('[customPreprocessImageWithPosition] No crop needed, aspect ratio within tolerance');
+      console.log(
+        '[customPreprocessImageWithPosition] No crop needed, aspect ratio within tolerance'
+      );
       onProgress?.(0.7);
     }
-    
+
     // Apply final high-quality processing pass to ensure maximum quality
     const finalImage = await manipulateAsync(
       finalImageUri,
       [], // No manipulations - this is just to ensure highest quality output
-      { 
-        compress: 1.0,     // No compression - maximum quality  
-        format: SaveFormat.JPEG
+      {
+        compress: 1.0, // No compression - maximum quality
+        format: SaveFormat.JPEG,
         // Metadata preserved by default
       }
     );
-    
+
     // Clean up the penultimate file if it was created and is different
     if (finalImageUri !== processedUri && finalImageUri !== resizedImageUri) {
       try {
         await FileSystem.deleteAsync(finalImageUri, { idempotent: true });
       } catch (cleanupError) {
-        console.warn('[customPreprocessImageWithPosition] Final cleanup error:', cleanupError);
+        console.warn(
+          '[customPreprocessImageWithPosition] Final cleanup error:',
+          cleanupError
+        );
         // Non-fatal, continue processing
       }
     }
-    
+
     // Verify the final image has content
     try {
       const fileInfo = await FileSystem.getInfoAsync(finalImage.uri);
-      console.log('[customPreprocessImageWithPosition] Final image info:', fileInfo);
-      
+      console.log(
+        '[customPreprocessImageWithPosition] Final image info:',
+        fileInfo
+      );
+
       if (!fileInfo.exists || ((fileInfo as any).size || 0) === 0) {
         throw new Error('Final image file is empty or does not exist');
       }
     } catch (verifyError) {
-      console.warn('[customPreprocessImageWithPosition] Result verification error:', verifyError);
+      console.warn(
+        '[customPreprocessImageWithPosition] Result verification error:',
+        verifyError
+      );
     }
-    
+
     onProgress?.(0.9);
-    
+
     // Return the fully processed, maximum quality image
     return finalImage.uri;
   } catch (error) {
     console.error('[customPreprocessImageWithPosition] Error:', error);
     // Provide a more detailed error for debugging
-    throw new Error(`Image processing with position control failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    throw new Error(
+      `Image processing with position control failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
   }
 };
 
@@ -879,40 +1005,43 @@ const croppedImage = await manipulateAsync(
  * @param isVertical Whether the image is vertical (height > width)
  * @returns The closest supported aspect ratio value
  */
-export const getClosestSupportedAspectRatio = (currentRatio: number, isVertical = true): number => {
+export const getClosestSupportedAspectRatio = (
+  currentRatio: number,
+  isVertical = true
+): number => {
   // Define our fixed default fallback ratios
-  const defaultVerticalRatio = SUPPORTED_ASPECT_RATIOS.PORTRAIT_WIDESCREEN;   // 9:16
+  const defaultVerticalRatio = SUPPORTED_ASPECT_RATIOS.PORTRAIT_WIDESCREEN; // 9:16
   const defaultLandscapeRatio = SUPPORTED_ASPECT_RATIOS.LANDSCAPE_WIDESCREEN; // 16:9
-  
+
   // Create arrays of supported ratios
   const verticalRatios = [
-    SUPPORTED_ASPECT_RATIOS.PORTRAIT_WIDESCREEN,  // 9:16
-    SUPPORTED_ASPECT_RATIOS.PORTRAIT_CLASSIC,     // 4:5
-    SUPPORTED_ASPECT_RATIOS.PORTRAIT_TALL         // 7:12
+    SUPPORTED_ASPECT_RATIOS.PORTRAIT_WIDESCREEN, // 9:16
+    SUPPORTED_ASPECT_RATIOS.PORTRAIT_CLASSIC, // 4:5
+    SUPPORTED_ASPECT_RATIOS.PORTRAIT_TALL, // 7:12
   ];
-  
+
   const landscapeRatios = [
-    SUPPORTED_ASPECT_RATIOS.LANDSCAPE_WIDESCREEN  // 16:9
+    SUPPORTED_ASPECT_RATIOS.LANDSCAPE_WIDESCREEN, // 16:9
   ];
-  
+
   // Choose the appropriate array based on orientation
   const ratioOptions = isVertical ? verticalRatios : landscapeRatios;
-  
+
   // If empty array (shouldn't happen), return appropriate default
   if (ratioOptions.length === 0) {
     return isVertical ? defaultVerticalRatio : defaultLandscapeRatio;
   }
-  
+
   // Start with the first ratio as closest
   const initialRatio = ratioOptions[0];
   if (initialRatio === undefined) {
     // This should never happen, but TypeScript needs the check
     return isVertical ? defaultVerticalRatio : defaultLandscapeRatio;
   }
-  
+
   let closestRatio = initialRatio;
   let minDifference = Math.abs(currentRatio - initialRatio);
-  
+
   // Compare with other ratios to find closest match
   for (let i = 1; i < ratioOptions.length; i++) {
     const ratio = ratioOptions[i];
@@ -925,16 +1054,18 @@ export const getClosestSupportedAspectRatio = (currentRatio: number, isVertical 
       }
     }
   }
-  
+
   // Guaranteed to be defined now, but add safety check for TypeScript
-  return closestRatio !== undefined ? 
-    closestRatio : 
-    (isVertical ? defaultVerticalRatio : defaultLandscapeRatio);
+  return closestRatio !== undefined
+    ? closestRatio
+    : isVertical
+      ? defaultVerticalRatio
+      : defaultLandscapeRatio;
 };
 /**
  * Normalize a vertical image to fit one of the supported aspect ratios
  * This handles edge cases where images have unusual aspect ratios that would cause upload failures
- * 
+ *
  * @param uri The image URI to process
  * @param translateY Optional vertical translation value to respect user crop position
  * @param onProgress Optional progress callback
@@ -947,153 +1078,223 @@ export const normalizeVerticalImage = async (
 ): Promise<string> => {
   try {
     if (onProgress) onProgress(0.1);
-    
-    console.log('[normalizeVerticalImage] Starting with image:', uri.substring(0, 30));
-    console.log('[normalizeVerticalImage] Received crop position value:', translateY);
-    
+
+    console.log(
+      '[normalizeVerticalImage] Starting with image:',
+      uri.substring(0, 30)
+    );
+    console.log(
+      '[normalizeVerticalImage] Received crop position value:',
+      translateY
+    );
+
     // Process the translateY value - make sure it's a valid number between -1 and 1
     // where -1 is top, 0 is center, 1 is bottom
-    const validTranslateY = typeof translateY === 'number' && !isNaN(translateY) 
-      ? Math.max(-1, Math.min(1, translateY)) 
-      : 0;
-      
-    console.log('[normalizeVerticalImage] Using position value:', validTranslateY);
-    
+    const validTranslateY =
+      typeof translateY === 'number' && !isNaN(translateY)
+        ? Math.max(-1, Math.min(1, translateY))
+        : 0;
+
+    console.log(
+      '[normalizeVerticalImage] Using position value:',
+      validTranslateY
+    );
+
     // First get the dimensions of the original image
     const dimensions = await getImageDimensions(uri);
     const { width, height } = dimensions;
     const isVertical = height > width;
-    
+
     if (!isVertical) {
-      console.log('[normalizeVerticalImage] Image is not vertical, returning as-is');
+      console.log(
+        '[normalizeVerticalImage] Image is not vertical, returning as-is'
+      );
       if (onProgress) onProgress(1.0);
       return uri;
     }
-    
+
     console.log('[normalizeVerticalImage] Image dimensions:', {
-      width, height, ratio: width/height, isVertical
+      width,
+      height,
+      ratio: width / height,
+      isVertical,
     });
-    
+
     if (onProgress) onProgress(0.2);
-    
+
     // Normalize URI for platform differences
     let processedUri = uri;
     if (Platform.OS === 'ios' && uri.startsWith('file://')) {
       processedUri = uri.replace('file://', '');
-    } else if (Platform.OS === 'android' && !uri.startsWith('file://') && !uri.startsWith('content://') && !uri.startsWith('data:')) {
+    } else if (
+      Platform.OS === 'android' &&
+      !uri.startsWith('file://') &&
+      !uri.startsWith('content://') &&
+      !uri.startsWith('data:')
+    ) {
       processedUri = `file://${uri}`;
     }
-    
+
     if (onProgress) onProgress(0.3);
-    
+
     // For vertical images, we need to manually apply the crop position
     // Define the target dimensions - always maintain the original width
     // but adjust the height based on the selected aspect ratio
     let targetWidth = width;
     let targetHeight = height;
-    
+
     // First, resize if needed (for very large images)
     const MAX_DIMENSION = 4096;
     if (width > MAX_DIMENSION || height > MAX_DIMENSION) {
       const scale = MAX_DIMENSION / Math.max(width, height);
       targetWidth = Math.round(width * scale);
       targetHeight = Math.round(height * scale);
-      
+
       console.log('[normalizeVerticalImage] Resizing large image:', {
         newWidth: targetWidth,
-        newHeight: targetHeight
+        newHeight: targetHeight,
       });
-      
+
       // Apply resize
       const resizeResult = await manipulateAsync(
         processedUri,
         [{ resize: { width: targetWidth, height: targetHeight } }],
         { format: SaveFormat.JPEG, compress: 1.0 }
       );
-      
+
       processedUri = resizeResult.uri;
     }
-    
+
     if (onProgress) onProgress(0.5);
-    
+
     // Calculate crop dimensions based on the target aspect ratio
     // Find the closest supported aspect ratio for the crop
     const originalRatio = targetWidth / targetHeight;
-    const targetRatio = getClosestSupportedAspectRatio(originalRatio, isVertical);
-    
-    let cropWidth, cropHeight, cropX, cropY;
-    
-    // For vertical images, we want to keep the full width and crop the height
-    cropWidth = targetWidth;
-    cropHeight = targetWidth / targetRatio; // Calculate height based on target ratio
-    
+    const targetRatio = getClosestSupportedAspectRatio(
+      originalRatio,
+      isVertical
+    );
+
+    // For vertical images, we want to maintain aspect ratio properly
+    let cropWidth = targetWidth;
+    let cropHeight = targetWidth / targetRatio; // Initial calculation
+    let cropX = 0;
+    let cropY = 0;
+
+    console.log('[normalizeVerticalImage] Initial crop calculation:', {
+      cropWidth,
+      cropHeight,
+      targetHeight,
+      targetRatio,
+    });
+
+    // Check if the calculated height exceeds the image height
+    if (cropHeight > targetHeight) {
+      console.log(
+        '[normalizeVerticalImage] Calculated crop height exceeds image height, adjusting...'
+      );
+
+      // Adjust by scaling down the width instead, to maintain aspect ratio
+      cropHeight = targetHeight;
+      cropWidth = targetHeight * targetRatio;
+
+      console.log('[normalizeVerticalImage] Adjusted crop dimensions:', {
+        cropWidth,
+        cropHeight,
+        targetHeight,
+        targetRatio,
+      });
+    }
+
     // Check if we need to crop (only if the aspect ratio is significantly different)
     const RATIO_TOLERANCE = 0.02; // 2% tolerance
-    const needsCropping = Math.abs(originalRatio - targetRatio) > RATIO_TOLERANCE;
-    
+    const needsCropping =
+      Math.abs(originalRatio - targetRatio) > RATIO_TOLERANCE;
+
     if (!needsCropping) {
-      console.log('[normalizeVerticalImage] No need to crop, aspect ratio is close enough');
+      console.log(
+        '[normalizeVerticalImage] No need to crop, aspect ratio is close enough'
+      );
       if (onProgress) onProgress(1.0);
       return processedUri;
     }
-    
+
     // If we need to crop, apply the position
     // Calculate crop position (cropY) based on the translateY value
-    const heightDiff = targetHeight - cropHeight;
-    
-    if (heightDiff <= 0) {
-      // If no cropping needed in height, use center
-      cropY = 0;
-      cropX = 0;
+
+    if (cropWidth < targetWidth) {
+      // If width was reduced, center horizontally
+      cropX = (targetWidth - cropWidth) / 2;
+      cropY = 0; // Use top of image
     } else {
-      cropX = 0; // Always use full width
-      
-      // This is the critical part - properly map the position value to the crop position
-      // Convert from range [-1,1] to [0,1]
-      const normalizedPosition = (validTranslateY + 1) / 2;
-      
-      // Position the crop window - this actually translates the user's selection correctly
-      cropY = heightDiff * normalizedPosition;
-      
-      console.log('[normalizeVerticalImage] Crop details:', {
-        originalHeight: targetHeight,
-        cropHeight,
-        heightDiff,
-        normalizedPosition,
-        cropY
-      });
+      const heightDiff = targetHeight - cropHeight;
+
+      if (heightDiff <= 0) {
+        // If no cropping needed in height, use center
+        cropY = 0;
+        cropX = 0;
+      } else {
+        cropX = 0; // Always use full width
+
+        // Map the position value to the crop position
+        const normalizedPosition = (validTranslateY + 1) / 2;
+        cropY = heightDiff * normalizedPosition;
+
+        console.log('[normalizeVerticalImage] Crop details:', {
+          originalHeight: targetHeight,
+          cropHeight,
+          heightDiff,
+          normalizedPosition,
+          cropY,
+        });
+      }
     }
-    
+
+    // Ensure crop coordinates are valid and within image bounds
+    cropX = Math.max(0, Math.min(targetWidth - cropWidth, cropX));
+    cropY = Math.max(0, Math.min(targetHeight - cropHeight, cropY));
+
     // Now we can apply the crop with the correct position
     console.log('[normalizeVerticalImage] Applying crop with position:', {
-      cropX, cropY, cropWidth, cropHeight
+      cropX,
+      cropY,
+      cropWidth,
+      cropHeight,
+      originalWidth: targetWidth,
+      originalHeight: targetHeight,
     });
-    
+
     // Apply the crop operation with exact positioning
     const croppedImage = await manipulateAsync(
       processedUri,
-      [{ 
-        crop: { 
-          originX: cropX, 
-          originY: cropY, 
-          width: cropWidth, 
-          height: cropHeight 
-        } 
-      }],
+      [
+        {
+          crop: {
+            originX: cropX,
+            originY: cropY,
+            width: cropWidth,
+            height: cropHeight,
+          },
+        },
+      ],
       { format: SaveFormat.JPEG, compress: 1.0 }
     );
-    
+
     if (onProgress) onProgress(0.9);
-    
+
     // Verify the result looks good
     const finalDimensions = await getImageDimensions(croppedImage.uri);
-    console.log('[normalizeVerticalImage] Final image dimensions:', finalDimensions);
-    
+    console.log(
+      '[normalizeVerticalImage] Final image dimensions:',
+      finalDimensions
+    );
+
     if (onProgress) onProgress(1.0);
     return croppedImage.uri;
-    
   } catch (error) {
     console.error('[normalizeVerticalImage] Critical error:', error);
-    throw new Error(`Failed to process vertical image: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    throw new Error(
+      `Failed to process vertical image: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
   }
 };
