@@ -20,12 +20,15 @@ import { useRouter, useSegments } from 'expo-router'; // Import useRouter, useSe
 import Toast from '../src/components/Common/Toast';
 import PostCreatorContainer from '../src/components/Post/PostCreatorContainer';
 import settingsSyncService from '../src/services/settingsSyncService';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 /**
  * Main layout component that wraps the entire application
  * Provides all context providers and global styling.
  * Also handles initial auth state checking and redirection via useEffect.
  */
+
+const queryClient = new QueryClient();
 function RootLayoutNav() {
   // Get isVerificationPending from useAuth
   const {
@@ -220,12 +223,26 @@ export default function RootLayout() {
       {/* GestureHandlerRootView needs to be high up */}
       <GestureHandlerRootView style={{ flex: 1 }}>
         {/* Our custom ThemeProvider for managing mode toggle/transition */}
-        <ThemeProvider>
-          {/* RNE UI ThemeProvider providing the actual theme object */}
-          <RneThemeProvider theme={rneTheme}>
-            {/* Add WebThemeProvider for web-specific theme handling */}
-            {Platform.OS === 'web' ? (
-              <WebThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider>
+            {/* RNE UI ThemeProvider providing the actual theme object */}
+            <RneThemeProvider theme={rneTheme}>
+              {/* Add WebThemeProvider for web-specific theme handling */}
+              {Platform.OS === 'web' ? (
+                <WebThemeProvider>
+                  <AuthProvider>
+                    <SystemStatusProvider>
+                      <NotificationProvider>
+                        <ScrollProvider>
+                          <RootLayoutNav />
+                          {/* Add Toast component for notifications */}
+                          <Toast />
+                        </ScrollProvider>
+                      </NotificationProvider>
+                    </SystemStatusProvider>
+                  </AuthProvider>
+                </WebThemeProvider>
+              ) : (
                 <AuthProvider>
                   <SystemStatusProvider>
                     <NotificationProvider>
@@ -237,22 +254,10 @@ export default function RootLayout() {
                     </NotificationProvider>
                   </SystemStatusProvider>
                 </AuthProvider>
-              </WebThemeProvider>
-            ) : (
-              <AuthProvider>
-                <SystemStatusProvider>
-                  <NotificationProvider>
-                    <ScrollProvider>
-                      <RootLayoutNav />
-                      {/* Add Toast component for notifications */}
-                      <Toast />
-                    </ScrollProvider>
-                  </NotificationProvider>
-                </SystemStatusProvider>
-              </AuthProvider>
-            )}
-          </RneThemeProvider>
-        </ThemeProvider>
+              )}
+            </RneThemeProvider>
+          </ThemeProvider>
+        </QueryClientProvider>
       </GestureHandlerRootView>
     </SafeAreaProvider>
   );
