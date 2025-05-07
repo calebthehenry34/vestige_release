@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -28,13 +28,18 @@ import { SettingsStackParamList } from '../../types/navigation';
 import { useRouter } from 'expo-router';
 import { useSettingsSync } from '../../hooks/useSettingsSync';
 
+// Storage keys for AsyncStorage
+const STORAGE_KEYS = {
+  showFollowersModal: 'vestige-settings-show-followers-modal',
+  showLikesModal: 'vestige-settings-show-likes-modal',
+} as const;
+
 type AccountSettingsScreenNavigationProp =
   NativeStackNavigationProp<SettingsStackParamList>;
 
 const AccountSettingsScreen = () => {
-  // Correctly use isDarkMode from the context
+  // 1. Context hooks - always called first
   const { isDarkMode, toggleTheme } = useTheme();
-  const isDark = isDarkMode; // Assign the boolean directly
   const {
     settings,
     loading: contextLoading,
@@ -47,325 +52,190 @@ const AccountSettingsScreen = () => {
   const router = useRouter();
   const isWeb = Platform.OS === 'web';
   const { logout } = useAuth();
-  const [verificationSoon, setVerificationSoon] = useState(false);
+  const { checkForChanges, syncSettings } = useSettingsSync(true);
+
+  // Ensure settings.privacy exists
+  const privacy = settings?.privacy || { profileVisibility: 'public' };
+
+  // 2. State hooks - always called in the same order
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [localShowFollowersModal, setLocalShowFollowersModal] = useState(true);
+  const [localShowLikesModal, setLocalShowLikesModal] = useState(true);
   const [cacheModalVisible, setCacheModalVisible] = useState(false);
   const [cacheInfo, setCacheInfo] = useState({ size: 0, count: 0 });
   const [clearingCache, setClearingCache] = useState(false);
   const [cacheCleared, setCacheCleared] = useState(false);
+  const [verificationSoon, setVerificationSoon] = useState(false);
+
+  // 3. Refs - always called in the same order
   const cacheModalAnim = useRef(new Animated.Value(0)).current;
-
-  // Create a separate loading state only for initial load
-  const [initialLoading, setInitialLoading] = useState(true);
-
-  // Initialize local state from default values
-  const [localShowFollowersModal, setLocalShowFollowersModal] = useState(true);
-  const [localShowLikesModal, setLocalShowLikesModal] = useState(true);
-  const [localProfileIsPublic, setLocalProfileIsPublic] = useState(true);
-
-  // Initialize settings sync to ensure settings changes are detected
-  const { checkForChanges, syncSettings } = useSettingsSync(true);
-
-  // Reference to track update operations to prevent feedback loops
   const pendingUpdatesRef = useRef({
     followers: false,
     likes: false,
     theme: false,
   });
 
-  // Storage keys for AsyncStorage
-  const STORAGE_KEYS = {
-    showFollowersModal: 'vestige-settings-show-followers-modal',
-    showLikesModal: 'vestige-settings-show-likes-modal',
-  };
+  // 4. Callback hooks - always called in the same order
+  const loadLocalSettings = useCallback(async () => {
+    try {
+      const [followersModalValue, likesModalValue] = await Promise.all([
+        AsyncStorage.getItem(STORAGE_KEYS.showFollowersModal),
+        AsyncStorage.getItem(STORAGE_KEYS.showLikesModal),
+      ]);
 
-  // Load local settings from AsyncStorage on mount and set up sync
-  useEffect(() => {
-    const loadLocalSettings = async () => {
-      try {
-        // Load settings from AsyncStorage
-        const [followersModalValue, likesModalValue] = await Promise.all([
-          AsyncStorage.getItem(STORAGE_KEYS.showFollowersModal),
-          AsyncStorage.getItem(STORAGE_KEYS.showLikesModal),
-        ]);
-
-        // Update state with stored values if they exist
-        if (followersModalValue !== null) {
-          setLocalShowFollowersModal(followersModalValue === 'true');
-        }
-
-        if (likesModalValue !== null) {
-          setLocalShowLikesModal(likesModalValue === 'true');
-        }
-
-        console.log('[Settings] Loaded from AsyncStorage', {
-          followers: followersModalValue,
-          likes: likesModalValue,
-        });
-
-        // Set loading to false after loading local settings
-        setInitialLoading(false);
-
-        // Check for settings changes from other devices
-        await checkForChanges(true);
-      } catch (error) {
-        console.error('Error loading settings from AsyncStorage:', error);
-        setInitialLoading(false);
+      if (followersModalValue !== null) {
+        setLocalShowFollowersModal(followersModalValue === 'true');
       }
-    };
 
-    // Load settings from local storage immediately
-    loadLocalSettings();
+      if (likesModalValue !== null) {
+        setLocalShowLikesModal(likesModalValue === 'true');
+      }
 
-    // Also refresh from server in the background
-    refreshSettings();
-  }, []);
+      setInitialLoading(false);
+      await checkForChanges(true);
+    } catch (error) {
+      console.error('Error loading settings from AsyncStorage:', error);
+      setInitialLoading(false);
+    }
+  }, [checkForChanges]);
 
-  // If server settings change, sync with server - but avoid feedback loops
-  useEffect(() => {
+  const syncWithServer = useCallback(async () => {
     if (!settings?.privacy) return;
 
-    // Get AsyncStorage values to check if we need to sync
-    const checkAndSyncWithServer = async () => {
-      try {
-        // Skip if there are pending updates to avoid feedback loops
-        if (
-          pendingUpdatesRef.current.followers ||
-          pendingUpdatesRef.current.likes
-        ) {
-          console.log('[Settings] Skipping server sync due to pending updates');
-          return;
-        }
-
-        const [followersModalValue, likesModalValue] = await Promise.all([
-          AsyncStorage.getItem(STORAGE_KEYS.showFollowersModal),
-          AsyncStorage.getItem(STORAGE_KEYS.showLikesModal),
-        ]);
-
-        const serverFollowersValue =
-          settings.privacy.showFollowersFollowing ?? true;
-        const serverLikesValue = settings.privacy.showLikesModal ?? true;
-
-        let needsLocalUpdate = false;
-
-        // Check if server values differ from local values for followers
-        if (
-          followersModalValue === null ||
-          String(serverFollowersValue) !== followersModalValue
-        ) {
-          setLocalShowFollowersModal(serverFollowersValue);
-          await AsyncStorage.setItem(
-            STORAGE_KEYS.showFollowersModal,
-            String(serverFollowersValue)
-          );
-          needsLocalUpdate = true;
-          console.log(
-            '[Settings] Updated followers setting from server:',
-            serverFollowersValue
-          );
-        }
-
-        // Check if server values differ from local values for likes
-        if (
-          likesModalValue === null ||
-          String(serverLikesValue) !== likesModalValue
-        ) {
-          setLocalShowLikesModal(serverLikesValue);
-          await AsyncStorage.setItem(
-            STORAGE_KEYS.showLikesModal,
-            String(serverLikesValue)
-          );
-          needsLocalUpdate = true;
-          console.log(
-            '[Settings] Updated likes setting from server:',
-            serverLikesValue
-          );
-        }
-
-        // Check if theme needs updating
-        const serverTheme = settings.theme || 'dark';
-        if (
-          serverTheme !== (isDark ? 'dark' : 'light') &&
-          !pendingUpdatesRef.current.theme
-        ) {
-          console.log(
-            '[Settings] Theme mismatch, server:',
-            serverTheme,
-            'local:',
-            isDark ? 'dark' : 'light'
-          );
-          // Only toggle if different to avoid unnecessary toggles
-          pendingUpdatesRef.current.theme = true;
-          toggleTheme();
-          pendingUpdatesRef.current.theme = false;
-        }
-      } catch (error) {
-        console.error('Error syncing with server settings:', error);
-      }
-    };
-
-    checkAndSyncWithServer();
-  }, [settings?.privacy, settings?.theme, settingsVersion]);
-
-  if (!settings) {
-    return (
-      <SafeAreaView
-        style={[
-          styles.container,
-          { backgroundColor: isDark ? '#121212' : '#FFFFFF' },
-        ]}
-      >
-        <ActivityIndicator
-          size="large"
-          color={isDark ? '#F4F4F5' : '#000000'}
-        />
-      </SafeAreaView>
-    );
-  }
-
-  // Ensure settings.privacy exists, or use default values
-  const privacy = settings.privacy || { profileVisibility: 'public' };
-
-  const handleToggleTheme = async () => {
-    // Set the pending flag to prevent feedback loops
-    pendingUpdatesRef.current.theme = true;
-
-    // Toggle the theme in the ThemeContext
-    toggleTheme();
-
     try {
-      // Get the new theme (opposite of current)
-      const newTheme = isDark ? 'light' : 'dark';
-      console.log('[Theme Toggle] Updating theme to:', newTheme);
+      if (
+        pendingUpdatesRef.current.followers ||
+        pendingUpdatesRef.current.likes
+      ) {
+        return;
+      }
 
-      // Update the server with the new setting
+      const [followersModalValue, likesModalValue] = await Promise.all([
+        AsyncStorage.getItem(STORAGE_KEYS.showFollowersModal),
+        AsyncStorage.getItem(STORAGE_KEYS.showLikesModal),
+      ]);
+
+      const serverFollowersValue =
+        settings.privacy.showFollowersFollowing ?? true;
+      const serverLikesValue = settings.privacy.showLikesModal ?? true;
+
+      let needsLocalUpdate = false;
+
+      if (
+        followersModalValue === null ||
+        String(serverFollowersValue) !== followersModalValue
+      ) {
+        setLocalShowFollowersModal(serverFollowersValue);
+        await AsyncStorage.setItem(
+          STORAGE_KEYS.showFollowersModal,
+          String(serverFollowersValue)
+        );
+        needsLocalUpdate = true;
+      }
+
+      if (
+        likesModalValue === null ||
+        String(serverLikesValue) !== likesModalValue
+      ) {
+        setLocalShowLikesModal(serverLikesValue);
+        await AsyncStorage.setItem(
+          STORAGE_KEYS.showLikesModal,
+          String(serverLikesValue)
+        );
+        needsLocalUpdate = true;
+      }
+
+      const serverTheme = settings.theme;
+      if (
+        serverTheme !== (isDarkMode ? 'dark' : 'light') &&
+        !pendingUpdatesRef.current.theme
+      ) {
+        pendingUpdatesRef.current.theme = true;
+        // toggleTheme();
+        pendingUpdatesRef.current.theme = false;
+      }
+    } catch (error) {
+      console.error('Error syncing with server settings:', error);
+    }
+  }, [settings?.privacy, settings?.theme, isDarkMode, toggleTheme]);
+
+  const handleToggleTheme = useCallback(async () => {
+    try {
+      pendingUpdatesRef.current.theme = true;
+      const newTheme = isDarkMode ? 'light' : 'dark';
+
+      toggleTheme();
+
       await updateSettings({
         theme: newTheme,
-        privacy: privacy, // Preserve existing privacy settings
+        privacy: settings?.privacy || { profileVisibility: 'public' },
       });
-
-      console.log('[Theme Toggle] Theme updated on server to:', newTheme);
     } catch (err) {
       console.error('Failed to update theme setting:', err);
+      toggleTheme();
     } finally {
-      // Reset the pending flag
       pendingUpdatesRef.current.theme = false;
     }
-  };
+  }, [isDarkMode, toggleTheme, updateSettings, settings?.privacy]);
 
-  const handleToggleFollowersModal = async () => {
-    // Immediately update local state and AsyncStorage for responsive UI
+  const handleToggleFollowersModal = useCallback(async () => {
     const newValue = !localShowFollowersModal;
-    setLocalShowFollowersModal(newValue);
 
     try {
-      // Save to AsyncStorage immediately for persistence
+      setLocalShowFollowersModal(newValue);
       await AsyncStorage.setItem(
         STORAGE_KEYS.showFollowersModal,
         String(newValue)
       );
-      console.log(
-        `[Followers Toggle] Local state and AsyncStorage updated to: ${newValue}`
-      );
 
-      // Set pending update flag to true - tells useEffect to ignore this change
       pendingUpdatesRef.current.followers = true;
 
-      // Then update the backend state asynchronously
-      const currentSettings = settings;
-      if (!currentSettings) return;
-
-      const currentPrivacy = currentSettings.privacy || {
-        profileVisibility: 'public',
-      };
       const updatedPrivacy = {
-        ...currentPrivacy,
+        ...(settings?.privacy || { profileVisibility: 'public' }),
         showFollowersFollowing: newValue,
       };
 
-      console.log('[Followers Toggle] Sending update to server in background');
-
-      // Don't await this call - let it update in the background
-      updateSettings({ privacy: updatedPrivacy })
-        .then(() =>
-          console.log('[Followers Toggle] Server update completed successfully')
-        )
-        .catch((err) =>
-          console.error(
-            'Server update failed but local settings were saved:',
-            err
-          )
-        )
-        .finally(() => {
-          // Always reset the pending update flag
-          pendingUpdatesRef.current.followers = false;
-        });
+      await updateSettings({ privacy: updatedPrivacy });
     } catch (err) {
       console.error('Failed to update followers modal setting:', err);
-      // Only revert the UI if AsyncStorage update fails
       setLocalShowFollowersModal(!newValue);
       Alert.alert(
         'Update Failed',
         'Could not update the setting. Please try again.'
       );
+    } finally {
+      pendingUpdatesRef.current.followers = false;
     }
-  };
+  }, [localShowFollowersModal, settings?.privacy, updateSettings]);
 
-  const handleToggleLikesModal = async () => {
-    // Immediately update local state and AsyncStorage for responsive UI
+  const handleToggleLikesModal = useCallback(async () => {
     const newValue = !localShowLikesModal;
-    setLocalShowLikesModal(newValue);
 
     try {
-      // Save to AsyncStorage immediately for persistence
+      setLocalShowLikesModal(newValue);
       await AsyncStorage.setItem(STORAGE_KEYS.showLikesModal, String(newValue));
-      console.log(
-        `[Likes Toggle] Local state and AsyncStorage updated to: ${newValue}`
-      );
 
-      // Set pending update flag to true - tells useEffect to ignore this change
       pendingUpdatesRef.current.likes = true;
 
-      // Then update the backend state asynchronously
-      const currentSettings = settings;
-      if (!currentSettings) return;
-
-      const currentPrivacy = currentSettings.privacy || {
-        profileVisibility: 'public',
-      };
       const updatedPrivacy = {
-        ...currentPrivacy,
+        ...(settings?.privacy || { profileVisibility: 'public' }),
         showLikesModal: newValue,
       };
 
-      console.log('[Likes Toggle] Sending update to server in background');
-
-      // Don't await this call - let it update in the background
-      updateSettings({ privacy: updatedPrivacy })
-        .then(() =>
-          console.log('[Likes Toggle] Server update completed successfully')
-        )
-        .catch((err) =>
-          console.error(
-            'Server update failed but local settings were saved:',
-            err
-          )
-        )
-        .finally(() => {
-          // Always reset the pending update flag
-          pendingUpdatesRef.current.likes = false;
-        });
+      await updateSettings({ privacy: updatedPrivacy });
     } catch (err) {
       console.error('Failed to update likes modal setting:', err);
-      // Only revert the UI if AsyncStorage update fails
       setLocalShowLikesModal(!newValue);
       Alert.alert(
         'Update Failed',
         'Could not update the setting. Please try again.'
       );
+    } finally {
+      pendingUpdatesRef.current.likes = false;
     }
-  };
+  }, [localShowLikesModal, settings?.privacy, updateSettings]);
 
-  const handleToggleProfileVisibility = async () => {
+  const handleToggleProfileVisibility = useCallback(async () => {
     try {
       const newVisibility =
         privacy.profileVisibility === 'public' ? 'private' : 'public';
@@ -377,20 +247,88 @@ const AccountSettingsScreen = () => {
       });
     } catch (err) {
       console.error('Failed to update profile visibility setting:', err);
+      Alert.alert(
+        'Update Failed',
+        'Could not update profile visibility. Please try again.'
+      );
     }
-  };
+  }, [privacy, updateSettings]);
 
-  const handleDeleteAccount = () => {
-    // Use the correct screen name for navigation
+  const handleShowCacheInfo = useCallback(async () => {
+    try {
+      const info = await imageCacheService.getCacheInfo();
+      setCacheInfo({
+        size: info.totalSize,
+        count: info.diskEntries,
+      });
+      setCacheCleared(false);
+      setCacheModalVisible(true);
+
+      Animated.timing(cacheModalAnim, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: true,
+      }).start();
+    } catch (error) {
+      console.error('Error getting cache info:', error);
+      Alert.alert('Error', 'Could not get cache information');
+    }
+  }, [cacheModalAnim]);
+
+  const handleClearCache = useCallback(async () => {
+    if (clearingCache) return;
+
+    setClearingCache(true);
+    try {
+      await Promise.all([
+        clearCategoryCache('explore'),
+        clearCategoryCache('posts'),
+        clearCategoryCache('profile'),
+        clearCategoryCache('stories'),
+      ]);
+
+      await imageCacheService.clearCache();
+
+      setCacheCleared(true);
+    } catch (error) {
+      console.error('Error clearing cache:', error);
+      Alert.alert(
+        'Error',
+        'Could not clear cache completely. Please try again.'
+      );
+    } finally {
+      setClearingCache(false);
+    }
+  }, [clearingCache]);
+
+  const closeCacheModal = useCallback(() => {
+    Animated.timing(cacheModalAnim, {
+      toValue: 0,
+      duration: 200,
+      useNativeDriver: true,
+    }).start(() => {
+      setCacheModalVisible(false);
+    });
+  }, [cacheModalAnim]);
+
+  const handleBackNavigation = useCallback(() => {
     if (isWeb) {
-      // For web, use the Expo Router to navigate with the correct path
-      router.push('/settings/delete-account');
+      router.push('/web-dashboard');
     } else {
       try {
-        // Check if the screen name is 'DeleteAccount' or 'DeleteUser'
-        // @ts-ignore - We'll allow this navigation regardless of TypeScript errors
-        // navigation.navigate('DeleteAccount');
-        router.push('/delete-account');
+        navigation.canGoBack() ? navigation.goBack() : null;
+      } catch (e) {
+        console.log('No screens to go back to');
+      }
+    }
+  }, [isWeb, router, navigation]);
+
+  const handleDeleteAccount = useCallback(() => {
+    if (isWeb) {
+      router.push('/(app)/(stacks)/(main)/(settings)/delete-account');
+    } else {
+      try {
+        router.push('/(app)/(stacks)/(main)/(settings)/delete-account');
       } catch (error) {
         console.log('Error navigating to delete account screen:', error);
         Alert.alert(
@@ -399,16 +337,63 @@ const AccountSettingsScreen = () => {
         );
       }
     }
-  };
+  }, [isWeb, router]);
 
-  const handleVerificationInfo = () => {
+  const handleVerificationInfo = useCallback(() => {
     setVerificationSoon(true);
     Alert.alert(
       'Account Verification',
       'Account verification is coming soon! Stay tuned for updates.',
       [{ text: 'OK' }]
     );
-  };
+  }, []);
+
+  // 5. Effect hooks - always called in the same order
+  useEffect(() => {
+    loadLocalSettings();
+    refreshSettings();
+  }, []);
+
+  useEffect(() => {
+    syncWithServer();
+  }, [settings?.privacy, settings?.theme, settingsVersion, syncWithServer]);
+
+  // 6. Early returns - after all hooks are called
+  if (initialLoading && contextLoading) {
+    return (
+      <SafeAreaView
+        style={[
+          styles.container,
+          { backgroundColor: isDarkMode ? '#121212' : '#FFFFFF' },
+        ]}
+      >
+        <ActivityIndicator
+          size="large"
+          color={isDarkMode ? '#F4F4F5' : '#000000'}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  if (error) {
+    return (
+      <SafeAreaView
+        style={[
+          styles.container,
+          { backgroundColor: isDarkMode ? '#121212' : '#FFFFFF' },
+        ]}
+      >
+        <Text
+          style={[
+            styles.errorText,
+            { color: isDarkMode ? '#F4F4F5' : '#000000' },
+          ]}
+        >
+          {error}
+        </Text>
+      </SafeAreaView>
+    );
+  }
 
   // Format bytes to human-readable format
   const formatBytes = (bytes: number, decimals = 2): string => {
@@ -420,140 +405,24 @@ const AccountSettingsScreen = () => {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
   };
 
-  // Handle showing the cache info modal
-  const handleShowCacheInfo = async () => {
-    try {
-      // Fetch current cache information
-      const info = await imageCacheService.getCacheInfo();
-      setCacheInfo({
-        size: info.totalSize,
-        count: info.diskEntries,
-      });
-      setCacheCleared(false);
-      setCacheModalVisible(true);
-
-      // Animate modal opening
-      Animated.timing(cacheModalAnim, {
-        toValue: 1,
-        duration: 300,
-        useNativeDriver: true,
-      }).start();
-    } catch (error) {
-      console.error('Error getting cache info:', error);
-      Alert.alert('Error', 'Could not get cache information');
-    }
-  };
-
-  // Handle clearing the cache
-  const handleClearCache = async () => {
-    if (clearingCache) return;
-
-    setClearingCache(true);
-    try {
-      // Clear all image categories
-      await clearCategoryCache('explore');
-      await clearCategoryCache('posts');
-      await clearCategoryCache('profile');
-      await clearCategoryCache('stories');
-
-      // Try to clear any other cached images
-      try {
-        await imageCacheService.clearCache();
-      } catch (e) {
-        console.error('Error during full cache clear:', e);
-      }
-
-      setCacheCleared(true);
-      setClearingCache(false);
-    } catch (error) {
-      console.error('Error clearing cache:', error);
-      setClearingCache(false);
-      Alert.alert('Error', 'Could not clear cache');
-    }
-  };
-
-  // Close the cache modal
-  const closeCacheModal = () => {
-    Animated.timing(cacheModalAnim, {
-      toValue: 0,
-      duration: 200,
-      useNativeDriver: true,
-    }).start(() => {
-      setCacheModalVisible(false);
-    });
-  };
-
-  // Only show loader on initial load, not during toggle operations
-  if (initialLoading && contextLoading) {
-    return (
-      <SafeAreaView
-        style={[
-          styles.container,
-          { backgroundColor: isDark ? '#121212' : '#FFFFFF' },
-        ]}
-      >
-        <ActivityIndicator
-          size="large"
-          color={isDark ? '#F4F4F5' : '#000000'}
-        />
-      </SafeAreaView>
-    );
-  }
-
-  if (error) {
-    return (
-      <SafeAreaView
-        style={[
-          styles.container,
-          { backgroundColor: isDark ? '#121212' : '#FFFFFF' },
-        ]}
-      >
-        <Text
-          style={[styles.errorText, { color: isDark ? '#F4F4F5' : '#000000' }]}
-        >
-          {error}
-        </Text>
-      </SafeAreaView>
-    );
-  }
-
-  // Handle back navigation in a safe way
-  const handleBackNavigation = () => {
-    if (isWeb) {
-      // On web platform, always navigate back to the web dashboard
-      console.log(
-        '[AccountSettings] Web back navigation - returning to dashboard'
-      );
-      router.push('/web-dashboard');
-    } else {
-      // On native, we'll use the standard navigation
-      try {
-        navigation.canGoBack() ? navigation.goBack() : null;
-      } catch (e) {
-        console.log('No screens to go back to');
-      }
-    }
-  };
-
+  // Rest of the component remains the same...
   return (
     <SafeAreaView
       style={[
         styles.container,
-        { backgroundColor: isDark ? '#121212' : '#FFFFFF' },
+        { backgroundColor: isDarkMode ? '#121212' : '#FFFFFF' },
       ]}
     >
-      {/* Wrapper View for Max Width on Web */}
       <View style={styles.contentWrapper}>
-        <ScrollView style={styles.scrollView}>
-          {/* Header with back button */}
+        <ScrollView
+          style={styles.scrollView}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Header */}
           <View
             style={[
               styles.header,
-              {
-                borderBottomColor: isDark ? '#1E1E1E' : '#E5E5E5',
-                borderBottomWidth: 1,
-                marginBottom: 10,
-              },
+              { borderBottomColor: isDarkMode ? '#1E1E1E' : '#E5E5E5' },
             ]}
           >
             <TouchableOpacity
@@ -563,24 +432,26 @@ const AccountSettingsScreen = () => {
               <Icon
                 name="arrow-left"
                 type="feather"
-                color={isDark ? '#F4F4F5' : '#000000'}
+                color={isDarkMode ? '#F4F4F5' : '#000000'}
                 size={24}
               />
             </TouchableOpacity>
             <Text
               style={[
                 styles.headerTitle,
-                { color: isDark ? '#F4F4F5' : '#000000' },
+                { color: isDarkMode ? '#F4F4F5' : '#000000' },
               ]}
             >
               Account Settings
             </Text>
           </View>
+
+          {/* Appearance Section */}
           <View style={styles.section}>
             <Text
               style={[
                 styles.sectionTitle,
-                { color: isDark ? '#A1A1AA' : '#71717A' },
+                { color: isDarkMode ? '#A1A1AA' : '#71717A' },
               ]}
             >
               Appearance
@@ -588,45 +459,45 @@ const AccountSettingsScreen = () => {
             <View
               style={[
                 styles.menuItem,
-                { borderColor: isDark ? '#1E1E1E' : '#E5E5E5' },
+                { borderColor: isDarkMode ? '#1E1E1E' : '#E5E5E5' },
               ]}
             >
               <Icon
-                name={isDark ? 'moon' : 'sun'}
+                name={isDarkMode ? 'moon' : 'sun'}
                 type="feather"
-                color={isDark ? '#F4F4F5' : '#000000'}
+                color={isDarkMode ? '#F4F4F5' : '#000000'}
                 size={20}
               />
               <Text
                 style={[
                   styles.menuText,
-                  { color: isDark ? '#F4F4F5' : '#000000' },
+                  { color: isDarkMode ? '#F4F4F5' : '#000000' },
                 ]}
               >
-                {isDark ? 'Light Mode' : 'Dark Mode'}
+                Dark Mode
               </Text>
               <View style={styles.settingControl}>
-                {/* Use SwitchToggle */}
                 <SwitchToggle
-                  switchOn={isDark} // Represents Dark Mode state
+                  switchOn={isDarkMode}
                   onPress={handleToggleTheme}
-                  circleColorOff={'#FFFFFF'} // White circle when off
-                  circleColorOn={'#FFFFFF'} // White circle when on
-                  backgroundColorOn={'#ae25c3'} // More vibrant indigo/purple
-                  backgroundColorOff={isDark ? '#71717A' : '#E5E5E5'} // Grey based on theme
+                  circleColorOff="#FFFFFF"
+                  circleColorOn="#FFFFFF"
+                  backgroundColorOn="#ae25c3"
+                  backgroundColorOff={isDarkMode ? '#71717A' : '#E5E5E5'}
                   containerStyle={styles.switchContainer}
                   circleStyle={styles.switchCircle}
-                  duration={300} // Add animation duration for smooth transition
+                  duration={300}
                 />
               </View>
             </View>
           </View>
 
+          {/* Profile Preferences Section */}
           <View style={styles.section}>
             <Text
               style={[
                 styles.sectionTitle,
-                { color: isDark ? '#A1A1AA' : '#71717A' },
+                { color: isDarkMode ? '#A1A1AA' : '#71717A' },
               ]}
             >
               Profile Preferences
@@ -634,35 +505,34 @@ const AccountSettingsScreen = () => {
             <View
               style={[
                 styles.menuItem,
-                { borderColor: isDark ? '#1E1E1E' : '#E5E5E5' },
+                { borderColor: isDarkMode ? '#1E1E1E' : '#E5E5E5' },
               ]}
             >
               <Icon
                 name="users"
                 type="feather"
-                color={isDark ? '#F4F4F5' : '#000000'}
+                color={isDarkMode ? '#F4F4F5' : '#000000'}
                 size={20}
               />
               <Text
                 style={[
                   styles.menuText,
-                  { color: isDark ? '#F4F4F5' : '#000000' },
+                  { color: isDarkMode ? '#F4F4F5' : '#000000' },
                 ]}
               >
                 Show Followers Modal
               </Text>
               <View style={styles.settingControl}>
-                {/* Use SwitchToggle */}
                 <SwitchToggle
-                  switchOn={localShowFollowersModal} // Use local state instead of settings directly
+                  switchOn={localShowFollowersModal}
                   onPress={handleToggleFollowersModal}
-                  circleColorOff={'#FFFFFF'} // White circle when off
-                  circleColorOn={'#FFFFFF'} // White circle when on
-                  backgroundColorOn={'#ae25c3'} // Vibrant magenta/purple
-                  backgroundColorOff={isDark ? '#71717A' : '#E5E5E5'} // Grey based on theme
+                  circleColorOff="#FFFFFF"
+                  circleColorOn="#FFFFFF"
+                  backgroundColorOn="#ae25c3"
+                  backgroundColorOff={isDarkMode ? '#71717A' : '#E5E5E5'}
                   containerStyle={styles.switchContainer}
                   circleStyle={styles.switchCircle}
-                  duration={300} // Add animation duration for smooth transition
+                  duration={300}
                 />
               </View>
             </View>
@@ -670,45 +540,45 @@ const AccountSettingsScreen = () => {
             <View
               style={[
                 styles.menuItem,
-                { borderColor: isDark ? '#1E1E1E' : '#E5E5E5' },
+                { borderColor: isDarkMode ? '#1E1E1E' : '#E5E5E5' },
               ]}
             >
               <Icon
                 name="heart"
                 type="feather"
-                color={isDark ? '#F4F4F5' : '#000000'}
+                color={isDarkMode ? '#F4F4F5' : '#000000'}
                 size={20}
               />
               <Text
                 style={[
                   styles.menuText,
-                  { color: isDark ? '#F4F4F5' : '#000000' },
+                  { color: isDarkMode ? '#F4F4F5' : '#000000' },
                 ]}
               >
                 Show Likes Modal
               </Text>
               <View style={styles.settingControl}>
-                {/* Use SwitchToggle */}
                 <SwitchToggle
-                  switchOn={localShowLikesModal} // Use local state instead of settings directly
+                  switchOn={localShowLikesModal}
                   onPress={handleToggleLikesModal}
-                  circleColorOff={'#FFFFFF'} // White circle when off
-                  circleColorOn={'#FFFFFF'} // White circle when on
-                  backgroundColorOn={'#ae25c3'} // More vibrant indigo/purple
-                  backgroundColorOff={isDark ? '#71717A' : '#E5E5E5'} // Grey based on theme
+                  circleColorOff="#FFFFFF"
+                  circleColorOn="#FFFFFF"
+                  backgroundColorOn="#ae25c3"
+                  backgroundColorOff={isDarkMode ? '#71717A' : '#E5E5E5'}
                   containerStyle={styles.switchContainer}
                   circleStyle={styles.switchCircle}
-                  duration={300} // Add animation duration for smooth transition
+                  duration={300}
                 />
               </View>
             </View>
           </View>
 
+          {/* Account Management Section */}
           <View style={styles.section}>
             <Text
               style={[
                 styles.sectionTitle,
-                { color: isDark ? '#A1A1AA' : '#71717A' },
+                { color: isDarkMode ? '#A1A1AA' : '#71717A' },
               ]}
             >
               Account Management
@@ -716,28 +586,20 @@ const AccountSettingsScreen = () => {
             <TouchableOpacity
               style={[
                 styles.menuItem,
-                { borderColor: isDark ? '#1E1E1E' : '#E5E5E5' },
+                { borderColor: isDarkMode ? '#1E1E1E' : '#E5E5E5' },
               ]}
-              onPress={() => {
-                if (isWeb) {
-                  // For web, use the Expo Router
-                  router.push('/update-email');
-                } else {
-                  // For native, use React Navigation
-                  router.push('/update-email');
-                }
-              }}
+              onPress={() => router.push('/update-email')}
             >
               <Icon
                 name="mail"
                 type="feather"
-                color={isDark ? '#F4F4F5' : '#000000'}
+                color={isDarkMode ? '#F4F4F5' : '#000000'}
                 size={20}
               />
               <Text
                 style={[
                   styles.menuText,
-                  { color: isDark ? '#F4F4F5' : '#000000' },
+                  { color: isDarkMode ? '#F4F4F5' : '#000000' },
                 ]}
               >
                 Update Email
@@ -745,7 +607,7 @@ const AccountSettingsScreen = () => {
               <Icon
                 name="chevron-right"
                 type="feather"
-                color={isDark ? '#A1A1AA' : '#71717A'}
+                color={isDarkMode ? '#A1A1AA' : '#71717A'}
                 size={18}
               />
             </TouchableOpacity>
@@ -753,32 +615,24 @@ const AccountSettingsScreen = () => {
             <TouchableOpacity
               style={[
                 styles.menuItem,
-                { borderColor: isDark ? '#1E1E1E' : '#E5E5E5' },
+                { borderColor: isDarkMode ? '#1E1E1E' : '#E5E5E5' },
               ]}
-              onPress={() => {
-                if (isWeb) {
-                  // For web, use the Expo Router
-                  router.push(
-                    '/(app)/(stacks)/(main)/(settings)/notifications-and-email'
-                  );
-                } else {
-                  // For native, use React Navigation
-                  router.push(
-                    '/(app)/(stacks)/(main)/(settings)/notifications-and-email'
-                  );
-                }
-              }}
+              onPress={() =>
+                router.push(
+                  '/(app)/(stacks)/(main)/(settings)/notifications-and-email'
+                )
+              }
             >
               <Icon
                 name="bell"
                 type="feather"
-                color={isDark ? '#F4F4F5' : '#000000'}
+                color={isDarkMode ? '#F4F4F5' : '#000000'}
                 size={20}
               />
               <Text
                 style={[
                   styles.menuText,
-                  { color: isDark ? '#F4F4F5' : '#000000' },
+                  { color: isDarkMode ? '#F4F4F5' : '#000000' },
                 ]}
               >
                 Notifications & Email
@@ -786,30 +640,31 @@ const AccountSettingsScreen = () => {
               <Icon
                 name="chevron-right"
                 type="feather"
-                color={isDark ? '#A1A1AA' : '#71717A'}
+                color={isDarkMode ? '#A1A1AA' : '#71717A'}
                 size={18}
               />
             </TouchableOpacity>
           </View>
 
+          {/* Storage Section */}
           <View style={styles.section}>
             <TouchableOpacity
               style={[
                 styles.menuItem,
-                { borderColor: isDark ? '#1E1E1E' : '#E5E5E5' },
+                { borderColor: isDarkMode ? '#1E1E1E' : '#E5E5E5' },
               ]}
               onPress={handleShowCacheInfo}
             >
               <Icon
                 name="hard-drive"
                 type="feather"
-                color={isDark ? '#F4F4F5' : '#000000'}
+                color={isDarkMode ? '#F4F4F5' : '#000000'}
                 size={20}
               />
               <Text
                 style={[
                   styles.menuText,
-                  { color: isDark ? '#F4F4F5' : '#000000' },
+                  { color: isDarkMode ? '#F4F4F5' : '#000000' },
                 ]}
               >
                 Storage & Cache
@@ -817,17 +672,18 @@ const AccountSettingsScreen = () => {
               <Icon
                 name="chevron-right"
                 type="feather"
-                color={isDark ? '#A1A1AA' : '#71717A'}
+                color={isDarkMode ? '#A1A1AA' : '#71717A'}
                 size={18}
               />
             </TouchableOpacity>
           </View>
 
+          {/* Features Under Development Section */}
           <View style={styles.section}>
             <Text
               style={[
                 styles.sectionTitle,
-                { color: isDark ? '#A1A1AA' : '#71717A' },
+                { color: isDarkMode ? '#A1A1AA' : '#71717A' },
               ]}
             >
               Features Under Development
@@ -836,49 +692,41 @@ const AccountSettingsScreen = () => {
             <View
               style={[
                 styles.menuItem,
-                { borderColor: isDark ? '#1E1E1E' : '#E5E5E5' },
+                { borderColor: isDarkMode ? '#1E1E1E' : '#E5E5E5' },
               ]}
             >
               <Icon
                 name="lock"
                 type="feather"
-                color={isDark ? '#84848D' : '#A3A3A3'}
+                color={isDarkMode ? '#84848D' : '#A3A3A3'}
                 size={20}
               />
               <Text
                 style={[
                   styles.menuText,
-                  { color: isDark ? '#84848D' : '#A3A3A3' },
+                  { color: isDarkMode ? '#84848D' : '#A3A3A3' },
                 ]}
               >
                 Private Profile
-                <Text
-                  style={{
-                    color: isDark ? '#84848D' : '#A3A3A3',
-                    fontStyle: 'italic',
-                    fontSize: 14,
-                  }}
-                >
+                <Text style={{ fontStyle: 'italic', fontSize: 14 }}>
                   {' '}
                   (Coming Soon)
                 </Text>
               </Text>
               <View style={styles.settingControl}>
-                {/* Disabled toggle (always off) */}
                 <View style={{ opacity: 0.7 }}>
                   <SwitchToggle
                     switchOn={false}
-                    onPress={() => {
-                      // Show a message about the feature being disabled
+                    onPress={() =>
                       Alert.alert(
                         'Coming Soon',
                         'Private profiles will be available in a future update.'
-                      );
-                    }}
-                    circleColorOff={'#FFFFFF'}
-                    circleColorOn={'#FFFFFF'}
-                    backgroundColorOn={'#ae25c3'}
-                    backgroundColorOff={isDark ? '#3F3F46' : '#D4D4D8'} // Darker grey to indicate disabled
+                      )
+                    }
+                    circleColorOff="#FFFFFF"
+                    circleColorOn="#FFFFFF"
+                    backgroundColorOn="#ae25c3"
+                    backgroundColorOff={isDarkMode ? '#3F3F46' : '#D4D4D8'}
                     containerStyle={styles.switchContainer}
                     circleStyle={styles.switchCircle}
                     duration={300}
@@ -890,25 +738,28 @@ const AccountSettingsScreen = () => {
             <TouchableOpacity
               style={[
                 styles.menuItem,
-                { borderColor: isDark ? '#1E1E1E' : '#E5E5E5', opacity: 0.8 },
+                {
+                  borderColor: isDarkMode ? '#1E1E1E' : '#E5E5E5',
+                  opacity: 0.8,
+                },
               ]}
-              onPress={() => {
+              onPress={() =>
                 Alert.alert(
                   'Coming Soon',
                   'Account verification will be available in a future update.'
-                );
-              }}
+                )
+              }
             >
               <Icon
                 name="check-circle"
                 type="feather"
-                color={isDark ? '#84848D' : '#A3A3A3'}
+                color={isDarkMode ? '#84848D' : '#A3A3A3'}
                 size={20}
               />
               <Text
                 style={[
                   styles.menuText,
-                  { color: isDark ? '#84848D' : '#A3A3A3' },
+                  { color: isDarkMode ? '#84848D' : '#A3A3A3' },
                 ]}
               >
                 Account Verification
@@ -920,11 +771,12 @@ const AccountSettingsScreen = () => {
             </TouchableOpacity>
           </View>
 
+          {/* Danger Section */}
           <View style={[styles.section, styles.dangerSection]}>
             <TouchableOpacity
               style={[
                 styles.menuItem,
-                { borderColor: isDark ? '#1E1E1E' : '#E5E5E5' },
+                { borderColor: isDarkMode ? '#1E1E1E' : '#E5E5E5' },
               ]}
               onPress={handleDeleteAccount}
             >
@@ -936,7 +788,6 @@ const AccountSettingsScreen = () => {
           </View>
         </ScrollView>
       </View>
-      {/* End Wrapper View */}
 
       {/* Cache Info Modal */}
       <Modal
@@ -950,7 +801,7 @@ const AccountSettingsScreen = () => {
             style={[
               styles.modalContent,
               {
-                backgroundColor: isDark ? '#1E1E1E' : '#FFFFFF',
+                backgroundColor: isDarkMode ? '#1E1E1E' : '#FFFFFF',
                 transform: [
                   {
                     translateY: cacheModalAnim.interpolate({
@@ -962,27 +813,23 @@ const AccountSettingsScreen = () => {
               },
             ]}
           >
-            {/* Modal Handle Bar */}
             <View style={styles.modalHandle} />
-
-            {/* Modal Title */}
             <Text
               style={[
                 styles.modalTitle,
-                { color: isDark ? '#FFFFFF' : '#000000' },
+                { color: isDarkMode ? '#FFFFFF' : '#000000' },
               ]}
             >
               Storage & Cache
             </Text>
 
-            {/* Modal Content */}
             <View style={styles.modalContentBody}>
               {!cacheCleared ? (
                 <>
                   <Text
                     style={[
                       styles.modalText,
-                      { color: isDark ? '#CCCCCC' : '#333333' },
+                      { color: isDarkMode ? '#CCCCCC' : '#333333' },
                     ]}
                   >
                     You currently have {cacheInfo.count} cached images
@@ -992,7 +839,7 @@ const AccountSettingsScreen = () => {
                       styles.modalText,
                       {
                         marginBottom: 20,
-                        color: isDark ? '#CCCCCC' : '#333333',
+                        color: isDarkMode ? '#CCCCCC' : '#333333',
                       },
                     ]}
                   >
@@ -1001,7 +848,7 @@ const AccountSettingsScreen = () => {
                   <Text
                     style={[
                       styles.modalSubtext,
-                      { color: isDark ? '#A1A1AA' : '#71717A' },
+                      { color: isDarkMode ? '#A1A1AA' : '#71717A' },
                     ]}
                   >
                     Clearing the cache will free up storage space on your
@@ -1033,14 +880,14 @@ const AccountSettingsScreen = () => {
                   <Icon
                     name="check-circle"
                     type="feather"
-                    color={isDark ? '#4ADE80' : '#10B981'}
+                    color={isDarkMode ? '#4ADE80' : '#10B981'}
                     size={40}
                     style={{ marginBottom: 16 }}
                   />
                   <Text
                     style={[
                       styles.modalText,
-                      { color: isDark ? '#CCCCCC' : '#333333' },
+                      { color: isDarkMode ? '#CCCCCC' : '#333333' },
                     ]}
                   >
                     Cache Cleared!
@@ -1048,7 +895,7 @@ const AccountSettingsScreen = () => {
                   <Text
                     style={[
                       styles.modalText,
-                      { color: isDark ? '#CCCCCC' : '#333333' },
+                      { color: isDarkMode ? '#CCCCCC' : '#333333' },
                     ]}
                   >
                     {formatBytes(cacheInfo.size)} of storage freed
@@ -1057,12 +904,11 @@ const AccountSettingsScreen = () => {
               )}
             </View>
 
-            {/* Close Button */}
             <TouchableOpacity
               style={[
                 styles.clearButton,
                 {
-                  backgroundColor: isDark ? '#2A2A2A' : '#F5F5F5',
+                  backgroundColor: isDarkMode ? '#2A2A2A' : '#F5F5F5',
                   marginTop: cacheCleared ? 20 : 0,
                 },
               ]}
@@ -1070,7 +916,7 @@ const AccountSettingsScreen = () => {
             >
               <Text
                 style={{
-                  color: isDark ? '#FFFFFF' : '#000000',
+                  color: isDarkMode ? '#FFFFFF' : '#000000',
                   fontFamily: 'Roobert-Medium',
                 }}
               >
@@ -1087,13 +933,12 @@ const AccountSettingsScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    alignItems: 'center', // Center the contentWrapper on web
+    alignItems: 'center',
   },
   contentWrapper: {
     flex: 1,
     width: '100%',
     ...(Platform.OS === 'web' && {
-      // Apply maxWidth only on web
       maxWidth: 900,
     }),
   },
@@ -1105,7 +950,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     width: '100%',
     ...(Platform.OS === 'web' && {
-      // Apply maxWidth only on web
       maxWidth: 900,
     }),
   },
@@ -1132,7 +976,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: 'Roobert-Medium',
     marginBottom: 16,
-    color: '#ae25c3', // Updated to the requested magenta/purple
+    color: '#ae25c3',
   },
   menuItem: {
     flexDirection: 'row',
@@ -1155,25 +999,17 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: 'Roobert-Regular',
   },
-  visibilityButton: {
-    padding: 8,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#ae25c3', // Match the toggle color
-  },
-  // Styles for SwitchToggle
   switchContainer: {
-    width: 48, // Adjust size as needed
-    height: 24, // Adjust size as needed
-    borderRadius: 12, // Half of height
-    padding: 2, // Padding inside the container
+    width: 48,
+    height: 24,
+    borderRadius: 12,
+    padding: 2,
   },
   switchCircle: {
-    width: 20, // Adjust size as needed
-    height: 20, // Adjust size as needed
-    borderRadius: 10, // Half of width/height
+    width: 20,
+    height: 20,
+    borderRadius: 10,
   },
-  // Modal styles
   modalOverlay: {
     flex: 1,
     justifyContent: 'flex-end',
