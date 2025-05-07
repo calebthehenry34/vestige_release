@@ -148,8 +148,7 @@ const SubscriptionScreen = () => {
       // Assuming the route will be created at app/(app)/settings/subscription-upgrade.tsx
       router.push('/(app)/(stacks)/(main)/(settings)/subscription-upgrade');
     } else {
-      // Use React Navigation for native navigation
-      navigation.navigate('SubscriptionUpgrade');
+      router.push('/(app)/(stacks)/(main)/(settings)/subscription-upgrade');
     }
   };
 
