@@ -8,7 +8,6 @@ import {
   StyleSheet,
   View,
   Text,
-  Image,
   TouchableOpacity,
   ActivityIndicator,
   Share,
@@ -21,8 +20,8 @@ import {
   NativeSyntheticEvent,
   NativeScrollEvent,
   KeyboardAvoidingView,
-  ImageLoadEventData, // Import ImageLoadEventData
 } from 'react-native';
+import { Image } from 'expo-image';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import LottieView from 'lottie-react-native';
 import SocialMediaPlayer from '../components/Post/SocialMediaPlayer';
@@ -88,7 +87,7 @@ const PostScreen: React.FC<Props> = ({}) => {
   const [showEditCaption, setShowEditCaption] = useState(false);
   const [imageDimensions, setImageDimensions] = useState({
     width: SCREEN_WIDTH,
-    height: SCREEN_WIDTH,
+    height: Math.min(SCREEN_WIDTH * 0.75, SCREEN_HEIGHT * 0.6),
   });
   const { isDarkMode } = useTheme();
   const { user } = useAuth();
@@ -253,49 +252,16 @@ const PostScreen: React.FC<Props> = ({}) => {
     }
   };
 
-  // Correctly typed event and refined logic
-  const handleImageLoad = (event: NativeSyntheticEvent<ImageLoadEventData>) => {
+  // Replace the handleImageLoad function to work with Expo Image
+  const handleImageLoad = () => {
     try {
-      const source = event?.nativeEvent?.source;
-      // Check if source and dimensions are valid numbers greater than 0
-      if (
-        source &&
-        typeof source.width === 'number' &&
-        source.width > 0 &&
-        typeof source.height === 'number' &&
-        source.height > 0
-      ) {
-        const { width, height } = source;
-        const aspectRatio = width / height;
-        console.log('Image loaded with dimensions:', {
-          width,
-          height,
-          aspectRatio,
-        });
-
-        const calculatedHeight = SCREEN_WIDTH / aspectRatio;
-        const maxHeight = SCREEN_HEIGHT * 0.8; // 80% of screen height
-
-        setImageDimensions({
-          width: SCREEN_WIDTH,
-          height: Math.min(calculatedHeight, maxHeight), // Cap height
-        });
-        setImageError(false); // Ensure error state is false if dimensions are valid
-      } else {
-        // Log if dimensions are invalid or missing, use default aspect ratio (1:1)
-        console.warn(
-          'Could not determine valid image dimensions from onLoad event, using default 1:1.',
-          event?.nativeEvent?.source
-        );
-        setImageDimensions({ width: SCREEN_WIDTH, height: SCREEN_WIDTH }); // Fallback to 1:1
-        // Do not set imageError here, allow the image to display with default dimensions
-      }
+      // With Expo Image, we don't need to manually calculate dimensions
+      // as it handles aspect ratio preservation automatically
+      setImageLoading(false);
+      setImageError(false);
     } catch (error) {
       console.error('Error processing image load event:', error);
-      setImageError(true); // Set error state only if an unexpected error occurs
-      setImageDimensions({ width: SCREEN_WIDTH, height: SCREEN_WIDTH }); // Fallback on error
-    } finally {
-      // Always turn off loading indicator regardless of success or failure
+      setImageError(true);
       setImageLoading(false);
     }
   };
@@ -761,6 +727,88 @@ const PostScreen: React.FC<Props> = ({}) => {
     fetchPost();
   }, [postId]);
 
+  // Add prefetching logic for post images
+  useEffect(() => {
+    if (!post) return;
+
+    const prefetchImages = async () => {
+      try {
+        // Prefetch post media images if they exist
+        if (
+          isMediaPost(post.content) &&
+          post.content.mediaType === 'image' &&
+          post.content.mediaItems?.length > 0
+        ) {
+          const imageUrl = getMediaUrl(post.content.mediaItems[0]);
+          if (imageUrl) {
+            await Image.prefetch(imageUrl);
+            console.log('Prefetched post image:', imageUrl);
+          }
+        }
+
+        // Prefetch longform cover image if it exists
+        if (
+          post.content?.type === 'text' &&
+          post.content.format === 'longform' &&
+          post.content.coverImage
+        ) {
+          const coverImageUrl = getMediaUrl(post.content.coverImage);
+          if (coverImageUrl) {
+            await Image.prefetch(coverImageUrl);
+            console.log('Prefetched cover image:', coverImageUrl);
+          }
+        }
+
+        // Prefetch user profile image
+        if (post.user?.profilePicture) {
+          await Image.prefetch(getMediaUrl(post.user.profilePicture));
+          console.log('Prefetched profile image:', post.user.username);
+        }
+      } catch (error) {
+        console.error('Error prefetching images:', error);
+      }
+    };
+
+    prefetchImages();
+  }, [post?._id]);
+
+  useEffect(() => {
+    // Dynamically adjust image dimensions based on post content when available
+    if (
+      post &&
+      isMediaPost(post.content) &&
+      post.content.mediaType === 'image' &&
+      post.content.mediaItems?.length > 0
+    ) {
+      const mediaItem = post.content.mediaItems[0];
+
+      // If we have width and height metadata in the media item, use it
+      if (
+        mediaItem?.width &&
+        mediaItem?.height &&
+        mediaItem.width > 0 &&
+        mediaItem.height > 0
+      ) {
+        const aspectRatio = mediaItem.width / mediaItem.height;
+        const calculatedHeight = SCREEN_WIDTH / aspectRatio;
+
+        // Cap height to avoid overly tall images
+        const maxHeight = SCREEN_HEIGHT * 0.8;
+
+        setImageDimensions({
+          width: SCREEN_WIDTH,
+          height: Math.min(calculatedHeight, maxHeight),
+        });
+
+        console.log('Adjusted image dimensions from metadata:', {
+          width: SCREEN_WIDTH,
+          height: Math.min(calculatedHeight, maxHeight),
+          originalAspect: aspectRatio,
+        });
+      }
+    }
+  }, [post?._id]);
+
   if (isLoading) {
     return <PostSkeletonLoader />;
   }
@@ -935,7 +983,7 @@ const PostScreen: React.FC<Props> = ({}) => {
           {/* --- Updated Media Rendering Logic --- */}
           {post.content && (
             <View style={styles.mediaContainer}>
-              {/* Image Handling (existing) */}
+              {/* Image Handling with Expo Image */}
               {isMediaPost(post.content) &&
                 post.content.mediaType === 'image' &&
                 post.content.mediaItems &&
@@ -973,18 +1021,18 @@ const PostScreen: React.FC<Props> = ({}) => {
                             uri: post.content.mediaItems[0]
                               ? getMediaUrl(post.content.mediaItems[0])
                               : '',
-                            cache: 'force-cache',
-                            headers: { 'Cache-Control': 'max-age=31536000' },
                           }}
                           style={{
                             width: SCREEN_WIDTH,
                             height: imageDimensions.height,
                           }}
-                          resizeMode="cover"
+                          contentFit="cover"
+                          transition={300}
                           onLoad={handleImageLoad}
                           onError={handleImageError}
-                          progressiveRenderingEnabled={true}
-                          fadeDuration={300}
+                          // Add prefetching and caching benefits from Expo Image
+                          cachePolicy="memory-disk"
+                          recyclingKey={`post-image-${post._id}`}
                         />
                       </View>
                     )}
@@ -1057,7 +1105,9 @@ const PostScreen: React.FC<Props> = ({}) => {
                         : '',
                     }}
                     style={styles.longformCoverImage}
-                    resizeMode="contain"
+                    contentFit="contain"
+                    transition={300}
+                    cachePolicy="memory-disk"
                   />
                 )}
                 {post.content.title && (
@@ -1569,15 +1619,10 @@ const PostScreen: React.FC<Props> = ({}) => {
 
           {/* Comments component */}
           <View style={styles.commentsContainer}>
-            {/* Ensure we have a valid post with comments array before rendering */}
-            {post && user && (
+            {/* Move console.log outside JSX to fix type error */}
+            {post && user && post.comments && (
               <>
-                {/* Initialize comments array if it's undefined and add debug logging */}
-                {console.log('Rendering PostComments with:', {
-                  postId: post._id,
-                  commentsCount: post.comments?.length || 0,
-                  hasComments: !!post.comments,
-                })}
+                {/* Initialize PostComments with proper data */}
                 <PostComments
                   key={`post-comments-${post._id}-${post.comments.length}-${post.comments.reduce((total: number, comment: Comment) => total + (comment.replies?.length || 0), 0)}`}
                   post={{
@@ -1588,8 +1633,8 @@ const PostScreen: React.FC<Props> = ({}) => {
                   currentUser={user}
                   hideInput={true}
                   onReply={handleReply}
-                  isInitialRender={true} // Add flag to indicate this is the initial render
-                  insideScrollView={true} // Fix for nested VirtualizedLists error
+                  isInitialRender={true}
+                  insideScrollView={true}
                 />
               </>
             )}
@@ -1944,9 +1989,13 @@ const styles = StyleSheet.create({
   },
   mediaContainer: {
     width: SCREEN_WIDTH,
-    // Removed justify/align center to allow video/image to take full width
+    backgroundColor: '#000', // Dark background for media content
   },
-  // Video specific styles
+  imageContainer: {
+    position: 'relative',
+    width: '100%',
+    // Remove fixed height to allow dynamic sizing
+  },
   videoContainer: {
     width: '100%',
     aspectRatio: 16 / 9, // Maintain aspect ratio for video container
@@ -1955,27 +2004,6 @@ const styles = StyleSheet.create({
   videoPlayer: {
     width: '100%',
     height: '100%',
-  },
-  errorContainerVideo: {
-    // Specific error style for video area
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#262626',
-  },
-  // End video specific styles
-  overlayMenuButton: {
-    position: 'absolute',
-    top: 16,
-    right: 16,
-    zIndex: 10,
-    backgroundColor: 'rgba(0,0,0,0.3)',
-    borderRadius: 20,
-    padding: 8,
-  },
-  imageContainer: {
-    position: 'relative',
-    width: '100%',
   },
   loadingOverlay: {
     position: 'absolute',
@@ -1998,6 +2026,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: 'rgba(0,0,0,0.7)',
     zIndex: 1,
+  },
+  overlayMenuButton: {
+    position: 'absolute',
+    top: 16,
+    right: 16,
+    zIndex: 10,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    borderRadius: 20,
+    padding: 8,
   },
   media: {
     width: SCREEN_WIDTH,
