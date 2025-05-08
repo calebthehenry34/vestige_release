@@ -1,15 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  TouchableOpacity, 
-  ScrollView, 
-  ActivityIndicator, 
-  Modal, 
-  FlatList,
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+  ActivityIndicator,
+  Modal,
   RefreshControl,
-  Alert
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import adminService from '../../services/adminService';
@@ -55,12 +54,14 @@ interface HealthCheckDashboardProps {
   showDetailedView?: boolean;
 }
 
-const HealthCheckDashboard: React.FC<HealthCheckDashboardProps> = ({ 
-  colors, 
-  showDetailedView = true
+const HealthCheckDashboard: React.FC<HealthCheckDashboardProps> = ({
+  colors,
+  showDetailedView = true,
 }) => {
   // State
-  const [healthHistory, setHealthHistory] = useState<HealthCheckHistoryItem[]>([]);
+  // const [healthHistory, setHealthHistory] = useState<HealthCheckHistoryItem[]>(
+  //   []
+  // );
   const [latestCheck, setLatestCheck] = useState<HealthCheckResult[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -68,8 +69,9 @@ const HealthCheckDashboard: React.FC<HealthCheckDashboardProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [healthMetrics, setHealthMetrics] = useState<HealthMetric[]>([]);
   const [statusModalVisible, setStatusModalVisible] = useState(false);
-  const [selectedSystem, setSelectedSystem] = useState<HealthCheckResult | null>(null);
-  
+  const [selectedSystem, setSelectedSystem] =
+    useState<HealthCheckResult | null>(null);
+
   // Encryption system specific state
   const [encryptionStatus, setEncryptionStatus] = useState<{
     status: 'up' | 'down' | 'degraded' | 'unknown';
@@ -77,48 +79,47 @@ const HealthCheckDashboard: React.FC<HealthCheckDashboardProps> = ({
     details?: string;
   }>({
     status: 'unknown',
-    lastChecked: null
+    lastChecked: null,
   });
   const [isCheckingEncryption, setIsCheckingEncryption] = useState(false);
   const [encryptionCheckFrequency, setEncryptionCheckFrequency] = useState(12); // Default to 12 hours
-  
+
   // Get context system status
   const { systemStatuses, updateSystemStatus } = useSystemStatus();
-  
+
   // Refs to track mount state
   const isMounted = useRef(true);
-  
+
   // Load health check data on mount
   useEffect(() => {
     fetchLatestHealthChecks();
     checkEncryptionSystem(); // Also check encryption system specifically
-    
+
     // Cleanup
     return () => {
       isMounted.current = false;
     };
   }, []);
-  
+
   // Fetch latest health check data
   const fetchLatestHealthChecks = async () => {
     try {
       setIsLoading(true);
       setError(null);
-      
+
       // Get latest health check status from backend
       const results = await adminService.getLatestSystemStatuses();
-      
+
       if (!isMounted.current) return;
-      
+
       setLatestCheck(results);
-      
+
       // Calculate and set metrics
       calculateHealthMetrics(results);
-      
+
       // Fetch historical data (mock for now, you can implement this API later)
       // In a real implementation, we would fetch this from the backend
       // setHealthHistory(await adminService.getHealthCheckHistory());
-      
     } catch (error) {
       console.error('Failed to fetch health checks:', error);
       if (isMounted.current) {
@@ -131,32 +132,33 @@ const HealthCheckDashboard: React.FC<HealthCheckDashboardProps> = ({
       }
     }
   };
-  
+
   // Run encryption system health check
   const checkEncryptionSystem = async () => {
     try {
       setIsCheckingEncryption(true);
       setError(null);
-      
+
       console.log('Running encryption system health check...');
-      const result = await adminService.checkSystemHealth('Encryption%20System');
-      
+      const result = await adminService.checkSystemHealth(
+        'Encryption%20System'
+      );
+
       if (!isMounted.current) return;
-      
+
       setEncryptionStatus({
         status: result.status as 'up' | 'down' | 'degraded' | 'unknown',
         details: result.details,
-        lastChecked: new Date(result.lastChecked).toLocaleString()
+        lastChecked: new Date(result.lastChecked).toLocaleString(),
       });
-      
     } catch (error) {
       console.error('Failed to check encryption system:', error);
       if (isMounted.current) {
         setError('Failed to check encryption system. Please try again.');
-        setEncryptionStatus(prev => ({
+        setEncryptionStatus((prev) => ({
           ...prev,
           status: 'unknown',
-          details: 'Error checking encryption system'
+          details: 'Error checking encryption system',
         }));
       }
     } finally {
@@ -165,7 +167,7 @@ const HealthCheckDashboard: React.FC<HealthCheckDashboardProps> = ({
       }
     }
   };
-  
+
   // Show modal to change encryption check frequency
   const handleChangeEncryptionFrequency = () => {
     Alert.alert(
@@ -174,36 +176,41 @@ const HealthCheckDashboard: React.FC<HealthCheckDashboardProps> = ({
       [
         { text: 'Every hour', onPress: () => updateEncryptionFrequency(1) },
         { text: 'Every 6 hours', onPress: () => updateEncryptionFrequency(6) },
-        { text: 'Every 12 hours', onPress: () => updateEncryptionFrequency(12) },
-        { text: 'Every 24 hours', onPress: () => updateEncryptionFrequency(24) },
-        { text: 'Cancel', style: 'cancel' }
+        {
+          text: 'Every 12 hours',
+          onPress: () => updateEncryptionFrequency(12),
+        },
+        {
+          text: 'Every 24 hours',
+          onPress: () => updateEncryptionFrequency(24),
+        },
+        { text: 'Cancel', style: 'cancel' },
       ]
     );
   };
-  
+
   // Update the encryption check frequency
   const updateEncryptionFrequency = async (hours: number) => {
     try {
       setIsCheckingEncryption(true);
       setEncryptionCheckFrequency(hours);
-      
+
       // Make API call to update the frequency in the backend
       await adminService.updateEncryptionCheckFrequency(hours);
-      
+
       // Update the schedule info in the UI
-      setEncryptionStatus(prev => ({
+      setEncryptionStatus((prev) => ({
         ...prev,
-        details: prev.details ? 
-          `${prev.details} (Check frequency updated to ${hours} hours)` : 
-          `Check frequency updated to ${hours} hours`
+        details: prev.details
+          ? `${prev.details} (Check frequency updated to ${hours} hours)`
+          : `Check frequency updated to ${hours} hours`,
       }));
-      
+
       Alert.alert(
         'Frequency Updated',
         `Encryption system will now be checked every ${hours} hour${hours === 1 ? '' : 's'}.`,
         [{ text: 'OK' }]
       );
-      
     } catch (error) {
       console.error('Failed to update encryption check frequency:', error);
       Alert.alert(
@@ -215,34 +222,38 @@ const HealthCheckDashboard: React.FC<HealthCheckDashboardProps> = ({
       setIsCheckingEncryption(false);
     }
   };
-  
+
   // Run a new health check for all systems
   const runHealthCheck = async () => {
     try {
       setIsRunningCheck(true);
       setError(null);
-      
+
       console.log('Running new health check for all systems...');
-      const results = await adminService.runAllHealthChecks() as Record<string, HealthCheckResult>;
-      
+      const results = (await adminService.runAllHealthChecks()) as Record<
+        string,
+        HealthCheckResult
+      >;
+
       if (!isMounted.current) return;
-      
+
       // Update latest check with new results
-      const newLatestCheck = Object.entries(results).map(([system, result]) => ({
-        system,
-        status: result.status as 'up' | 'down' | 'degraded' | 'unknown',
-        details: result.details,
-        lastChecked: new Date().toISOString()
-      }));
-      
+      const newLatestCheck = Object.entries(results).map(
+        ([system, result]) => ({
+          system,
+          status: result.status as 'up' | 'down' | 'degraded' | 'unknown',
+          details: result.details,
+          lastChecked: new Date().toISOString(),
+        })
+      );
+
       setLatestCheck(newLatestCheck);
-      
+
       // Calculate and set metrics
       calculateHealthMetrics(newLatestCheck);
-      
+
       // Add to history (if implemented)
       // In a real implementation, we would update the history state
-      
     } catch (error) {
       console.error('Failed to run health check:', error);
       if (isMounted.current) {
@@ -254,18 +265,20 @@ const HealthCheckDashboard: React.FC<HealthCheckDashboardProps> = ({
       }
     }
   };
-  
+
   // Calculate health metrics based on check results
   const calculateHealthMetrics = (results: HealthCheckResult[]) => {
     // Count systems by status
     const totalSystems = results.length;
-    const upSystems = results.filter(r => r.status === 'up').length;
-    const downSystems = results.filter(r => r.status === 'down').length;
-    const degradedSystems = results.filter(r => r.status === 'degraded').length;
-    
+    const upSystems = results.filter((r) => r.status === 'up').length;
+    const downSystems = results.filter((r) => r.status === 'down').length;
+    const degradedSystems = results.filter(
+      (r) => r.status === 'degraded'
+    ).length;
+
     // Calculate uptime percentage
     const uptimePercentage = Math.round((upSystems / totalSystems) * 100);
-    
+
     // Create metrics array
     const metrics: HealthMetric[] = [
       {
@@ -273,76 +286,95 @@ const HealthCheckDashboard: React.FC<HealthCheckDashboardProps> = ({
         value: `${uptimePercentage}%`,
         trend: 'neutral',
         icon: 'pulse-outline',
-        color: uptimePercentage > 95 ? colors.success : uptimePercentage > 85 ? colors.warning : colors.danger
+        color:
+          uptimePercentage > 95
+            ? colors.success
+            : uptimePercentage > 85
+              ? colors.warning
+              : colors.danger,
       },
       {
         name: 'Operational',
         value: upSystems,
         trend: 'neutral',
         icon: 'checkmark-circle-outline',
-        color: colors.success
+        color: colors.success,
       },
       {
         name: 'Degraded',
         value: degradedSystems,
         trend: 'neutral',
         icon: 'warning-outline',
-        color: colors.warning
+        color: colors.warning,
       },
       {
         name: 'Down',
         value: downSystems,
         trend: 'neutral',
         icon: 'close-circle-outline',
-        color: colors.danger
-      }
+        color: colors.danger,
+      },
     ];
-    
+
     setHealthMetrics(metrics);
   };
-  
+
   // Refresh the health checks (pull-to-refresh)
   const onRefresh = () => {
     setIsRefreshing(true);
     fetchLatestHealthChecks();
     checkEncryptionSystem(); // Also refresh encryption status
   };
-  
+
   // Open system details modal
   const openSystemDetails = (system: HealthCheckResult) => {
     setSelectedSystem(system);
     setStatusModalVisible(true);
   };
-  
+
   // Get status color based on status
   const getStatusColor = (status: 'up' | 'down' | 'degraded' | 'unknown') => {
     switch (status) {
-      case 'up': return colors.success;
-      case 'down': return colors.danger;
-      case 'degraded': return colors.warning;
-      case 'unknown': 
-      default: return colors.secondary;
+      case 'up':
+        return colors.success;
+      case 'down':
+        return colors.danger;
+      case 'degraded':
+        return colors.warning;
+      case 'unknown':
+      default:
+        return colors.secondary;
     }
   };
-  
+
   // Get status icon based on status
   const getStatusIcon = (status: 'up' | 'down' | 'degraded' | 'unknown') => {
     switch (status) {
-      case 'up': return 'checkmark-circle';
-      case 'down': return 'close-circle';
-      case 'degraded': return 'warning';
-      case 'unknown': 
-      default: return 'help-circle';
+      case 'up':
+        return 'checkmark-circle';
+      case 'down':
+        return 'close-circle';
+      case 'degraded':
+        return 'warning';
+      case 'unknown':
+      default:
+        return 'help-circle';
     }
   };
-  
+
   // Calculate overall system status
-  const calculateOverallStatus = (): { status: 'up' | 'down' | 'degraded' | 'unknown', label: string } => {
-    if (latestCheck.length === 0) return { status: 'unknown', label: 'Unknown' };
-    
-    const downsystems = latestCheck.filter(r => r.status === 'down').length;
-    const degradedSystems = latestCheck.filter(r => r.status === 'degraded').length;
-    
+  const calculateOverallStatus = (): {
+    status: 'up' | 'down' | 'degraded' | 'unknown';
+    label: string;
+  } => {
+    if (latestCheck.length === 0)
+      return { status: 'unknown', label: 'Unknown' };
+
+    const downsystems = latestCheck.filter((r) => r.status === 'down').length;
+    const degradedSystems = latestCheck.filter(
+      (r) => r.status === 'degraded'
+    ).length;
+
     if (downsystems > 0) {
       return { status: 'down', label: 'Major Outage' };
     } else if (degradedSystems > 0) {
@@ -351,13 +383,13 @@ const HealthCheckDashboard: React.FC<HealthCheckDashboardProps> = ({
       return { status: 'up', label: 'All Systems Operational' };
     }
   };
-  
+
   // Render the last checked time as a relative time
   const renderLastCheckedTime = (lastChecked: string) => {
     const date = new Date(lastChecked);
     const now = new Date();
     const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-    
+
     if (diffInSeconds < 60) {
       return `${diffInSeconds} seconds ago`;
     } else if (diffInSeconds < 3600) {
@@ -368,10 +400,10 @@ const HealthCheckDashboard: React.FC<HealthCheckDashboardProps> = ({
       return `${Math.floor(diffInSeconds / 86400)} days ago`;
     }
   };
-  
+
   // Overall status
   const overallStatus = calculateOverallStatus();
-  
+
   // If loading, show a loading indicator
   if (isLoading) {
     return (
@@ -383,7 +415,7 @@ const HealthCheckDashboard: React.FC<HealthCheckDashboardProps> = ({
       </View>
     );
   }
-  
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView
@@ -398,31 +430,40 @@ const HealthCheckDashboard: React.FC<HealthCheckDashboardProps> = ({
         }
       >
         {/* Overall Status Card */}
-        <View style={[styles.statusCard, { 
-          backgroundColor: colors.card, 
-          borderColor: getStatusColor(overallStatus.status),
-          borderLeftWidth: 4
-        }]}>
+        <View
+          style={[
+            styles.statusCard,
+            {
+              backgroundColor: colors.card,
+              borderColor: getStatusColor(overallStatus.status),
+              borderLeftWidth: 4,
+            },
+          ]}
+        >
           <View style={styles.statusCardHeader}>
-            <Ionicons 
-              name={getStatusIcon(overallStatus.status)} 
-              size={32} 
-              color={getStatusColor(overallStatus.status)} 
+            <Ionicons
+              name={getStatusIcon(overallStatus.status)}
+              size={32}
+              color={getStatusColor(overallStatus.status)}
             />
             <View style={styles.statusTextContainer}>
               <Text style={[styles.statusLabel, { color: colors.text }]}>
                 {overallStatus.label}
               </Text>
               <Text style={[styles.statusTime, { color: colors.secondary }]}>
-                Last updated: {latestCheck.length > 0 ? 
-                  renderLastCheckedTime(latestCheck[0].lastChecked) : 
-                  'Never'}
+                Last updated:{' '}
+                {latestCheck.length > 0
+                  ? renderLastCheckedTime(latestCheck[0].lastChecked)
+                  : 'Never'}
               </Text>
             </View>
             <TouchableOpacity
-              style={[styles.refreshButton, {
-                backgroundColor: colors.primary
-              }]}
+              style={[
+                styles.refreshButton,
+                {
+                  backgroundColor: colors.primary,
+                },
+              ]}
               onPress={runHealthCheck}
               disabled={isRunningCheck}
             >
@@ -434,7 +475,7 @@ const HealthCheckDashboard: React.FC<HealthCheckDashboardProps> = ({
             </TouchableOpacity>
           </View>
         </View>
-        
+
         {/* Encryption Status Card */}
         <EncryptionStatusCard
           status={encryptionStatus.status}
@@ -445,16 +486,19 @@ const HealthCheckDashboard: React.FC<HealthCheckDashboardProps> = ({
           isChecking={isCheckingEncryption}
           onChangeFrequency={handleChangeEncryptionFrequency}
         />
-        
+
         {/* Health Metrics Row */}
         <View style={styles.metricsContainer}>
           {healthMetrics.map((metric, index) => (
-            <View 
+            <View
               key={index}
-              style={[styles.metricCard, { 
-                backgroundColor: colors.card,
-                borderColor: colors.border
-              }]}
+              style={[
+                styles.metricCard,
+                {
+                  backgroundColor: colors.card,
+                  borderColor: colors.border,
+                },
+              ]}
             >
               <Ionicons name={metric.icon} size={24} color={metric.color} />
               <Text style={[styles.metricValue, { color: metric.color }]}>
@@ -466,7 +510,7 @@ const HealthCheckDashboard: React.FC<HealthCheckDashboardProps> = ({
             </View>
           ))}
         </View>
-        
+
         {/* Error Message */}
         {error && (
           <View style={styles.errorContainer}>
@@ -475,7 +519,7 @@ const HealthCheckDashboard: React.FC<HealthCheckDashboardProps> = ({
             </Text>
           </View>
         )}
-        
+
         {/* Systems List */}
         {showDetailedView && (
           <>
@@ -484,31 +528,44 @@ const HealthCheckDashboard: React.FC<HealthCheckDashboardProps> = ({
             </Text>
             <View style={styles.systemsList}>
               {latestCheck.map((system, index) => (
-                <TouchableOpacity 
+                <TouchableOpacity
                   key={index}
-                  style={[styles.systemCard, { 
-                    backgroundColor: colors.card,
-                    borderColor: colors.border
-                  }]}
+                  style={[
+                    styles.systemCard,
+                    {
+                      backgroundColor: colors.card,
+                      borderColor: colors.border,
+                    },
+                  ]}
                   onPress={() => openSystemDetails(system)}
                 >
                   <View style={styles.systemHeader}>
-                    <Ionicons 
-                      name={getStatusIcon(system.status)} 
-                      size={22} 
-                      color={getStatusColor(system.status)} 
+                    <Ionicons
+                      name={getStatusIcon(system.status)}
+                      size={22}
+                      color={getStatusColor(system.status)}
                     />
                     <Text style={[styles.systemName, { color: colors.text }]}>
                       {system.system}
                     </Text>
                   </View>
                   <View style={styles.systemInfo}>
-                    <Text style={[styles.systemStatus, { 
-                      color: getStatusColor(system.status)
-                    }]}>
+                    <Text
+                      style={[
+                        styles.systemStatus,
+                        {
+                          color: getStatusColor(system.status),
+                        },
+                      ]}
+                    >
                       {system.status.toUpperCase()}
                     </Text>
-                    <Text style={[styles.systemChecked, { color: colors.secondary }]}>
+                    <Text
+                      style={[
+                        styles.systemChecked,
+                        { color: colors.secondary },
+                      ]}
+                    >
                       {renderLastCheckedTime(system.lastChecked)}
                     </Text>
                   </View>
@@ -518,7 +575,7 @@ const HealthCheckDashboard: React.FC<HealthCheckDashboardProps> = ({
           </>
         )}
       </ScrollView>
-      
+
       {/* System Details Modal */}
       <Modal
         visible={statusModalVisible}
@@ -541,39 +598,53 @@ const HealthCheckDashboard: React.FC<HealthCheckDashboardProps> = ({
                     <Ionicons name="close" size={24} color={colors.text} />
                   </TouchableOpacity>
                 </View>
-                
-                <View style={[styles.statusBadge, { 
-                  backgroundColor: getStatusColor(selectedSystem.status) + '20',
-                  borderColor: getStatusColor(selectedSystem.status)
-                }]}>
-                  <Ionicons 
-                    name={getStatusIcon(selectedSystem.status)} 
-                    size={18} 
-                    color={getStatusColor(selectedSystem.status)} 
+
+                <View
+                  style={[
+                    styles.statusBadge,
+                    {
+                      backgroundColor:
+                        getStatusColor(selectedSystem.status) + '20',
+                      borderColor: getStatusColor(selectedSystem.status),
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name={getStatusIcon(selectedSystem.status)}
+                    size={18}
+                    color={getStatusColor(selectedSystem.status)}
                   />
-                  <Text style={[styles.statusBadgeText, { 
-                    color: getStatusColor(selectedSystem.status) 
-                  }]}>
+                  <Text
+                    style={[
+                      styles.statusBadgeText,
+                      {
+                        color: getStatusColor(selectedSystem.status),
+                      },
+                    ]}
+                  >
                     {selectedSystem.status.toUpperCase()}
                   </Text>
                 </View>
-                
+
                 <Text style={[styles.modalLabel, { color: colors.secondary }]}>
                   Last Checked
                 </Text>
                 <Text style={[styles.modalValue, { color: colors.text }]}>
                   {new Date(selectedSystem.lastChecked).toLocaleString()}
                 </Text>
-                
+
                 <Text style={[styles.modalLabel, { color: colors.secondary }]}>
                   Details
                 </Text>
                 <Text style={[styles.modalValue, { color: colors.text }]}>
                   {selectedSystem.details || 'No details available'}
                 </Text>
-                
+
                 <TouchableOpacity
-                  style={[styles.actionButton, { backgroundColor: colors.primary }]}
+                  style={[
+                    styles.actionButton,
+                    { backgroundColor: colors.primary },
+                  ]}
                   onPress={() => {
                     // Run health check for this specific system
                     // You can implement this functionality
