@@ -161,7 +161,7 @@ const DrawerContent = (props: DrawerContentComponentProps) => {
             styles.adminButton,
             { borderTopColor: isDark ? '#262626' : '#E5E5E5' },
           ]}
-          onPress={() => handleNavigation('/admin-dashboard')} // Use the key 'AdminDashboard'
+          onPress={() => handleNavigation('/(app)/(web)/admin-dashboard')} // Use the key 'AdminDashboard'
         >
           <Icon
             name="shield"
