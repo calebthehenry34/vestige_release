@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import adminService from '../../services/adminService';
 import AnalyticsTab from './tabs/AnalyticsTab';
 import UsersTab from './tabs/UsersTab';
@@ -55,6 +56,7 @@ export const darkColors = {
 
 // Main component
 const AdminDashboardScreen: React.FC = () => {
+  const router = useRouter();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
   const colors = isDark ? darkColors : lightColors;
@@ -185,6 +187,10 @@ const AdminDashboardScreen: React.FC = () => {
     initializeAdminService();
   };
 
+  const handleGoBack = () => {
+    router.back();
+  };
+
   if (isLoading) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -242,6 +248,9 @@ const AdminDashboardScreen: React.FC = () => {
       style={[styles.container, { backgroundColor: colors.background }]}
     >
       <View style={styles.header}>
+        <TouchableOpacity style={styles.backButton} onPress={handleGoBack}>
+          <Ionicons name="arrow-back" size={24} color={colors.text} />
+        </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: colors.text }]}>
           Admin Dashboard
         </Text>
@@ -303,10 +312,14 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start',
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
+  },
+  backButton: {
+    marginRight: 16,
+    padding: 4,
   },
   headerTitle: {
     fontSize: 20,
