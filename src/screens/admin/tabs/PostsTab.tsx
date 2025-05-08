@@ -1,5 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, Text, FlatList, ActivityIndicator, TouchableOpacity, Alert, RefreshControl, Image } from 'react-native';
+import {
+  View,
+  StyleSheet,
+  Text,
+  FlatList,
+  ActivityIndicator,
+  TouchableOpacity,
+  Alert,
+  RefreshControl,
+  Image,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import adminService from '../../../services/adminService';
 
@@ -41,24 +51,28 @@ const PostsTab: React.FC<PostsTabProps> = ({ colors }) => {
   useEffect(() => {
     fetchPosts(1);
   }, []);
-
+  console.log('postsData', postsData);
   const fetchPosts = async (pageNum: number) => {
     try {
       setIsLoading(pageNum === 1);
       setError(null);
-      
+
       // Fetch real posts data from the backend API
       const data = await adminService.getPosts(pageNum);
-      
+
       if (pageNum === 1) {
         setPostsData(data);
       } else {
-        setPostsData(prev => prev ? {
-          ...data,
-          posts: [...prev.posts, ...data.posts]
-        } : data);
+        setPostsData((prev) =>
+          prev
+            ? {
+                ...data,
+                posts: [...prev.posts, ...data.posts],
+              }
+            : data
+        );
       }
-      
+
       setPage(pageNum);
       setIsLoading(false);
     } catch (err: any) {
@@ -70,7 +84,7 @@ const PostsTab: React.FC<PostsTabProps> = ({ colors }) => {
 
   const loadMorePosts = () => {
     if (isLoadingMore || !postsData || page >= postsData.totalPages) return;
-    
+
     setIsLoadingMore(true);
     fetchPosts(page + 1).finally(() => setIsLoadingMore(false));
   };
@@ -97,29 +111,34 @@ const PostsTab: React.FC<PostsTabProps> = ({ colors }) => {
           onPress: async () => {
             try {
               await adminService.deletePost(post._id);
-              
+
               // Update local state after API confirmation
-              setPostsData(prev => {
+              setPostsData((prev) => {
                 if (!prev) return null;
                 return {
                   ...prev,
-                  posts: prev.posts.filter(p => p._id !== post._id),
-                  totalPosts: prev.totalPosts - 1
+                  posts: prev.posts.filter((p) => p._id !== post._id),
+                  totalPosts: prev.totalPosts - 1,
                 };
               });
-              
+
               Alert.alert('Success', 'Post has been deleted.');
             } catch (err: any) {
               Alert.alert('Error', `Failed to delete post: ${err.message}`);
             }
-          }
-        }
+          },
+        },
       ]
     );
   };
 
   const renderPostItem = ({ item }: { item: Post }) => (
-    <View style={[styles.postItem, { backgroundColor: colors.card, borderColor: colors.border }]}>
+    <View
+      style={[
+        styles.postItem,
+        { backgroundColor: colors.card, borderColor: colors.border },
+      ]}
+    >
       <View style={styles.postHeader}>
         <View style={styles.userInfo}>
           {item.user.profilePicture ? (
@@ -128,19 +147,26 @@ const PostsTab: React.FC<PostsTabProps> = ({ colors }) => {
               style={styles.avatar}
             />
           ) : (
-            <View style={[styles.placeholderAvatar, { backgroundColor: colors.primary + '60' }]}>
+            <View
+              style={[
+                styles.placeholderAvatar,
+                { backgroundColor: colors.primary + '60' },
+              ]}
+            >
               <Text style={[styles.placeholderText, { color: colors.text }]}>
                 {item.user.username.charAt(0).toUpperCase()}
               </Text>
             </View>
           )}
-          <Text style={[styles.username, { color: colors.text }]}>{item.user.username}</Text>
+          <Text style={[styles.username, { color: colors.text }]}>
+            {item.user.username}
+          </Text>
         </View>
         <Text style={[styles.postDate, { color: colors.secondary }]}>
           {new Date(item.createdAt).toLocaleDateString()}
         </Text>
       </View>
-      
+
       <View style={styles.postContent}>
         {item.media && item.media.length > 0 && (
           <View style={styles.mediaPreview}>
@@ -150,35 +176,51 @@ const PostsTab: React.FC<PostsTabProps> = ({ colors }) => {
               resizeMode="cover"
             />
             {item.media.length > 1 && (
-              <View style={[styles.mediaCounter, { backgroundColor: colors.primary }]}>
-                <Text style={styles.mediaCounterText}>+{item.media.length - 1}</Text>
+              <View
+                style={[
+                  styles.mediaCounter,
+                  { backgroundColor: colors.primary },
+                ]}
+              >
+                <Text style={styles.mediaCounterText}>
+                  +{item.media.length - 1}
+                </Text>
               </View>
             )}
           </View>
         )}
-        
-        <Text style={[styles.caption, { color: colors.text }]} numberOfLines={3}>
+
+        <Text
+          style={[styles.caption, { color: colors.text }]}
+          numberOfLines={3}
+        >
           {item.caption || 'No caption'}
         </Text>
       </View>
-      
+
       <View style={styles.postStats}>
         <View style={styles.statItem}>
           <Ionicons name="heart" size={16} color={colors.danger} />
-          <Text style={[styles.statText, { color: colors.text }]}>{item.likes}</Text>
+          <Text style={[styles.statText, { color: colors.text }]}>
+            {item.likes}
+          </Text>
         </View>
         <View style={styles.statItem}>
           <Ionicons name="chatbubble" size={16} color={colors.primary} />
-          <Text style={[styles.statText, { color: colors.text }]}>{item.comments}</Text>
+          <Text style={[styles.statText, { color: colors.text }]}>
+            {item.comments?.length || 0}
+          </Text>
         </View>
       </View>
-      
+
       <TouchableOpacity
         style={[styles.deleteButton, { backgroundColor: colors.danger + '20' }]}
         onPress={() => handleDeletePost(item)}
       >
         <Ionicons name="trash" size={20} color={colors.danger} />
-        <Text style={[styles.deleteButtonText, { color: colors.danger }]}>Delete Post</Text>
+        <Text style={[styles.deleteButtonText, { color: colors.danger }]}>
+          Delete Post
+        </Text>
       </TouchableOpacity>
     </View>
   );
@@ -194,8 +236,13 @@ const PostsTab: React.FC<PostsTabProps> = ({ colors }) => {
   if (error) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <Text style={[styles.errorText, { color: colors.danger }]}>Error: {error}</Text>
-        <Text style={[styles.refreshText, { color: colors.primary }]} onPress={() => fetchPosts(1)}>
+        <Text style={[styles.errorText, { color: colors.danger }]}>
+          Error: {error}
+        </Text>
+        <Text
+          style={[styles.refreshText, { color: colors.primary }]}
+          onPress={() => fetchPosts(1)}
+        >
           Tap to retry
         </Text>
       </View>
@@ -208,7 +255,7 @@ const PostsTab: React.FC<PostsTabProps> = ({ colors }) => {
         <FlatList
           data={postsData.posts}
           renderItem={renderPostItem}
-          keyExtractor={item => item._id}
+          keyExtractor={(item) => item._id}
           contentContainerStyle={styles.list}
           ItemSeparatorComponent={() => <View style={{ height: 16 }} />}
           refreshControl={
@@ -238,7 +285,11 @@ const PostsTab: React.FC<PostsTabProps> = ({ colors }) => {
           }
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
-              <Ionicons name="images-outline" size={48} color={colors.secondary} />
+              <Ionicons
+                name="images-outline"
+                size={48}
+                color={colors.secondary}
+              />
               <Text style={[styles.emptyText, { color: colors.text }]}>
                 No posts found
               </Text>
