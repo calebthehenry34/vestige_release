@@ -41,7 +41,10 @@ const ChatListScreen: React.FC<any> = ({ navigation }) => {
   const [chatToDeleteId, setChatToDeleteId] = useState<string | null>(null);
 
   const navigateToChat = (chatId: string, userName: string) => {
-    router.push(`/chat/?chatId=${chatId}`);
+    router.push({
+      pathname: '/chat',
+      params: { chatId, userName },
+    });
   };
 
   const handleGoBack = () => {
@@ -84,6 +87,8 @@ const ChatListScreen: React.FC<any> = ({ navigation }) => {
     },
     // You could add more actions here like 'Mute', 'Archive', etc.
   ];
+
+  console.log('chats', chats);
 
   const renderChatItem = ({ item }: { item: DummyChat }) => (
     <ChatListItem

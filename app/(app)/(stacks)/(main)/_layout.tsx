@@ -36,6 +36,7 @@ export default function MainLayout() {
         <Stack.Screen name="image-picker" />
         <Stack.Screen name="long-form-post-creator" />
         <Stack.Screen name="post-edit" />
+        <Stack.Screen name="chat" />
       </Stack>
     </SettingsProvider>
   );

@@ -1,5 +1,13 @@
- import React, { useState, useCallback, useEffect, useRef } from 'react'; // Import useEffect, useRef
-import { View, Text, StyleSheet, FlatList, KeyboardAvoidingView, Platform, TouchableOpacity } from 'react-native'; // Removed TextInput
+import React, { useState, useCallback, useEffect, useRef } from 'react'; // Import useEffect, useRef
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  TouchableOpacity,
+} from 'react-native'; // Removed TextInput
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../../context/ThemeContext';
 import { Feather } from '@expo/vector-icons'; // For back/send icons
@@ -7,6 +15,7 @@ import MessageBubble from '../components/MessageBubble'; // Import MessageBubble
 import MessageInput from '../components/MessageInput'; // Import MessageInput
 import TypingIndicator from '../components/TypingIndicator'; // Import TypingIndicator
 import { useAuth } from '@/src/context/AuthContext';
+import { router, useLocalSearchParams } from 'expo-router';
 
 // TODO: Define ChatScreenProps using route params (chatId, userName)
 // type ChatScreenProps = NativeStackScreenProps<MainStackParamList, 'Chat'>;
@@ -26,17 +35,18 @@ interface DummyMessage {
 const dummyMessages: DummyMessage[] = [];
 
 // TODO: Replace with actual navigation props type and extract route params
-const ChatScreen: React.FC<any> = ({ navigation, route }) => {
+const ChatScreen: React.FC<any> = () => {
   const { isDarkMode } = useTheme();
+  const params = useLocalSearchParams();
   const { user } = useAuth(); // Get current user
   const styles = createStyles(isDarkMode);
   const [messages, setMessages] = useState<DummyMessage[]>(dummyMessages);
   const [isOtherUserTyping, setIsOtherUserTyping] = useState(false); // State for typing indicator
   const flatListRef = useRef<FlatList>(null); // Ref for FlatList
 
-  // TODO: Extract chatId and userName from route.params
-  const userName = route?.params?.userName || 'Chat'; // Placeholder title
-  const { replyText, storyId, storyThumbnailUrl } = route.params || {}; // Extract story reply params
+  // TODO: Extract chatId and userName from params
+  const userName = params?.userName || 'Chat'; // Placeholder title
+  const { replyText, storyId, storyThumbnailUrl } = params || {}; // Extract story reply params
   const currentUserId = user?.id || 'user_me'; // Use actual user ID or placeholder
 
   // Add initial story reply message if navigated from story
@@ -44,60 +54,82 @@ const ChatScreen: React.FC<any> = ({ navigation, route }) => {
     if (replyText && storyId && currentUserId) {
       const initialReplyMessage: DummyMessage = {
         id: `story-reply-${storyId}-${Date.now()}`, // Unique ID for the reply message
-        text: replyText,
+        text: replyText as string,
         senderId: currentUserId, // The user sending the reply is the current user
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        timestamp: new Date().toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
         imageUrl: undefined, // Not an image message itself
-        storyId: storyId, // Link to the story
-        storyThumbnailUrl: storyThumbnailUrl, // Thumbnail of the story replied to
+        storyId: storyId as string, // Link to the story
+        storyThumbnailUrl: storyThumbnailUrl as string, // Thumbnail of the story replied to
       };
       // Add this message to the *end* of the existing messages
-      setMessages(prevMessages => [...prevMessages, initialReplyMessage]);
+      setMessages((prevMessages) => [...prevMessages, initialReplyMessage]);
 
       // Scroll to bottom after adding message
-      setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
-
+      setTimeout(
+        () => flatListRef.current?.scrollToEnd({ animated: true }),
+        100
+      );
 
       // Clear the params from the route to prevent re-adding on re-renders (optional but good practice)
-      navigation.setParams({
+      router.setParams({
         replyText: undefined,
         storyId: undefined,
         storyThumbnailUrl: undefined,
       });
     }
-  }, [replyText, storyId, storyThumbnailUrl, currentUserId, navigation]); // Add dependencies
+  }, [replyText, storyId, storyThumbnailUrl, currentUserId]); // Add dependencies
 
-
-  const handleSendText = useCallback((text: string) => {
-    // text is received from MessageInput component
-    const newMessage: DummyMessage = {
-      id: Math.random().toString(), // Temporary ID
-      text: text,
-      senderId: currentUserId, // Use current user's ID
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
-    setMessages(prevMessages => [...prevMessages, newMessage]); // Append new message
-    // Scroll to bottom after adding message
-    setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
-    // TODO: Implement actual message sending logic (API call)
-  }, [currentUserId]);
+  const handleSendText = useCallback(
+    (text: string) => {
+      // text is received from MessageInput component
+      const newMessage: DummyMessage = {
+        id: Math.random().toString(), // Temporary ID
+        text: text,
+        senderId: currentUserId, // Use current user's ID
+        timestamp: new Date().toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+      };
+      setMessages((prevMessages) => [...prevMessages, newMessage]); // Append new message
+      // Scroll to bottom after adding message
+      setTimeout(
+        () => flatListRef.current?.scrollToEnd({ animated: true }),
+        100
+      );
+      // TODO: Implement actual message sending logic (API call)
+    },
+    [currentUserId]
+  );
 
   // Placeholder for sending image messages
-  const handleSendImage = useCallback((uri: string) => {
-    console.log('Sending image:', uri);
-    // TODO: Implement image upload and message sending logic
-    const newMessage: DummyMessage = {
-      id: Math.random().toString(), // Temporary ID
-      text: '', // Image messages might not have text initially
-      imageUrl: uri, // Add image URL field (update DummyMessage interface later)
-      senderId: currentUserId,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
-    // Add the new image message to the state
-    setMessages(prevMessages => [...prevMessages, newMessage]); // Append new message
-    // Scroll to bottom after adding message
-    setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
-  }, [currentUserId]);
+  const handleSendImage = useCallback(
+    (uri: string) => {
+      console.log('Sending image:', uri);
+      // TODO: Implement image upload and message sending logic
+      const newMessage: DummyMessage = {
+        id: Math.random().toString(), // Temporary ID
+        text: '', // Image messages might not have text initially
+        imageUrl: uri, // Add image URL field (update DummyMessage interface later)
+        senderId: currentUserId,
+        timestamp: new Date().toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+      };
+      // Add the new image message to the state
+      setMessages((prevMessages) => [...prevMessages, newMessage]); // Append new message
+      // Scroll to bottom after adding message
+      setTimeout(
+        () => flatListRef.current?.scrollToEnd({ animated: true }),
+        100
+      );
+    },
+    [currentUserId]
+  );
 
   // Simulate typing indicator (replace with WebSocket logic)
   useEffect(() => {
@@ -118,7 +150,6 @@ const ChatScreen: React.FC<any> = ({ navigation, route }) => {
     };
   }, []); // Empty dependency array means this runs once on mount for demo
 
-
   const renderMessageItem = ({ item }: { item: DummyMessage }) => (
     <MessageBubble
       message={item}
@@ -130,8 +161,15 @@ const ChatScreen: React.FC<any> = ({ navigation, route }) => {
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <View style={styles.header}>
         {/* Add Back button */}
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-           <Feather name="chevron-left" size={24} color={isDarkMode ? '#FFFFFF' : '#000000'} />
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={styles.backButton}
+        >
+          <Feather
+            name="chevron-left"
+            size={24}
+            color={isDarkMode ? '#FFFFFF' : '#000000'}
+          />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{userName}</Text>
         {/* Placeholder for potential actions (e.g., profile view) */}
@@ -139,9 +177,9 @@ const ChatScreen: React.FC<any> = ({ navigation, route }) => {
       </View>
 
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardAvoidingView}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 0} // Adjust offset as needed - might need tweaking
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0} // Adjust offset as needed - might need tweaking
       >
         <FlatList
           ref={flatListRef} // Assign ref
@@ -156,50 +194,55 @@ const ChatScreen: React.FC<any> = ({ navigation, route }) => {
         {/* Conditionally render TypingIndicator (might need repositioning if not inverted) */}
         {isOtherUserTyping && <TypingIndicator />}
 
-        <MessageInput onSendText={handleSendText} onSendImage={handleSendImage} />
+        <MessageInput
+          onSendText={handleSendText}
+          onSendImage={handleSendImage}
+        />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
 
-const createStyles = (isDarkMode: boolean) => StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: isDarkMode ? '#000000' : '#FFFFFF',
-  },
-  keyboardAvoidingView: {
-    flex: 1,
-  },
-  header: {
-    marginTop:45,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 10,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: isDarkMode ? '#333333' : '#E0E0E0',
-  },
-  backButton: {
-    padding: 6,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: isDarkMode ? '#FFFFFF' : '#000000',
-  },
-  headerActionsPlaceholder: { // To balance the back button
-    width: 36, // Approx width of back button touchable area
-  },
-  messageList: {
-    flex: 1,
-    paddingHorizontal: 10,
-  },
-  messageListContent: {
-    paddingBottom: 10, // Add padding at the bottom (was paddingTop for inverted)
-  },
-  // Removed messageBubble, myMessage, otherMessage, messageText, messageTimestamp styles
-  // Removed inputContainer, textInput, sendButton styles
-});
+const createStyles = (isDarkMode: boolean) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: isDarkMode ? '#000000' : '#FFFFFF',
+    },
+    keyboardAvoidingView: {
+      flex: 1,
+    },
+    header: {
+      marginTop: 45,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 10,
+      paddingVertical: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: isDarkMode ? '#333333' : '#E0E0E0',
+    },
+    backButton: {
+      padding: 6,
+    },
+    headerTitle: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      color: isDarkMode ? '#FFFFFF' : '#000000',
+    },
+    headerActionsPlaceholder: {
+      // To balance the back button
+      width: 36, // Approx width of back button touchable area
+    },
+    messageList: {
+      flex: 1,
+      paddingHorizontal: 10,
+    },
+    messageListContent: {
+      paddingBottom: 10, // Add padding at the bottom (was paddingTop for inverted)
+    },
+    // Removed messageBubble, myMessage, otherMessage, messageText, messageTimestamp styles
+    // Removed inputContainer, textInput, sendButton styles
+  });
 
 export default ChatScreen;
