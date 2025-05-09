@@ -150,7 +150,7 @@ const LoginScreen = () => {
       // You might need a special token-based or session-based login
       await login(profile.email, ""); // Pass a flag to indicate credential login
 
-      router.replace("/(app)/web-dashboard");
+      router.replace("/(app)/(web)/admin-dashboard");
       // setIsLoading(false);
       // setShowLoadingOverlay(false);
       // setTimeout(() => {
@@ -260,7 +260,7 @@ const LoginScreen = () => {
       if (keepMeSignedIn && user) {
         await saveProfile(user);
       }
-      router.replace("/(app)");
+      router.replace("/(app)/(stacks)/(tabs)");
       // router.replace("/(app)/web-dashboard");
 
       // Navigate to web dashboard after successful login
