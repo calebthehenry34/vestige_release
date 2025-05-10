@@ -8,11 +8,11 @@ import {
   TouchableOpacity,
   RefreshControl,
   Alert,
-  Image,
   Dimensions,
   NativeSyntheticEvent,
   NativeScrollEvent,
 } from 'react-native';
+import { Image } from 'expo-image'; // Added expo-image
 
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { TabParamList } from '../../types/navigation'; // Added TabParamList
@@ -97,9 +97,6 @@ const VideoFeed: React.FC = () => {
     setWatchError(null); // Clear specific errors on refresh
     // Update refreshTrigger immediately to ensure SixesList gets triggered,
     // even if other refreshes fail.
-    console.log(
-      '[VideoFeed] Updating refreshTrigger before awaiting other fetches.'
-    );
     setRefreshTrigger(Date.now());
     try {
       // Use Promise.allSettled to ensure all refreshes complete, even if one fails
@@ -178,16 +175,12 @@ const VideoFeed: React.FC = () => {
 
       let needsRefresh = false;
       if (params?.refreshSixes) {
-        console.log('[VideoFeed] refreshSixes param detected.');
         needsRefresh = true;
         // Reset the param immediately to avoid re-triggering
         router.setParams({ refreshSixes: undefined });
       }
 
       if (needsRefresh) {
-        console.log(
-          '[VideoFeed] Triggering specific Sixes refresh due to navigation param.'
-        );
         // Update only the Sixes trigger, not the main handleRefresh
         setSixesRefreshTrigger(Date.now());
       }
@@ -380,9 +373,6 @@ const VideoFeed: React.FC = () => {
               }
 
               if (!thumbnailUrl) {
-                console.warn(
-                  `[VideoFeed] Skipping post ${post._id} due to missing thumbnail URL. Type: ${post.mediaType}`
-                );
                 return null; // Skip posts without thumbnails
               }
 
@@ -395,6 +385,8 @@ const VideoFeed: React.FC = () => {
                   <Image
                     source={{ uri: thumbnailUrl }}
                     style={styles.horizontalThumbnail}
+                    // placeholder={require('../../../assets/placeholder-image.png')} // Example placeholder
+                    transition={300} // Fade transition
                   />
                   <View style={styles.videoInfo}>
                     <ProfileAvatar
@@ -424,43 +416,13 @@ const VideoFeed: React.FC = () => {
   );
 };
 
-// --- Styles (Keep existing styles, remove unused ones if necessary) ---
+// --- Styles ---
 const styles = StyleSheet.create({
   container: {
     paddingTop: 40,
     flex: 1,
     paddingHorizontal: 8,
-    marginBottom: 0, // Explicitly ensure no bottom padding on the ScrollView container
-  },
-  actionsContainer: {
-    // Example: Keep if used elsewhere
-    position: 'absolute',
-    right: 16,
-    bottom: 120,
-    alignItems: 'center',
-    zIndex: 10,
-  },
-  actionButton: {
-    // Example: Keep if used elsewhere
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  actionText: {
-    // Example: Keep if used elsewhere
-    color: '#FFFFFF',
-    fontSize: 12,
-    marginTop: 4,
-  },
-  loadingText: {
-    // Keep for potential general loading
-    fontSize: 16,
-    marginTop: 8,
-  },
-  videoContainer: {
-    // Keep if used by Watch section or other video display
-    width: Dimensions.get('window').width,
-    height: Dimensions.get('window').height,
-    backgroundColor: '#000000',
+    marginBottom: 0,
   },
   section: {
     marginBottom: 24,
@@ -471,7 +433,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     paddingBottom: 12,
-
     marginHorizontal: -16,
     paddingHorizontal: 16,
   },
@@ -532,41 +493,22 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: 'Roobert',
   },
-  // Styles below related to the old Sixes rendering are removed
-  // sixesVideoContainer, sixesThumbnail, sixesVideoInfo, sixesVideoTitle,
-  // loadingContainer, errorContainer, emptyContainer, createFirstButton, viewAllButton
-  // Keep general error/retry styles if used by Watch section
+  // Styles for Watch section loading/error states
   loadingContainer: {
-    // Keep for Watch section loading
-    height: 180, // Adjust height as needed for Watch section
+    height: 180,
     justifyContent: 'center',
     alignItems: 'center',
   },
   errorContainer: {
-    // Keep for Watch section error
-    height: 180, // Adjust height as needed
+    height: 180,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
   },
   errorText: {
-    // Keep for Watch section error
     fontSize: 14,
     textAlign: 'center',
     marginBottom: 16,
-  },
-  retryButton: {
-    // Keep for Watch section error
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    backgroundColor: '#1DB954', // Or theme-based color
-    borderRadius: 24,
-  },
-  retryText: {
-    // Keep for Watch section error
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: 'bold',
   },
 });
 
