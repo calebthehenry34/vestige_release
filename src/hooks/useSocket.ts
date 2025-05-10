@@ -26,6 +26,14 @@ interface Message {
   };
 }
 
+interface ConnectionState {
+  status: 'connecting' | 'connected' | 'disconnected' | 'error';
+  lastError?: string;
+  reconnectAttempts: number;
+  lastPingTime?: number;
+  connectionQuality: 'good' | 'poor' | 'unknown';
+}
+
 const useSocket = () => {
   const socketRef = useRef<Socket | null>(null);
   const { isAuthenticated } = useAuth();
@@ -34,244 +42,366 @@ const useSocket = () => {
   const reconnectDelay = 2000; // 2 seconds
   const reconnectAttempts = useRef(0);
   const reconnectTimer = useRef<NodeJS.Timeout | null>(null);
+  const connectionTimeout = useRef<NodeJS.Timeout | null>(null);
+  const pingTimeout = useRef<NodeJS.Timeout | null>(null);
+  const lastPingTime = useRef<number>(0);
+  const authRetryCount = useRef(0);
+  const maxAuthRetries = 3;
 
-  // Socket status for debugging
-  const [socketStatus, setSocketStatus] = useState<'connecting' | 'connected' | 'disconnected'>('disconnected');
-  
-  // Enhanced socket initialization with retry logic
-  useEffect(() => {
-    let isMounted = true;
-    
-    const clearReconnectTimer = () => {
-      if (reconnectTimer.current) {
-        clearTimeout(reconnectTimer.current);
-        reconnectTimer.current = null;
-      }
-    };
-    
-    const initSocket = async () => {
-      // Don't initialize socket if not authenticated
-      if (!isAuthenticated) {
-        console.log('🔌 Not authenticated, skipping socket connection');
-        setSocketStatus('disconnected');
-        
-        // Clean up existing socket if exists
-        if (socketRef.current) {
-          socketRef.current.disconnect();
-          socketRef.current = null;
-        }
-        clearReconnectTimer();
-        return;
-      }
-      
-      // Skip if already connected
-      if (socketRef.current?.connected) {
-        console.log('🔌 Socket already connected');
-        setSocketStatus('connected');
-        return;
-      }
-      
-      try {
-        setSocketStatus('connecting');
-        console.log('🔌 Initializing socket connection...');
-        
-        const token = await AsyncStorage.getItem('token');
-        const userId = await AsyncStorage.getItem('userId');
-        
-        // Only proceed if we're still mounted and authenticated
-        if (!isMounted || !isAuthenticated) return;
-        
-        // Close existing socket if needed
-        if (socketRef.current) {
-          socketRef.current.close();
-          socketRef.current = null;
-        }
-        
-        // Create new socket with more robust options
-        // Use the dedicated socket URL function instead of API URL
-        // This resolves the invalid namespace error
-        const socketUrl = getSocketUrl();
-        console.log('🔌 Connecting to socket at:', socketUrl);
-        
-        socketRef.current = io(socketUrl, {
-          transports: ['websocket'],
-          reconnection: true,
-          reconnectionAttempts: 10,
-          reconnectionDelay: 1000,
-          reconnectionDelayMax: 5000,
-          timeout: 20000,
-          autoConnect: true,
-          forceNew: true, // Force a new connection to avoid namespace issues
-          auth: {
-            token,
-          },
+  // Enhanced connection state management
+  const [connectionState, setConnectionState] = useState<ConnectionState>({
+    status: 'disconnected',
+    reconnectAttempts: 0,
+    connectionQuality: 'unknown',
+  });
+
+  const clearTimers = useCallback(() => {
+    if (reconnectTimer.current) {
+      clearTimeout(reconnectTimer.current);
+      reconnectTimer.current = null;
+    }
+    if (connectionTimeout.current) {
+      clearTimeout(connectionTimeout.current);
+      connectionTimeout.current = null;
+    }
+    if (pingTimeout.current) {
+      clearTimeout(pingTimeout.current);
+      pingTimeout.current = null;
+    }
+  }, []);
+
+  const updateConnectionState = useCallback(
+    (updates: Partial<ConnectionState>) => {
+      setConnectionState((prev) => ({ ...prev, ...updates }));
+    },
+    []
+  );
+
+  const getAuthData = useCallback(async (): Promise<{
+    token: string;
+    userId: string;
+  } | null> => {
+    try {
+      const token = await AsyncStorage.getItem('access_token');
+      const userId = await AsyncStorage.getItem('userId');
+
+      console.log('tokenuserId', token, userId);
+
+      if (!token || !userId) {
+        console.warn('🔑 Missing authentication data:', {
+          hasToken: !!token,
+          hasUserId: !!userId,
         });
-        
-        // Set up connection event handlers
-        if (socketRef.current) {
-          // Connection successful
-          socketRef.current.on('connect', () => {
-            console.log('🔌 Socket connected successfully');
-            setSocketStatus('connected');
-            reconnectAttempts.current = 0; // Reset reconnect counter
-            
-            // Join notification room once connected
-            if (userId && isAuthenticated) {
-              console.log(`🔔 Joining notification room for user ${userId}`);
-              socketRef.current?.emit('join_notifications', userId);
-            }
-          });
-          
-          // Connection error
-          socketRef.current.on('connect_error', (error) => {
-            console.error('🔌 Socket connection error:', error);
-            setSocketStatus('disconnected');
-            
-            // Try to reconnect with backoff
-            if (reconnectAttempts.current < maxReconnectAttempts && isAuthenticated) {
-              reconnectAttempts.current += 1;
-              const delay = reconnectDelay * Math.min(reconnectAttempts.current, 5);
-              
-              console.log(`🔄 Reconnecting in ${delay}ms (attempt ${reconnectAttempts.current}/${maxReconnectAttempts})`);
-              
-              clearReconnectTimer();
-              reconnectTimer.current = setTimeout(() => {
-                if (isMounted && isAuthenticated) {
-                  initSocket();
-                }
-              }, delay);
-            }
-          });
-          
-          // Disconnect event
-          socketRef.current.on('disconnect', (reason) => {
-            console.log(`🔌 Socket disconnected: ${reason}`);
-            setSocketStatus('disconnected');
-            
-            // Auto-reconnect for certain disconnect reasons
-            if (
-              reason === 'transport close' || 
-              reason === 'ping timeout' || 
-              reason === 'transport error'
-            ) {
-              if (reconnectAttempts.current < maxReconnectAttempts && isAuthenticated) {
-                reconnectAttempts.current += 1;
-                const delay = reconnectDelay * Math.min(reconnectAttempts.current, 5);
-                
-                console.log(`🔄 Reconnecting in ${delay}ms (attempt ${reconnectAttempts.current}/${maxReconnectAttempts})`);
-                
-                clearReconnectTimer();
-                reconnectTimer.current = setTimeout(() => {
-                  if (isMounted && isAuthenticated) {
-                    initSocket();
-                  }
-                }, delay);
-              }
-            }
-          });
-        }
-      } catch (error) {
-        if (isAuthenticated) {  // Only log if still authenticated
-          console.error('🔌 Error initializing socket:', error);
-          setSocketStatus('disconnected');
-        }
+        return null;
       }
-    };
 
-    initSocket();
+      return { token, userId };
+    } catch (error) {
+      console.error('🔑 Error retrieving auth data:', error);
+      return null;
+    }
+  }, []);
 
-    // Set up regular ping to keep connection alive (helpful for mobile)
-    const pingInterval = setInterval(() => {
-      if (socketRef.current?.connected && isAuthenticated) {
-        // Send a lightweight ping to keep connection active
+  const startPingMonitoring = useCallback(() => {
+    const sendPing = () => {
+      if (socketRef.current?.connected) {
+        lastPingTime.current = Date.now();
         socketRef.current.emit('ping');
       }
-    }, 30000); // Every 30 seconds
+    };
+
+    // Send initial ping
+    sendPing();
+
+    // Set up regular ping interval
+    pingTimeout.current = setInterval(sendPing, 30000);
+  }, []);
+
+  // Forward declare the functions that reference each other
+  const handleConnectionError = useCallback(
+    (error: Error, isReconnect: boolean = false): void => {
+      console.error(
+        `🔌 Socket ${isReconnect ? 'reconnection' : 'connection'} error:`,
+        error
+      );
+      updateConnectionState({
+        status: 'error',
+        lastError: error.message,
+        reconnectAttempts: reconnectAttempts.current,
+      });
+
+      if (error.message === 'Missing authentication data') {
+        if (authRetryCount.current < maxAuthRetries) {
+          authRetryCount.current += 1;
+          const delay = 1000 * authRetryCount.current; // Progressive delay
+          console.log(
+            `🔄 Retrying auth data retrieval in ${delay}ms (attempt ${authRetryCount.current}/${maxAuthRetries})`
+          );
+
+          clearTimers();
+          reconnectTimer.current = setTimeout(() => {
+            if (isAuthenticated) {
+              initSocket();
+            }
+          }, delay);
+          return;
+        }
+      }
+
+      if (reconnectAttempts.current < maxReconnectAttempts && isAuthenticated) {
+        reconnectAttempts.current += 1;
+        const delay = reconnectDelay * Math.min(reconnectAttempts.current, 5);
+
+        console.log(
+          `🔄 Reconnecting in ${delay}ms (attempt ${reconnectAttempts.current}/${maxReconnectAttempts})`
+        );
+
+        clearTimers();
+        reconnectTimer.current = setTimeout(() => {
+          if (isAuthenticated) {
+            initSocket();
+          }
+        }, delay);
+      }
+    },
+    [isAuthenticated, clearTimers, updateConnectionState]
+  );
+
+  const initSocket = useCallback(async (): Promise<void> => {
+    if (!isAuthenticated) {
+      console.log('🔌 Not authenticated, skipping socket connection');
+      updateConnectionState({ status: 'disconnected' });
+
+      if (socketRef.current) {
+        socketRef.current.disconnect();
+        socketRef.current = null;
+      }
+      clearTimers();
+      return;
+    }
+
+    if (socketRef.current?.connected) {
+      console.log('🔌 Socket already connected');
+      updateConnectionState({ status: 'connected' });
+      return;
+    }
+
+    try {
+      updateConnectionState({ status: 'connecting' });
+      console.log('🔌 Initializing socket connection...');
+
+      const authData = await getAuthData();
+
+      if (!authData) {
+        throw new Error('Missing authentication data');
+      }
+
+      const { token, userId } = authData;
+
+      if (socketRef.current) {
+        socketRef.current.close();
+        socketRef.current = null;
+      }
+
+      const socketUrl = getSocketUrl();
+      console.log('🔌 Connecting to socket at:', socketUrl);
+
+      // Set connection timeout
+      connectionTimeout.current = setTimeout(() => {
+        if (socketRef.current && !socketRef.current.connected) {
+          handleConnectionError(new Error('Connection timeout'));
+        }
+      }, 10000);
+
+      socketRef.current = io(socketUrl, {
+        transports: ['websocket'],
+        reconnection: false, // We'll handle reconnection manually
+        timeout: 20000,
+        autoConnect: true,
+        forceNew: true,
+        auth: { token },
+        query: { userId },
+      });
+
+      if (socketRef.current) {
+        socketRef.current.on('connect', () => {
+          console.log('🔌 Socket connected successfully');
+          clearTimers();
+          reconnectAttempts.current = 0;
+          authRetryCount.current = 0; // Reset auth retry counter on successful connection
+          lastPingTime.current = Date.now();
+
+          updateConnectionState({
+            status: 'connected',
+            reconnectAttempts: 0,
+            connectionQuality: 'good',
+          });
+
+          if (userId) {
+            console.log(`🔔 Joining notification room for user ${userId}`);
+            socketRef.current?.emit('join_notifications', userId);
+          }
+
+          // Start ping monitoring
+          startPingMonitoring();
+        });
+
+        socketRef.current.on('connect_error', (error) => {
+          handleConnectionError(error);
+        });
+
+        socketRef.current.on('disconnect', (reason) => {
+          console.log(`🔌 Socket disconnected: ${reason}`);
+          updateConnectionState({ status: 'disconnected' });
+          clearTimers();
+
+          if (
+            ['transport close', 'ping timeout', 'transport error'].includes(
+              reason
+            )
+          ) {
+            handleConnectionError(new Error(`Disconnected: ${reason}`), true);
+          }
+        });
+
+        socketRef.current.on('error', (error) => {
+          handleConnectionError(error);
+        });
+
+        // Add ping monitoring
+        socketRef.current.on('pong', () => {
+          const latency = Date.now() - lastPingTime.current;
+          lastPingTime.current = Date.now();
+
+          // Update connection quality based on latency
+          const quality = latency < 100 ? 'good' : 'poor';
+          updateConnectionState({ connectionQuality: quality });
+        });
+      }
+    } catch (error) {
+      handleConnectionError(
+        error instanceof Error ? error : new Error('Unknown error')
+      );
+    }
+  }, [
+    isAuthenticated,
+    handleConnectionError,
+    clearTimers,
+    getAuthData,
+    startPingMonitoring,
+    updateConnectionState,
+  ]);
+
+  useEffect(() => {
+    initSocket();
 
     return () => {
-      isMounted = false;
-      clearInterval(pingInterval);
-      clearReconnectTimer();
-      
+      clearTimers();
       if (socketRef.current) {
         console.log('🔌 Cleaning up socket connection');
         socketRef.current.disconnect();
         socketRef.current = null;
       }
     };
-  }, [isAuthenticated]);  // Re-initialize when auth state changes
+  }, [isAuthenticated, initSocket, clearTimers]);
 
-  const sendMessage = useCallback((message: Message) => {
-    if (socketRef.current && isAuthenticated) {
-      socketRef.current.emit('message', message);
-    }
-  }, [isAuthenticated]);
-
-  const onReceiveMessage = useCallback((callback: (data: Message) => void) => {
-    if (socketRef.current && isAuthenticated) {
-      socketRef.current.on('message', callback);
-    }
-    return () => {
-      if (socketRef.current) {
-        socketRef.current.off('message', callback);
+  const sendMessage = useCallback(
+    (message: Message) => {
+      if (socketRef.current && isAuthenticated) {
+        socketRef.current.emit('message', message);
       }
-    };
-  }, [isAuthenticated]);
+    },
+    [isAuthenticated]
+  );
 
-  const updateTypingStatus = useCallback((status: TypingStatus) => {
-    if (socketRef.current && isAuthenticated) {
-      socketRef.current.emit('typing', status);
-    }
-  }, [isAuthenticated]);
-
-  const onTypingStatus = useCallback((callback: (data: TypingStatus) => void) => {
-    if (socketRef.current && isAuthenticated) {
-      socketRef.current.on('typing', callback);
-    }
-    return () => {
-      if (socketRef.current) {
-        socketRef.current.off('typing', callback);
+  const onReceiveMessage = useCallback(
+    (callback: (data: Message) => void) => {
+      if (socketRef.current && isAuthenticated) {
+        socketRef.current.on('message', callback);
       }
-    };
-  }, [isAuthenticated]);
+      return () => {
+        if (socketRef.current) {
+          socketRef.current.off('message', callback);
+        }
+      };
+    },
+    [isAuthenticated]
+  );
 
-  const updateEncryptionStatus = useCallback((status: EncryptionStatus) => {
-    if (socketRef.current && isAuthenticated) {
-      socketRef.current.emit('encryption_status', status);
-    }
-  }, [isAuthenticated]);
-
-  const onEncryptionStatus = useCallback((callback: (data: EncryptionStatus) => void) => {
-    if (socketRef.current && isAuthenticated) {
-      socketRef.current.on('encryption_status', callback);
-    }
-    return () => {
-      if (socketRef.current) {
-        socketRef.current.off('encryption_status', callback);
+  const updateTypingStatus = useCallback(
+    (status: TypingStatus) => {
+      if (socketRef.current && isAuthenticated) {
+        socketRef.current.emit('typing', status);
       }
-    };
-  }, [isAuthenticated]);
+    },
+    [isAuthenticated]
+  );
 
-  const onNotification = useCallback((callback: (notification: Notification) => void) => {
-    if (socketRef.current && isAuthenticated) {
-      console.log('🔌 Setting up notification listener');
-      
-      // Set up notification listener with explicit real-time handling
-      socketRef.current.on('notification', (data: Notification) => {
-        console.log('🔔 Real-time notification received:', data, 'Socket ID:', socketRef.current?.id);
-        
-        // Process immediately with no delay
-        callback(data);
-      });
-    }
-    
-    return () => {
-      if (socketRef.current) {
-        console.log('Removing notification listener');
-        socketRef.current.off('notification', callback);
+  const onTypingStatus = useCallback(
+    (callback: (data: TypingStatus) => void) => {
+      if (socketRef.current && isAuthenticated) {
+        socketRef.current.on('typing', callback);
       }
-    };
-  }, [isAuthenticated]);
+      return () => {
+        if (socketRef.current) {
+          socketRef.current.off('typing', callback);
+        }
+      };
+    },
+    [isAuthenticated]
+  );
+
+  const updateEncryptionStatus = useCallback(
+    (status: EncryptionStatus) => {
+      if (socketRef.current && isAuthenticated) {
+        socketRef.current.emit('encryption_status', status);
+      }
+    },
+    [isAuthenticated]
+  );
+
+  const onEncryptionStatus = useCallback(
+    (callback: (data: EncryptionStatus) => void) => {
+      if (socketRef.current && isAuthenticated) {
+        socketRef.current.on('encryption_status', callback);
+      }
+      return () => {
+        if (socketRef.current) {
+          socketRef.current.off('encryption_status', callback);
+        }
+      };
+    },
+    [isAuthenticated]
+  );
+
+  const onNotification = useCallback(
+    (callback: (notification: Notification) => void) => {
+      if (socketRef.current && isAuthenticated) {
+        console.log('🔌 Setting up notification listener');
+
+        // Set up notification listener with explicit real-time handling
+        socketRef.current.on('notification', (data: Notification) => {
+          console.log(
+            '🔔 Real-time notification received:',
+            data,
+            'Socket ID:',
+            socketRef.current?.id
+          );
+
+          // Process immediately with no delay
+          callback(data);
+        });
+      }
+
+      return () => {
+        if (socketRef.current) {
+          console.log('Removing notification listener');
+          socketRef.current.off('notification', callback);
+        }
+      };
+    },
+    [isAuthenticated]
+  );
 
   return {
     sendMessage,
