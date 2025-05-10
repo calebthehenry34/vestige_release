@@ -4,11 +4,11 @@ import {
   View,
   StyleSheet,
   TouchableOpacity,
-  Image,
   FlatList,
   Dimensions,
   RefreshControl,
 } from 'react-native';
+import { Image } from 'expo-image';
 import ExploreSkeletonLoader from '../components/Explore/ExploreSkeletonLoader';
 import { Text, Icon } from '@rneui/themed';
 import TextPostPreview from '../components/Post/TextPostPreview';
@@ -19,7 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { postService } from '../services/postService';
 import userService from '../services/userService';
 import settingsService from '../services/settingsService';
-import { clearCategoryCache } from '../utils/ImageCacheService'; // Static import
+// import { clearCategoryCache } from '../utils/ImageCacheService'; // Static import
 import type {
   Post as PostType,
   MediaPost,
@@ -30,9 +30,9 @@ import type {
 import { useRouter } from 'expo-router'; // Import useRouter
 import {
   getMediaUrl,
-  prefetchExploreImages,
-  queueImageForDownload,
-  ImagePriority,
+  // prefetchExploreImages,
+  // queueImageForDownload,
+  // ImagePriority,
 } from '../utils/imageUtils';
 
 // Update the PostType to include hashtags
@@ -54,7 +54,6 @@ const ExploreScreen = () => {
   const router = useRouter(); // Keep router instance for post navigation
   const { isDarkMode } = useTheme(); // Use isDarkMode
   const { user } = useAuth();
-  const isDark = isDarkMode; // Assign isDarkMode to isDark
   const insets = useSafeAreaInsets();
   const [posts, setPosts] = useState<PostType[]>([]);
   const [loading, setLoading] = useState(true);
@@ -110,7 +109,7 @@ const ExploreScreen = () => {
     },
     container: {
       flex: 1,
-      backgroundColor: isDark ? '#000000' : '#FFFFFF',
+      backgroundColor: isDarkMode ? '#000000' : '#FFFFFF',
     },
     header: {
       flexDirection: 'row',
@@ -148,14 +147,14 @@ const ExploreScreen = () => {
       margin: GRID_SPACING / 2,
       borderRadius: 8,
       overflow: 'hidden',
-      backgroundColor: isDark ? '#1E1E1E' : '#000000',
+      backgroundColor: isDarkMode ? '#1E1E1E' : '#000000',
     },
     image: {
       width: '100%',
       height: '100%',
     },
     hashtagChip: {
-      backgroundColor: isDark ? '#333333' : '#e6e6e6',
+      backgroundColor: isDarkMode ? '#333333' : '#e6e6e6',
       paddingHorizontal: 10,
       paddingVertical: 5,
       borderRadius: 16,
@@ -163,7 +162,7 @@ const ExploreScreen = () => {
       marginBottom: 8,
     },
     hashtagText: {
-      color: isDark ? '#FFFFFF' : '#000000',
+      color: isDarkMode ? '#FFFFFF' : '#000000',
       fontFamily: 'Roobert-Medium',
       fontSize: 12,
     },
@@ -339,27 +338,14 @@ const ExploreScreen = () => {
 
         // Enhanced image prefetching with progressive loading
         if (contentType === 'images' && newPosts.length > 0) {
-          // Immediately prefetch first few images
-          const firstBatch = newPosts
-            .slice(0, 3)
+          // Prefetch images using expo-image
+          const imageUrlsToPrefetch = newPosts
             .map((post) => getPostMediaUrl(post))
             .filter((url): url is string => url !== null);
 
-          if (firstBatch.length > 0) {
-            await prefetchExploreImages(firstBatch);
+          if (imageUrlsToPrefetch.length > 0) {
+            Image.prefetch(imageUrlsToPrefetch);
           }
-
-          // Queue remaining images for background loading
-          const remainingUrls = newPosts
-            .slice(3)
-            .map((post) => getPostMediaUrl(post))
-            .filter((url): url is string => url !== null);
-
-          remainingUrls.forEach((url, index) => {
-            setTimeout(() => {
-              queueImageForDownload(url, ImagePriority.MEDIUM);
-            }, index * 500); // Stagger loading to prevent network congestion
-          });
         }
 
         setPosts((prev) => (refresh ? newPosts : [...prev, ...newPosts]));
@@ -392,8 +378,9 @@ const ExploreScreen = () => {
     setCurrentPage(1);
     setImageLoadErrors({});
 
-    // Clear the explore image cache using the static import
-    clearCategoryCache('explore').catch(console.error);
+    // Clear cache for expo-image if needed (though usually not required for prefetch)
+    // Image.clearDiskCache();
+    // Image.clearMemoryCache();
 
     fetchExplorePosts(1, true, selectedTab);
   }, [fetchExplorePosts, selectedTab]);
@@ -439,16 +426,19 @@ const ExploreScreen = () => {
 
     // Navigate using router.push (assuming a search or hashtag results page)
     // Example: Navigate to a generic search page with the tag as a query param
-    router.push(`/search?q=%23${cleanTag}`);
+    router.push({
+      pathname: '/hashtag-results',
+      params: { tag: cleanTag },
+    });
   };
 
   const getPostMediaUrl = (post: PostType): string | null => {
     // Debug output to help diagnose missing media
-    console.log(`Looking for media in post ${post._id}`);
+    // console.log(`Looking for media in post ${post._id}`);
 
     // For legacy posts with mediaItems array
     if (post.mediaItems && post.mediaItems.length > 0) {
-      console.log(`Found legacy mediaItems in post ${post._id}`);
+      // console.log(`Found legacy mediaItems in post ${post._id}`);
 
       // Check all media items (not just the first one)
       for (const mediaItem of post.mediaItems) {
@@ -463,9 +453,9 @@ const ExploreScreen = () => {
             for (const formatType of ['jpeg', 'webp', 'video'] as const) {
               const url = mediaItem.variants[variantType]?.urls?.[formatType];
               if (url) {
-                console.log(
-                  `Found ${variantType}.${formatType} URL for post ${post._id}`
-                );
+                // console.log(
+                //   `Found ${variantType}.${formatType} URL for post ${post._id}`
+                // );
                 return getMediaUrl(url);
               }
             }
@@ -473,12 +463,12 @@ const ExploreScreen = () => {
 
           // If no URLs found in variants, check if the mediaItem has a direct URL
           if (mediaItem.url) {
-            console.log(`Found direct URL in mediaItem for post ${post._id}`);
+            // console.log(`Found direct URL in mediaItem for post ${post._id}`);
             return getMediaUrl(mediaItem.url);
           }
         } else if (mediaItem.url) {
           // If no variants, try direct URL
-          console.log(`Found direct media URL for post ${post._id}`);
+          // console.log(`Found direct media URL for post ${post._id}`);
           return getMediaUrl(mediaItem.url);
         }
       }
@@ -486,7 +476,7 @@ const ExploreScreen = () => {
 
     // For media type posts
     if (post.content?.type === 'media') {
-      console.log(`Found media content in post ${post._id}`);
+      // console.log(`Found media content in post ${post._id}`);
       const mediaPost = post.content as MediaPost;
 
       // Check mediaItems array if available
@@ -503,9 +493,9 @@ const ExploreScreen = () => {
               for (const formatType of ['jpeg', 'webp', 'video'] as const) {
                 const url = mediaItem.variants[variantType]?.urls?.[formatType];
                 if (url) {
-                  console.log(
-                    `Found content.mediaItems[].${variantType}.${formatType} URL for post ${post._id}`
-                  );
+                  // console.log(
+                  //   `Found content.mediaItems[].${variantType}.${formatType} URL for post ${post._id}`
+                  // );
                   return getMediaUrl(url);
                 }
               }
@@ -514,9 +504,9 @@ const ExploreScreen = () => {
 
           // If no variants, try direct URL
           if (mediaItem.url) {
-            console.log(
-              `Found direct URL in content.mediaItems for post ${post._id}`
-            );
+            // console.log(
+            //   `Found direct URL in content.mediaItems for post ${post._id}`
+            // );
             return getMediaUrl(mediaItem.url);
           }
         }
@@ -536,9 +526,9 @@ const ExploreScreen = () => {
               const url =
                 mediaPost.media.variants[variantType]?.urls?.[formatType];
               if (url) {
-                console.log(
-                  `Found content.media.${variantType}.${formatType} URL for post ${post._id}`
-                );
+                // console.log(
+                //   `Found content.media.${variantType}.${formatType} URL for post ${post._id}`
+                // );
                 return getMediaUrl(url);
               }
             }
@@ -547,24 +537,24 @@ const ExploreScreen = () => {
 
         // If no variants, try direct URL
         if (mediaPost.media.url) {
-          console.log(`Found direct URL in content.media for post ${post._id}`);
+          // console.log(`Found direct URL in content.media for post ${post._id}`);
           return getMediaUrl(mediaPost.media.url);
         }
       }
 
       // For YouTube posts
       if (mediaPost.mediaType === 'youtube' && mediaPost.youtubeVideoId) {
-        console.log(`Found YouTube thumbnail for post ${post._id}`);
+        // console.log(`Found YouTube thumbnail for post ${post._id}`);
         return `https://img.youtube.com/vi/${mediaPost.youtubeVideoId}/mqdefault.jpg`;
       }
     }
 
     // For video posts
     if (post.content?.type === 'video') {
-      console.log(`Found video content in post ${post._id}`);
+      // console.log(`Found video content in post ${post._id}`);
       const videoPost = post.content as VideoPost;
       if (videoPost.thumbnailUri) {
-        console.log(`Found thumbnailUri in video post ${post._id}`);
+        // console.log(`Found thumbnailUri in video post ${post._id}`);
         return videoPost.thumbnailUri;
       }
     }
@@ -574,10 +564,10 @@ const ExploreScreen = () => {
       post.content?.type === 'microblog' ||
       post.content?.type === 'microblog_preview'
     ) {
-      console.log(`Found microblog content in post ${post._id}`);
+      // console.log(`Found microblog content in post ${post._id}`);
       const microblogPost = post.content as MicroblogPost;
       if (microblogPost.coverImage) {
-        console.log(`Found coverImage in microblog post ${post._id}`);
+        // console.log(`Found coverImage in microblog post ${post._id}`);
         // Try all possible urls in the coverImage
         if (microblogPost.coverImage.variants) {
           for (const variantType of [
@@ -605,11 +595,11 @@ const ExploreScreen = () => {
 
     // Last resort: check for any URL property that might exist on the post
     if ((post as any).url) {
-      console.log(`Using fallback URL for post ${post._id}`);
+      // console.log(`Using fallback URL for post ${post._id}`);
       return getMediaUrl((post as any).url);
     }
 
-    console.log(`No media URL found for post ${post._id}`);
+    // console.log(`No media URL found for post ${post._id}`);
     return null;
   };
 
@@ -650,7 +640,7 @@ const ExploreScreen = () => {
           <Image
             source={{ uri: mediaUrl }}
             style={styles.image}
-            resizeMode="cover"
+            contentFit="cover"
             onError={() => {
               console.error('Failed to load image:', mediaUrl);
               setImageLoadErrors((prev) => ({ ...prev, [mediaUrl]: true }));
@@ -675,7 +665,7 @@ const ExploreScreen = () => {
   const renderEmptyComponent = () => {
     return (
       <View style={styles.emptyContainer}>
-        <Text style={{ color: isDark ? '#FFFFFF' : '#000000' }}>
+        <Text style={{ color: isDarkMode ? '#FFFFFF' : '#000000' }}>
           No posts to display
         </Text>
       </View>
@@ -752,14 +742,14 @@ const ExploreScreen = () => {
               <Icon
                 name="arrow-left"
                 type="material-community"
-                color={isDark ? '#FFFFFF' : '#000000'}
+                color={isDarkMode ? '#FFFFFF' : '#000000'}
                 size={24}
               />
             </TouchableOpacity>
             <Text
               style={[
                 styles.headerTitle,
-                { color: isDark ? '#FFFFFF' : '#000000' },
+                { color: isDarkMode ? '#FFFFFF' : '#000000' },
               ]}
             >
               {hashtag ? `#${hashtag}` : 'Explore'}
