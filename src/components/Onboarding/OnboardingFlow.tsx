@@ -1,32 +1,29 @@
-import React, { useState, useEffect } from 'react';
+import { Ionicons } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import DateTimePicker, {
+  DateTimePickerEvent,
+} from "@react-native-community/datetimepicker";
+import * as ImagePicker from "expo-image-picker";
+import { router } from "expo-router";
+import React, { useEffect, useState } from "react";
 import {
-  View,
+  ActivityIndicator,
+  Animated,
+  Dimensions,
+  Image,
+  ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  StyleSheet,
-  Animated,
-  Platform,
-  ScrollView,
-  Dimensions,
-  Image,
-  ActivityIndicator,
-} from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as ImagePicker from 'expo-image-picker';
-import DateTimePicker, {
-  DateTimePickerEvent,
-} from '@react-native-community/datetimepicker';
-import { Ionicons } from '@expo/vector-icons';
-import { useAuth } from '../../context/AuthContext';
-import { API_URL } from '../../config';
-import ProfileImageEditor from './ProfileImageEditor';
-import { RootStackParamList } from '../../types/navigation';
-import { AuthState } from '../../types/auth';
-import { router } from 'expo-router';
+  View,
+} from "react-native";
+import { API_URL } from "../../config";
+import { useAuth } from "../../context/AuthContext";
+import { AuthState } from "../../types/auth";
+import ProfileImageEditor from "./ProfileImageEditor";
 
-const { width } = Dimensions.get('window');
+const { width } = Dimensions.get("window");
 
 const StepIndicator = ({ label }: { label: string }) => (
   <Text style={styles.stepIndicator}>{label}</Text>
@@ -48,19 +45,19 @@ const OnboardingFlow = () => {
   const { user, setState } = useAuth();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [showDatePicker, setShowDatePicker] = useState(false);
   const slideAnim = useState(new Animated.Value(0))[0];
 
   const [formData, setFormData] = useState<FormData>({
-    firstName: '',
-    lastName: '',
-    dateOfBirth: '',
-    city: '',
-    state: '',
+    firstName: "",
+    lastName: "",
+    dateOfBirth: "",
+    city: "",
+    state: "",
     profilePicture: null,
-    username: user?.username || '',
-    bio: '',
+    username: user?.username || "",
+    bio: "",
     acceptedGuidelines: false,
   });
 
@@ -70,7 +67,7 @@ const OnboardingFlow = () => {
   useEffect(() => {
     if (error) {
       const timer = setTimeout(() => {
-        setError('');
+        setError("");
       }, 3000);
       return () => clearTimeout(timer);
     }
@@ -86,8 +83,8 @@ const OnboardingFlow = () => {
       setPreviewUrl(croppedImage);
       setShowImageEditor(false);
     } catch (error) {
-      console.error('Error saving cropped image:', error);
-      setError('Failed to process image');
+      console.error("Error saving cropped image:", error);
+      setError("Failed to process image");
     }
   };
 
@@ -100,19 +97,19 @@ const OnboardingFlow = () => {
         !formData.city ||
         !formData.state
       ) {
-        setError('All fields are required');
+        setError("All fields are required");
         return;
       }
     }
 
     if (step === 2) {
       if (!formData.profilePicture || !formData.bio) {
-        setError('Profile picture and bio are required');
+        setError("Profile picture and bio are required");
         return;
       }
     }
 
-    setError('');
+    setError("");
     if (step < 5) {
       Animated.timing(slideAnim, {
         toValue: -width,
@@ -141,54 +138,54 @@ const OnboardingFlow = () => {
   const handleComplete = async () => {
     try {
       setLoading(true);
-      setError('');
+      setError("");
 
       if (!formData.profilePicture || !formData.bio) {
-        throw new Error('Missing required profile information');
+        throw new Error("Missing required profile information");
       }
 
       const formDataToSend = new FormData();
-      formDataToSend.append('firstName', formData.firstName);
-      formDataToSend.append('lastName', formData.lastName);
-      formDataToSend.append('dateOfBirth', formData.dateOfBirth);
-      formDataToSend.append('city', formData.city);
-      formDataToSend.append('state', formData.state);
-      formDataToSend.append('bio', formData.bio);
-      formDataToSend.append('onboardingComplete', 'true');
+      formDataToSend.append("firstName", formData.firstName);
+      formDataToSend.append("lastName", formData.lastName);
+      formDataToSend.append("dateOfBirth", formData.dateOfBirth);
+      formDataToSend.append("city", formData.city);
+      formDataToSend.append("state", formData.state);
+      formDataToSend.append("bio", formData.bio);
+      formDataToSend.append("onboardingComplete", "true");
 
       // Handle profile picture upload
       if (formData.profilePicture) {
         const filename =
-          formData.profilePicture.split('/').pop() || 'profile.jpg';
+          formData.profilePicture.split("/").pop() || "profile.jpg";
         const match = /\.(\w+)$/.exec(filename);
-        const type = match ? `image/${match[1]}` : 'image/jpeg';
+        const type = match ? `image/${match[1]}` : "image/jpeg";
 
-        formDataToSend.append('profilePicture', {
+        formDataToSend.append("profilePicture", {
           uri: formData.profilePicture,
           name: filename,
           type,
         } as any);
       }
 
-      const token = await AsyncStorage.getItem('token');
+      const token = await AsyncStorage.getItem("token");
       if (!token) {
-        throw new Error('No authentication token found');
+        throw new Error("No authentication token found");
       }
 
       // API_URL includes /api, backend route is /users/onboarding/complete
       const response = await fetch(`${API_URL}/users/onboarding/complete`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          Accept: 'application/json',
+          Accept: "application/json",
           Authorization: `Bearer ${token}`,
-          'Content-Type': 'multipart/form-data',
+          "Content-Type": "multipart/form-data",
         },
         body: formDataToSend,
       });
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to complete onboarding');
+        throw new Error(errorData.message || "Failed to complete onboarding");
       }
 
       const data = await response.json();
@@ -208,11 +205,11 @@ const OnboardingFlow = () => {
         },
       }));
 
-      router.push('/(app)/(stacks)/(tabs)');
+      router.push("/(app)/(stacks)/(tabs)");
       // navigation.navigate('DrawerNavigator');
     } catch (error: any) {
-      console.error('Onboarding error:', error);
-      setError(error?.message || 'An error occurred');
+      console.error("Onboarding error:", error);
+      setError(error?.message || "An error occurred");
     } finally {
       setLoading(false);
     }
@@ -221,23 +218,23 @@ const OnboardingFlow = () => {
   const getStepLabel = () => {
     switch (step) {
       case 1:
-        return 'Basic Info';
+        return "Basic Info";
       case 2:
-        return 'Setup Profile';
+        return "Setup Profile";
       case 3:
-        return 'Guidelines';
+        return "Guidelines";
       case 4:
-        return 'Choose Plan';
+        return "Choose Plan";
       case 5:
-        return 'Complete Setup';
+        return "Complete Setup";
       default:
-        return '';
+        return "";
     }
   };
 
   const renderHeader = () => (
     <View style={styles.header}>
-      <Image source={require('../../../assets/logo.png')} style={styles.logo} />
+      <Image source={require("../../../assets/logo.png")} style={styles.logo} />
       <StepIndicator label={getStepLabel()} />
       <TouchableOpacity
         style={[styles.nextButton, loading && styles.disabledButton]}
@@ -289,7 +286,7 @@ const OnboardingFlow = () => {
         >
           <Text style={styles.label}>Date of Birth</Text>
           <Text style={styles.dateText}>
-            {formData.dateOfBirth || 'Select date'}
+            {formData.dateOfBirth || "Select date"}
           </Text>
         </TouchableOpacity>
 
@@ -305,7 +302,7 @@ const OnboardingFlow = () => {
               if (selectedDate) {
                 setFormData((prev) => ({
                   ...prev,
-                  dateOfBirth: selectedDate.toISOString().split('T')[0],
+                  dateOfBirth: selectedDate.toISOString().split("T")[0],
                 }));
               }
             }}
@@ -356,7 +353,7 @@ const OnboardingFlow = () => {
             style={styles.imageUpload}
             onPress={() => {
               ImagePicker.launchImageLibraryAsync({
-                mediaTypes: 'images',
+                mediaTypes: "images",
                 allowsEditing: false,
                 quality: 1,
               }).then((result) => {
@@ -376,7 +373,7 @@ const OnboardingFlow = () => {
             )}
             <View style={styles.uploadButton}>
               <Ionicons
-                name={previewUrl ? 'refresh' : 'add'}
+                name={previewUrl ? "refresh" : "add"}
                 size={24}
                 color="#fff"
               />
@@ -409,7 +406,7 @@ const OnboardingFlow = () => {
           </Text>
           <Text style={styles.guidelineItem}>• No hate speech or bullying</Text>
           <Text style={styles.guidelineItem}>
-            • Protect your privacy and others'
+            • Protect your privacy and others&apos;
           </Text>
           <Text style={styles.guidelineItem}>
             • Share appropriate content only
@@ -525,113 +522,113 @@ const OnboardingFlow = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: "#000",
   },
   stepContainer: {
     flex: 1,
     padding: 16,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: "#1a1a1a",
   },
   inputGroup: {
     gap: 16,
   },
   row: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 16,
   },
   halfInput: {
     flex: 1,
   },
   label: {
-    color: '#fff',
+    color: "#fff",
     marginBottom: 8,
     fontSize: 14,
   },
   input: {
-    backgroundColor: 'rgba(0,0,0,0.3)',
+    backgroundColor: "rgba(0,0,0,0.3)",
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.3)',
+    borderColor: "rgba(255,255,255,0.3)",
     borderRadius: 8,
     padding: 12,
-    color: '#fff',
+    color: "#fff",
     fontSize: 16,
   },
   dateInput: {
-    backgroundColor: 'rgba(0,0,0,0.3)',
+    backgroundColor: "rgba(0,0,0,0.3)",
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.3)',
+    borderColor: "rgba(255,255,255,0.3)",
     borderRadius: 8,
     padding: 12,
   },
   dateText: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 16,
   },
   profileSetup: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   imageUpload: {
     width: 200,
     height: 200,
     borderRadius: 100,
-    overflow: 'hidden',
-    backgroundColor: '#525252',
-    alignItems: 'center',
-    justifyContent: 'center',
+    overflow: "hidden",
+    backgroundColor: "#525252",
+    alignItems: "center",
+    justifyContent: "center",
   },
   previewImage: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
   },
   placeholderImage: {
-    width: '100%',
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: "100%",
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
   },
   uploadButton: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 16,
     right: 16,
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "rgba(0,0,0,0.5)",
+    alignItems: "center",
+    justifyContent: "center",
   },
   bioInput: {
-    width: '100%',
+    width: "100%",
     marginTop: 24,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.3)',
+    borderBottomColor: "rgba(255,255,255,0.3)",
     padding: 8,
-    color: '#fff',
+    color: "#fff",
     fontSize: 16,
   },
   guidelinesContainer: {
-    backgroundColor: 'rgba(0,0,0,0.3)',
+    backgroundColor: "rgba(0,0,0,0.3)",
     borderRadius: 16,
     padding: 24,
   },
   guidelinesTitle: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 18,
-    fontWeight: '600',
+    fontWeight: "600",
     marginBottom: 16,
   },
   guidelinesList: {
     gap: 12,
   },
   guidelineItem: {
-    color: '#ccc',
+    color: "#ccc",
     fontSize: 16,
   },
   checkbox: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     marginTop: 24,
     gap: 12,
   },
@@ -640,90 +637,90 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 4,
     borderWidth: 2,
-    borderColor: '#404040',
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderColor: "#404040",
+    alignItems: "center",
+    justifyContent: "center",
   },
   checkboxChecked: {
-    backgroundColor: '#ae52e3',
-    borderColor: '#ae52e3',
+    backgroundColor: "#ae52e3",
+    borderColor: "#ae52e3",
   },
   checkboxLabel: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 14,
   },
   planContainer: {
     gap: 16,
   },
   planCard: {
-    backgroundColor: 'rgba(174, 82, 227, 0.1)',
+    backgroundColor: "rgba(174, 82, 227, 0.1)",
     borderRadius: 16,
     padding: 24,
     borderWidth: 2,
-    borderColor: '#ae52e3',
+    borderColor: "#ae52e3",
   },
   planHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    justifyContent: "space-between",
     marginBottom: 16,
   },
   planTitle: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 20,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   planSubtitle: {
-    color: '#999',
+    color: "#999",
     fontSize: 14,
   },
   planPrice: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 24,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   planPeriod: {
-    color: '#999',
+    color: "#999",
     fontSize: 14,
-    textAlign: 'right',
+    textAlign: "right",
   },
   planDescription: {
-    color: '#999',
+    color: "#999",
     fontSize: 16,
   },
   completeText: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 24,
-    textAlign: 'center',
+    textAlign: "center",
     marginTop: 24,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     padding: 16,
-    backgroundColor: '#262626',
+    backgroundColor: "#262626",
     borderBottomWidth: 1,
-    borderBottomColor: '#404040',
+    borderBottomColor: "#404040",
   },
   logo: {
     height: 32,
     width: 32,
-    resizeMode: 'contain',
+    resizeMode: "contain",
   },
   stepIndicator: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 14,
-    fontWeight: '500',
+    fontWeight: "500",
   },
   nextButton: {
     width: 40,
     height: 40,
     borderRadius: 8,
     borderWidth: 2,
-    borderColor: '#404040',
-    backgroundColor: 'transparent',
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderColor: "#404040",
+    backgroundColor: "transparent",
+    alignItems: "center",
+    justifyContent: "center",
   },
   disabledButton: {
     opacity: 0.5,
@@ -732,31 +729,31 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   errorContainer: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 16,
     left: 16,
     right: 16,
-    backgroundColor: 'rgba(220, 38, 38, 0.9)',
+    backgroundColor: "rgba(220, 38, 38, 0.9)",
     padding: 16,
     borderRadius: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
   },
   errorText: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 14,
     flex: 1,
   },
   backButton: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 24,
     left: 0,
     right: 0,
-    alignItems: 'center',
+    alignItems: "center",
   },
   backButtonText: {
-    color: 'rgba(255,255,255,0.6)',
+    color: "rgba(255,255,255,0.6)",
     fontSize: 16,
   },
 });

@@ -121,7 +121,7 @@ const HealthCheckDashboard: React.FC<HealthCheckDashboardProps> = ({
       // In a real implementation, we would fetch this from the backend
       // setHealthHistory(await adminService.getHealthCheckHistory());
     } catch (error) {
-      console.error('Failed to fetch health checks:', error);
+      console.log('Failed to fetch health checks:', error);
       if (isMounted.current) {
         setError('Failed to load health check data. Please try again.');
       }
@@ -665,6 +665,8 @@ const HealthCheckDashboard: React.FC<HealthCheckDashboardProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   scrollView: {
     flex: 1,

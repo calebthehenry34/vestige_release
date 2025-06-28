@@ -1,55 +1,48 @@
 {
   "expo": {
-    "name": "vestige",
-    "slug": "vestige",
+    "name": "vestige_53",
+    "slug": "vestige_53",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "scheme": "vestige",
+    "icon": "./assets/images/icon.png",
+    "scheme": "vestige53",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "androidStatusBar": {
-      "hidden": true,
-      "translucent": true,
-      "backgroundColor": "#00000000"
-    },
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.wild-sky-technology.vestige"
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
+      "edgeToEdgeEnabled": true,
       "package": "com.wild_sky_technology.vestige"
     },
     "web": {
       "bundler": "metro",
       "output": "static",
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-icon.png",
+          "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#ffffff"
         }
       ],
-      "expo-font",
+      "expo-notifications",
       "expo-secure-store",
       "expo-video"
     ],
     "experiments": {
       "typedRoutes": true
     },
-    "owner": "wild_sky_technology",
-    "updates": {
-      "url": "https://u.expo.dev/47757e85-7634-4e62-886d-e0593a1e7ab0"
-    }
+    "owner": "wild_sky_technology"
   }
 }

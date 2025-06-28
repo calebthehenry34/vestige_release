@@ -156,6 +156,7 @@ class AxiosService implements TokenUpdatable {
         return response;
       },
       async (error: any): Promise<any> => {
+        console.log('errormessagebin',error)
         // Check if this is a cancellation error, which doesn't need detailed logging
         if (axios.isCancel(error)) {
           console.log(
