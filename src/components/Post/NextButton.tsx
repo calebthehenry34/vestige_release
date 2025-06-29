@@ -1,6 +1,10 @@
-import React from 'react';
-import { TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
-import { Text } from '@rneui/themed';
+import React from "react";
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+} from "react-native";
 
 interface NextButtonProps {
   onPress: () => void;
@@ -25,17 +29,17 @@ const NextButton = ({ onPress, loading = false }: NextButtonProps) => {
 
 const styles = StyleSheet.create({
   button: {
-    backgroundColor: '#1e90ff',
+    backgroundColor: "#1e90ff",
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 4,
-    justifyContent: 'center',
-    alignItems: 'center' as const,
+    justifyContent: "center",
+    alignItems: "center" as const,
   },
   text: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 16,
-    fontWeight: 'bold' as const,
+    fontWeight: "bold" as const,
   },
 });
 

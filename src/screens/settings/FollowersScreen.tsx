@@ -1,24 +1,25 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import LoadingSpinner from "@/src/components/Common/LoadingSpinner.native";
+import { useFocusEffect } from "@react-navigation/native";
+import { Button, CheckBox, Icon, Switch } from "@rneui/themed";
+import { router } from "expo-router";
+import React, { useCallback, useEffect, useState } from "react";
 import {
-  View,
-  StyleSheet,
-  FlatList,
-  TouchableOpacity,
   ActivityIndicator,
+  FlatList,
+  Platform,
   RefreshControl,
-  ScrollView,
   SafeAreaView,
-  Platform, // Added Platform
-} from 'react-native';
-import { Text, Icon, Button, CheckBox, Switch } from '@rneui/themed';
-import { useTheme } from '../../context/ThemeContext';
-import { useAuth } from '../../context/AuthContext';
-import userService, { User } from '../../services/userService';
-import { showMessage } from 'react-native-flash-message';
-import ProfileAvatar from '../../components/Common/ProfileAvatar';
-import { useFocusEffect } from '@react-navigation/native';
-import LoadingSpinner from '@/src/components/Common/LoadingSpinner.native';
-import { router } from 'expo-router';
+  ScrollView,
+  StyleSheet, // Added Platform,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { showMessage } from "react-native-flash-message";
+import ProfileAvatar from "../../components/Common/ProfileAvatar";
+import { useAuth } from "../../context/AuthContext";
+import { useTheme } from "../../context/ThemeContext";
+import userService, { User } from "../../services/userService";
 
 type FollowerWithAction = User & {
   isSelected?: boolean;
@@ -26,7 +27,7 @@ type FollowerWithAction = User & {
   isUnfollowing?: boolean;
 };
 
-type ScreenMode = 'following' | 'followers';
+type ScreenMode = "following" | "followers";
 
 const FollowersScreen = () => {
   // Correctly use isDarkMode from the context
@@ -38,7 +39,7 @@ const FollowersScreen = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [followers, setFollowers] = useState<FollowerWithAction[]>([]);
   const [following, setFollowing] = useState<FollowerWithAction[]>([]);
-  const [mode, setMode] = useState<ScreenMode>('followers');
+  const [mode, setMode] = useState<ScreenMode>("followers");
   const [batchMode, setBatchMode] = useState(false);
   const [selectedUsers, setSelectedUsers] = useState<Record<string, boolean>>(
     {}
@@ -67,8 +68,8 @@ const FollowersScreen = () => {
       );
     } catch (error) {
       showMessage({
-        message: 'Error loading followers',
-        type: 'danger',
+        message: "Error loading followers",
+        type: "danger",
       });
     } finally {
       setLoading(false);
@@ -109,13 +110,13 @@ const FollowersScreen = () => {
       );
 
       showMessage({
-        message: 'Follower removed successfully',
-        type: 'success',
+        message: "Follower removed successfully",
+        type: "success",
       });
     } catch (error) {
       showMessage({
-        message: 'Failed to remove follower',
-        type: 'danger',
+        message: "Failed to remove follower",
+        type: "danger",
       });
 
       // Reset UI state
@@ -145,13 +146,13 @@ const FollowersScreen = () => {
       );
 
       showMessage({
-        message: 'Unfollowed successfully',
-        type: 'success',
+        message: "Unfollowed successfully",
+        type: "success",
       });
     } catch (error) {
       showMessage({
-        message: 'Failed to unfollow',
-        type: 'danger',
+        message: "Failed to unfollow",
+        type: "danger",
       });
 
       // Reset UI state
@@ -174,8 +175,8 @@ const FollowersScreen = () => {
     const usersToRemove = followers.filter((f) => selectedUsers[f.id]);
     if (usersToRemove.length === 0) {
       showMessage({
-        message: 'No followers selected',
-        type: 'info',
+        message: "No followers selected",
+        type: "info",
       });
       return;
     }
@@ -190,12 +191,12 @@ const FollowersScreen = () => {
 
       showMessage({
         message: `Removed ${usersToRemove.length} follower(s)`,
-        type: 'success',
+        type: "success",
       });
     } catch (error) {
       showMessage({
-        message: 'Failed to remove some followers',
-        type: 'danger',
+        message: "Failed to remove some followers",
+        type: "danger",
       });
     }
   };
@@ -204,8 +205,8 @@ const FollowersScreen = () => {
     const usersToUnfollow = following.filter((f) => selectedUsers[f.id]);
     if (usersToUnfollow.length === 0) {
       showMessage({
-        message: 'No users selected',
-        type: 'info',
+        message: "No users selected",
+        type: "info",
       });
       return;
     }
@@ -220,18 +221,18 @@ const FollowersScreen = () => {
 
       showMessage({
         message: `Unfollowed ${usersToUnfollow.length} user(s)`,
-        type: 'success',
+        type: "success",
       });
     } catch (error) {
       showMessage({
-        message: 'Failed to unfollow some users',
-        type: 'danger',
+        message: "Failed to unfollow some users",
+        type: "danger",
       });
     }
   };
 
   const selectAll = () => {
-    const users = mode === 'followers' ? followers : following;
+    const users = mode === "followers" ? followers : following;
     const newSelected: Record<string, boolean> = {};
     users.forEach((user) => {
       newSelected[user.id] = true;
@@ -244,7 +245,7 @@ const FollowersScreen = () => {
   };
 
   const handleBatchAction = () => {
-    if (mode === 'followers') {
+    if (mode === "followers") {
       handleBatchRemoveFollowers();
     } else {
       handleBatchUnfollow();
@@ -266,32 +267,32 @@ const FollowersScreen = () => {
   const styles = StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: isDark ? '#121212' : '#FFFFFF',
-      alignItems: 'center', // Center the contentWrapper on web
+      backgroundColor: isDark ? "#121212" : "#FFFFFF",
+      alignItems: "center", // Center the contentWrapper on web
     },
     contentWrapper: {
       flex: 1,
-      width: '100%',
-      ...(Platform.OS === 'web' && {
+      width: "100%",
+      ...(Platform.OS === "web" && {
         // Apply maxWidth only on web
         maxWidth: 900,
       }),
     },
     header: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      flexDirection: "row",
+      alignItems: "center",
       padding: 16,
       borderBottomWidth: 1,
-      borderBottomColor: isDark ? '#262626' : '#E5E5E5',
+      borderBottomColor: isDark ? "#262626" : "#E5E5E5",
     },
     backButton: {
       padding: 8,
       marginRight: 12,
     },
     headerTitle: {
-      fontFamily: 'Roobert-Medium',
+      fontFamily: "Roobert-Medium",
       fontSize: 20,
-      color: isDark ? '#F4F4F5' : '#262626',
+      color: isDark ? "#F4F4F5" : "#262626",
     },
     rightPlaceholder: {
       width: 40,
@@ -299,25 +300,25 @@ const FollowersScreen = () => {
     infoSection: {
       padding: 16,
       borderBottomWidth: 1,
-      borderBottomColor: isDark ? '#262626' : '#E5E5E5',
+      borderBottomColor: isDark ? "#262626" : "#E5E5E5",
     },
     headerText: {
       fontSize: 16,
-      fontFamily: 'Roobert-Medium',
-      color: isDark ? '#F4F4F5' : '#262626',
+      fontFamily: "Roobert-Medium",
+      color: isDark ? "#F4F4F5" : "#262626",
     },
     description: {
       fontSize: 14,
-      fontFamily: 'Roobert-Regular',
-      color: isDark ? '#A3A3A3' : '#525252',
+      fontFamily: "Roobert-Regular",
+      color: isDark ? "#A3A3A3" : "#525252",
       marginTop: 8,
     },
     userItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      flexDirection: "row",
+      alignItems: "center",
       padding: 16,
       borderBottomWidth: 1,
-      borderBottomColor: isDark ? '#262626' : '#E5E5E5',
+      borderBottomColor: isDark ? "#262626" : "#E5E5E5",
     },
     userInfo: {
       flex: 1,
@@ -325,80 +326,80 @@ const FollowersScreen = () => {
     },
     username: {
       fontSize: 14,
-      fontFamily: 'Roobert-Medium',
-      color: isDark ? '#F4F4F5' : '#262626',
+      fontFamily: "Roobert-Medium",
+      color: isDark ? "#F4F4F5" : "#262626",
     },
     actionButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: isDark ? '#2a2a2a' : '#F4F4F5',
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: isDark ? "#2a2a2a" : "#F4F4F5",
       paddingHorizontal: 12,
       paddingVertical: 6,
       borderRadius: 8,
     },
     actionText: {
       fontSize: 14,
-      fontFamily: 'Roobert-Regular',
-      color: '#EF4444',
+      fontFamily: "Roobert-Regular",
+      color: "#EF4444",
       marginLeft: 4,
     },
     emptyContainer: {
       flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
+      justifyContent: "center",
+      alignItems: "center",
       padding: 24,
     },
     emptyText: {
       fontSize: 16,
-      fontFamily: 'Roobert-Regular',
-      color: isDark ? '#A3A3A3' : '#525252',
-      textAlign: 'center',
+      fontFamily: "Roobert-Regular",
+      color: isDark ? "#A3A3A3" : "#525252",
+      textAlign: "center",
     },
     tabs: {
-      flexDirection: 'row',
+      flexDirection: "row",
       borderBottomWidth: 1,
-      borderBottomColor: isDark ? '#262626' : '#E5E5E5',
+      borderBottomColor: isDark ? "#262626" : "#E5E5E5",
     },
     tab: {
       flex: 1,
       paddingVertical: 12,
-      alignItems: 'center',
+      alignItems: "center",
     },
     activeTab: {
       borderBottomWidth: 2,
-      borderBottomColor: isDark ? '#F4F4F5' : '#262626',
+      borderBottomColor: isDark ? "#F4F4F5" : "#262626",
     },
     tabText: {
       fontSize: 14,
-      fontFamily: 'Roobert-Medium',
-      color: isDark ? '#A3A3A3' : '#525252',
+      fontFamily: "Roobert-Medium",
+      color: isDark ? "#A3A3A3" : "#525252",
     },
     activeTabText: {
-      color: isDark ? '#F4F4F5' : '#262626',
+      color: isDark ? "#F4F4F5" : "#262626",
     },
     batchControls: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
+      flexDirection: "row",
+      justifyContent: "space-between",
       padding: 16,
       borderBottomWidth: 1,
-      borderBottomColor: isDark ? '#262626' : '#E5E5E5',
+      borderBottomColor: isDark ? "#262626" : "#E5E5E5",
     },
     batchModeRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
       padding: 16,
       borderBottomWidth: 1,
-      borderBottomColor: isDark ? '#262626' : '#E5E5E5',
+      borderBottomColor: isDark ? "#262626" : "#E5E5E5",
     },
     batchModeLabel: {
       fontSize: 14,
-      fontFamily: 'Roobert-Medium',
-      color: isDark ? '#F4F4F5' : '#262626',
+      fontFamily: "Roobert-Medium",
+      color: isDark ? "#F4F4F5" : "#262626",
     },
     buttonGroup: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
+      flexDirection: "row",
+      justifyContent: "space-between",
       paddingHorizontal: 16,
       paddingVertical: 8,
     },
@@ -409,7 +410,7 @@ const FollowersScreen = () => {
     },
     buttonText: {
       fontSize: 14,
-      fontFamily: 'Roobert-Medium',
+      fontFamily: "Roobert-Medium",
     },
   });
 
@@ -423,7 +424,7 @@ const FollowersScreen = () => {
             marginLeft: 0,
             marginRight: 0,
             padding: 0,
-            backgroundColor: 'transparent',
+            backgroundColor: "transparent",
             borderWidth: 0,
           }}
         />
@@ -472,7 +473,7 @@ const FollowersScreen = () => {
             marginLeft: 0,
             marginRight: 0,
             padding: 0,
-            backgroundColor: 'transparent',
+            backgroundColor: "transparent",
             borderWidth: 0,
           }}
         />
@@ -511,11 +512,11 @@ const FollowersScreen = () => {
     </View>
   );
 
-  const currentData = mode === 'followers' ? followers : following;
+  const currentData = mode === "followers" ? followers : following;
   const renderItem =
-    mode === 'followers' ? renderFollowerItem : renderFollowingItem;
+    mode === "followers" ? renderFollowerItem : renderFollowingItem;
   const emptyText =
-    mode === 'followers'
+    mode === "followers"
       ? "You don't have any followers yet"
       : "You're not following anyone yet";
 
@@ -530,7 +531,7 @@ const FollowersScreen = () => {
             name="arrow-left"
             type="material-community"
             size={24}
-            color={isDark ? '#ffffff' : '#000000'}
+            color={isDark ? "#ffffff" : "#000000"}
           />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Manage Followers</Text>
@@ -539,9 +540,9 @@ const FollowersScreen = () => {
 
       <View style={styles.tabs}>
         <TouchableOpacity
-          style={[styles.tab, mode === 'followers' && styles.activeTab]}
+          style={[styles.tab, mode === "followers" && styles.activeTab]}
           onPress={() => {
-            setMode('followers');
+            setMode("followers");
             setBatchMode(false);
             setSelectedUsers({});
           }}
@@ -549,16 +550,16 @@ const FollowersScreen = () => {
           <Text
             style={[
               styles.tabText,
-              mode === 'followers' && styles.activeTabText,
+              mode === "followers" && styles.activeTabText,
             ]}
           >
             Followers
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={[styles.tab, mode === 'following' && styles.activeTab]}
+          style={[styles.tab, mode === "following" && styles.activeTab]}
           onPress={() => {
-            setMode('following');
+            setMode("following");
             setBatchMode(false);
             setSelectedUsers({});
           }}
@@ -566,7 +567,7 @@ const FollowersScreen = () => {
           <Text
             style={[
               styles.tabText,
-              mode === 'following' && styles.activeTabText,
+              mode === "following" && styles.activeTabText,
             ]}
           >
             Following
@@ -602,9 +603,9 @@ const FollowersScreen = () => {
           />
           <Button
             title={
-              mode === 'followers' ? 'Remove Selected' : 'Unfollow Selected'
+              mode === "followers" ? "Remove Selected" : "Unfollow Selected"
             }
-            buttonStyle={{ backgroundColor: '#EF4444' }}
+            buttonStyle={{ backgroundColor: "#EF4444" }}
             containerStyle={styles.button}
             titleStyle={styles.buttonText}
             onPress={handleBatchAction}

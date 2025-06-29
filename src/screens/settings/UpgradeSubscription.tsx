@@ -1,53 +1,52 @@
-import React, { useState, useEffect, useCallback } from 'react';
 import {
-  View,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Alert,
-  SafeAreaView,
-  RefreshControl,
-  Platform,
-  Modal,
-  Animated,
-  ActivityIndicator,
-  Easing,
-  TextInput,
-  Switch,
-  KeyboardAvoidingView,
-} from 'react-native';
-import { Text, Icon } from '@rneui/themed';
-import { useTheme } from '../../context/ThemeContext';
-import { useAuth } from '../../context/AuthContext';
-import {
-  useNavigation,
-  useFocusEffect,
   CommonActions,
-} from '@react-navigation/native';
-import subscriptionService, {
-  SubscriptionPlan,
-  CurrentSubscription,
-} from '../../services/subscriptionService';
-import { showMessage } from 'react-native-flash-message';
-import { SettingsStackNavigationProp } from '../../types/navigation';
-import * as Haptics from 'expo-haptics';
+  useFocusEffect,
+  useNavigation,
+} from "@react-navigation/native";
+import { Icon } from "@rneui/themed";
 import {
-  StripeProvider,
   CardField,
-  useStripe,
   CardFieldInput,
-} from '@stripe/stripe-react-native';
-import getEnvironment from '../../config/config';
+  StripeProvider,
+  useStripe,
+} from "@stripe/stripe-react-native";
+import * as Haptics from "expo-haptics";
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Animated,
+  Easing,
+  Modal,
+  Platform,
+  RefreshControl,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { showMessage } from "react-native-flash-message";
+import getEnvironment from "../../config/config";
+import { useAuth } from "../../context/AuthContext";
+import { useTheme } from "../../context/ThemeContext";
+import subscriptionService, {
+  CurrentSubscription,
+  SubscriptionPlan,
+} from "../../services/subscriptionService";
+import { SettingsStackNavigationProp } from "../../types/navigation";
 
 // Constants - Fix the reference to STRIPE_PUBLISHABLE_KEY
 const config = getEnvironment;
 const STRIPE_PUBLISHABLE_KEY = config.STRIPE_PUBLISHABLE_KEY;
 const isValidStripeKey =
-  STRIPE_PUBLISHABLE_KEY && !STRIPE_PUBLISHABLE_KEY.includes('YOUR_STRIPE');
+  STRIPE_PUBLISHABLE_KEY && !STRIPE_PUBLISHABLE_KEY.includes("YOUR_STRIPE");
 
 // Fallback key for development - ensures we have a valid key
 const FALLBACK_STRIPE_KEY =
-  'pk_test_51PsBM7Ixc2sWuN3M9czDefqnpNhTz9AFqTpPAreUrdTc5tKRamtUqqvcR5T34IesSGEGQlSsAs7OkOrs9udB6gzN00yezTrfwN';
+  "pk_test_51PsBM7Ixc2sWuN3M9czDefqnpNhTz9AFqTpPAreUrdTc5tKRamtUqqvcR5T34IesSGEGQlSsAs7OkOrs9udB6gzN00yezTrfwN";
 
 // Update this refresh interval (in milliseconds) based on your app's needs
 const AUTO_REFRESH_INTERVAL = 60000; // 1 minute
@@ -55,9 +54,9 @@ const AUTO_REFRESH_INTERVAL = 60000; // 1 minute
 const UpgradeSubscription = () => {
   const { themeMode } = useTheme();
   const { user } = useAuth();
-  const isDark = themeMode === 'dark';
+  const isDark = themeMode === "dark";
   const navigation =
-    useNavigation<SettingsStackNavigationProp<'SubscriptionUpgrade'>>();
+    useNavigation<SettingsStackNavigationProp<"SubscriptionUpgrade">>();
   const { createPaymentMethod } = useStripe();
 
   // State management
@@ -68,21 +67,21 @@ const UpgradeSubscription = () => {
     useState<CurrentSubscription | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
   const [addingPaymentMethod, setAddingPaymentMethod] = useState(false);
-  const [cardComplete, setCardComplete] = useState(false);
+
   const [cardDetails, setCardDetails] = useState<CardFieldInput.Details | null>(
     null
   );
 
   // Billing address state
-  const [street, setStreet] = useState('');
-  const [city, setCity] = useState('');
-  const [state, setState] = useState('');
-  const [postalCode, setPostalCode] = useState('');
-  const [country, setCountry] = useState('US');
+  const [street, setStreet] = useState("");
+  const [city, setCity] = useState("");
+  const [state, setState] = useState("");
+  const [postalCode, setPostalCode] = useState("");
+  const [country, setCountry] = useState("US");
   const [billingAcknowledged, setBillingAcknowledged] = useState(false);
 
   // Coupon code state
-  const [couponCode, setCouponCode] = useState('');
+  const [couponCode, setCouponCode] = useState("");
   const [couponApplied, setCouponApplied] = useState(false);
   const [appliedCouponDetails, setAppliedCouponDetails] = useState<{
     code: string;
@@ -92,57 +91,46 @@ const UpgradeSubscription = () => {
 
   // Multi-step flow state
   const [paymentFlowStep, setPaymentFlowStep] = useState<
-    'input' | 'processing' | 'success'
-  >('input');
-  const [inputStep, setInputStep] = useState<'address' | 'payment' | 'review'>(
-    'address'
+    "input" | "processing" | "success"
+  >("input");
+  const [inputStep, setInputStep] = useState<"address" | "payment" | "review">(
+    "address"
   );
-  const [processingDone, setProcessingDone] = useState(false);
+
   const [processingStartTime, setProcessingStartTime] = useState(0);
 
   // Navigation functions between steps
   const goToNextStep = () => {
     switch (inputStep) {
-      case 'address':
+      case "address":
         if (!street || !city || !state || !postalCode) {
           showMessage({
-            message: 'Please complete your billing address',
-            type: 'warning',
+            message: "Please complete your billing address",
+            type: "warning",
           });
           return;
         }
-        setInputStep('payment');
+        setInputStep("payment");
         break;
-      case 'payment':
+      case "payment":
         if (!cardDetails?.complete) {
           showMessage({
-            message: 'Please complete card information',
-            type: 'warning',
+            message: "Please complete card information",
+            type: "warning",
           });
           return;
         }
-        setInputStep('review');
+        setInputStep("review");
         break;
-      case 'review':
+      case "review":
         if (!billingAcknowledged) {
           showMessage({
-            message: 'Please acknowledge the billing terms',
-            type: 'warning',
+            message: "Please acknowledge the billing terms",
+            type: "warning",
           });
           return;
         }
         handleAddPaymentMethod();
-        break;
-    }
-  };
-
-  const goToPreviousStep = () => {
-    switch (inputStep) {
-      case 'payment':
-        setInputStep('address');
-        break;
-      case 'review':
-        setInputStep('payment');
         break;
     }
   };
@@ -156,7 +144,7 @@ const UpgradeSubscription = () => {
   // Create animated rotation for the spinner
   const spin = spinValue.interpolate({
     inputRange: [0, 1],
-    outputRange: ['0deg', '360deg'],
+    outputRange: ["0deg", "360deg"],
   });
 
   // Auto-refresh timer reference
@@ -184,7 +172,7 @@ const UpgradeSubscription = () => {
   useEffect(() => {
     // Subscribe to auth events or app state changes
     const refreshOnAppFocus = () => {
-      console.log('App focused, refreshing subscription data');
+      console.log("App focused, refreshing subscription data");
       loadSubscriptionData();
     };
 
@@ -219,7 +207,7 @@ const UpgradeSubscription = () => {
       }
 
       // Load subscription plans
-      const plansResponse = await subscriptionService.getCreatorPlans('system');
+      const plansResponse = await subscriptionService.getCreatorPlans("system");
       setPlans(plansResponse || []);
 
       // Load current subscription
@@ -228,10 +216,10 @@ const UpgradeSubscription = () => {
     } catch (error) {
       if (!silent) {
         showMessage({
-          message: 'Error loading subscription data',
+          message: "Error loading subscription data",
           description:
-            error instanceof Error ? error.message : 'Please try again later',
-          type: 'danger',
+            error instanceof Error ? error.message : "Please try again later",
+          type: "danger",
           duration: 4000,
         });
       }
@@ -251,7 +239,7 @@ const UpgradeSubscription = () => {
     loadSubscriptionData(false);
 
     // Trigger haptic feedback on refresh
-    if (Platform.OS === 'ios') {
+    if (Platform.OS === "ios") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
   };
@@ -289,9 +277,9 @@ const UpgradeSubscription = () => {
    */
   const handleOpenPaymentModal = () => {
     // Reset flow state
-    setPaymentFlowStep('input');
-    setInputStep('address');
-    setProcessingDone(false);
+    setPaymentFlowStep("input");
+    setInputStep("address");
+
     setAddingPaymentMethod(true);
 
     // Reset animation values
@@ -338,7 +326,7 @@ const UpgradeSubscription = () => {
    * Transition to the next step in the payment flow with animation
    */
   const transitionToNextStep = (
-    nextStep: 'input' | 'processing' | 'success'
+    nextStep: "input" | "processing" | "success"
   ) => {
     // Fade out current step
     Animated.timing(modalOpacity, {
@@ -350,13 +338,13 @@ const UpgradeSubscription = () => {
       setPaymentFlowStep(nextStep);
 
       // If transitioning to processing, start spinner
-      if (nextStep === 'processing') {
+      if (nextStep === "processing") {
         startSpinnerAnimation();
         setProcessingStartTime(Date.now());
       }
 
       // If transitioning to success, animate checkmark
-      if (nextStep === 'success') {
+      if (nextStep === "success") {
         setTimeout(() => {
           animateSuccessCheckmark();
         }, 100);
@@ -380,9 +368,9 @@ const UpgradeSubscription = () => {
       // Check if Stripe key is valid
       if (!isValidStripeKey) {
         Alert.alert(
-          'Payment System Error',
-          'The payment system is currently unavailable. Please contact support for assistance.',
-          [{ text: 'OK' }]
+          "Payment System Error",
+          "The payment system is currently unavailable. Please contact support for assistance.",
+          [{ text: "OK" }]
         );
         handleClosePaymentModal();
         return;
@@ -391,8 +379,8 @@ const UpgradeSubscription = () => {
       // Validate card details
       if (!cardDetails?.complete) {
         showMessage({
-          message: 'Please complete card information',
-          type: 'warning',
+          message: "Please complete card information",
+          type: "warning",
         });
         return;
       }
@@ -400,8 +388,8 @@ const UpgradeSubscription = () => {
       // Validate address
       if (!street || !city || !state || !postalCode) {
         showMessage({
-          message: 'Please complete billing address',
-          type: 'warning',
+          message: "Please complete billing address",
+          type: "warning",
         });
         return;
       }
@@ -409,30 +397,30 @@ const UpgradeSubscription = () => {
       // Check billing acknowledgment
       if (!billingAcknowledged) {
         showMessage({
-          message: 'Please acknowledge the billing terms',
-          type: 'warning',
+          message: "Please acknowledge the billing terms",
+          type: "warning",
         });
         return;
       }
 
       // Transition to processing step
-      transitionToNextStep('processing');
+      transitionToNextStep("processing");
 
-      console.log('Creating payment method with Stripe...');
+      console.log("Creating payment method with Stripe...");
 
       // Create a payment method with Stripe
       let stripeResponse;
       try {
         stripeResponse = await createPaymentMethod({
-          paymentMethodType: 'Card',
+          paymentMethodType: "Card",
           paymentMethodData: {
             billingDetails: {
-              name: user?.name || user?.username || 'Account Holder',
+              name: user?.name || user?.username || "Account Holder",
               address: {
                 line1: street,
                 city: city,
                 state: state,
-                postalCode: postalCode || cardDetails?.postalCode || '',
+                postalCode: postalCode || cardDetails?.postalCode || "",
                 country: country,
               },
             },
@@ -440,46 +428,50 @@ const UpgradeSubscription = () => {
         });
 
         console.log(
-          'Stripe payment method response:',
+          "Stripe payment method response:",
           JSON.stringify(stripeResponse)
         );
       } catch (stripeError) {
-        console.error('Stripe createPaymentMethod error:', stripeError);
+        console.error("Stripe createPaymentMethod error:", stripeError);
         throw new Error(
-          `Stripe error: ${stripeError instanceof Error ? stripeError.message : 'Unknown error'}`
+          `Stripe error: ${
+            stripeError instanceof Error ? stripeError.message : "Unknown error"
+          }`
         );
       }
 
       const { paymentMethod, error } = stripeResponse || {};
 
       if (error) {
-        console.error('Stripe returned error:', error);
+        console.error("Stripe returned error:", error);
         throw new Error(error.message);
       }
 
       if (!paymentMethod) {
-        console.error('No payment method returned');
-        throw new Error('Failed to create payment method');
+        console.error("No payment method returned");
+        throw new Error("Failed to create payment method");
       }
 
-      console.log('Payment method created successfully:', paymentMethod.id);
+      console.log("Payment method created successfully:", paymentMethod.id);
 
       try {
         // Add the payment method to the user's account
-        console.log('Adding payment method to user account...');
+        console.log("Adding payment method to user account...");
         await subscriptionService.addPaymentMethod(paymentMethod.id);
-        console.log('Payment method added to user account');
+        console.log("Payment method added to user account");
 
         // Subscribe to the selected plan if there is one
         if (selectedPlan) {
-          console.log('Subscribing to plan:', selectedPlan);
+          console.log("Subscribing to plan:", selectedPlan);
           await handleSubscribe(selectedPlan);
-          console.log('Subscription successful');
+          console.log("Subscription successful");
         }
       } catch (apiError) {
-        console.error('API error during payment processing:', apiError);
+        console.error("API error during payment processing:", apiError);
         throw new Error(
-          `API error: ${apiError instanceof Error ? apiError.message : 'Unknown error'}`
+          `API error: ${
+            apiError instanceof Error ? apiError.message : "Unknown error"
+          }`
         );
       }
 
@@ -489,44 +481,42 @@ const UpgradeSubscription = () => {
 
       setTimeout(() => {
         try {
-          setProcessingDone(true);
-
           // Transition to success step
-          transitionToNextStep('success');
+          transitionToNextStep("success");
 
           // Haptic feedback
-          if (Platform.OS === 'ios') {
+          if (Platform.OS === "ios") {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           }
         } catch (uiError) {
-          console.error('UI update error:', uiError);
+          console.error("UI update error:", uiError);
           // Prevent UI errors from crashing the app
           Alert.alert(
-            'Success',
-            'Your subscription was processed successfully, but there was an error displaying the confirmation.',
-            [{ text: 'OK', onPress: () => handleClosePaymentModal() }]
+            "Success",
+            "Your subscription was processed successfully, but there was an error displaying the confirmation.",
+            [{ text: "OK", onPress: () => handleClosePaymentModal() }]
           );
         }
       }, remainingTime);
     } catch (error) {
-      console.error('Error adding payment method:', error);
+      console.error("Error adding payment method:", error);
       showMessage({
         message:
           error instanceof Error
             ? error.message
-            : 'Failed to add payment method',
-        description: 'Please check your card details and try again',
-        type: 'danger',
+            : "Failed to add payment method",
+        description: "Please check your card details and try again",
+        type: "danger",
         duration: 4000,
       });
 
       // Error feedback
-      if (Platform.OS === 'ios') {
+      if (Platform.OS === "ios") {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       }
 
       // Return to input step
-      transitionToNextStep('input');
+      transitionToNextStep("input");
     }
   };
 
@@ -540,18 +530,18 @@ const UpgradeSubscription = () => {
 
     try {
       // Subscribe to the plan
-      await subscriptionService.subscribe('system', planId);
+      await subscriptionService.subscribe("system", planId);
 
       // Send transactional email (API will handle this server-side)
       // This is just to ensure we've got a comment about emails
-      console.log('Transactional email will be sent by the server');
+      console.log("Transactional email will be sent by the server");
 
       // Reload subscription data in the background
       loadSubscriptionData(true);
 
       return true;
     } catch (error) {
-      console.error('Error subscribing to plan:', error);
+      console.error("Error subscribing to plan:", error);
       throw error;
     }
   };
@@ -566,7 +556,7 @@ const UpgradeSubscription = () => {
     navigation.dispatch(
       CommonActions.reset({
         index: 0,
-        routes: [{ name: 'Main' }],
+        routes: [{ name: "Main" }],
       })
     );
   };
@@ -579,9 +569,9 @@ const UpgradeSubscription = () => {
     if (!isValidStripeKey) {
       // Show error message if Stripe key is invalid
       Alert.alert(
-        'Payment System Error',
-        'The payment system is currently unavailable. Please contact support for assistance.',
-        [{ text: 'OK' }]
+        "Payment System Error",
+        "The payment system is currently unavailable. Please contact support for assistance.",
+        [{ text: "OK" }]
       );
       return;
     }
@@ -590,10 +580,10 @@ const UpgradeSubscription = () => {
     if (!selectedPlan) {
       // If no plan is selected, select the first non-beta plan
       // Filter safely with null checks
-      const validPlans = plans.filter((p) => p && typeof p === 'object');
+      const validPlans = plans.filter((p) => p && typeof p === "object");
       const nonBetaPlans = validPlans.filter((p) => {
-        const name = p.name || '';
-        return !name.toLowerCase().includes('beta');
+        const name = p.name || "";
+        return !name.toLowerCase().includes("beta");
       });
 
       // Fixed TypeScript errors by adding additional null checks
@@ -601,8 +591,8 @@ const UpgradeSubscription = () => {
         setSelectedPlan(nonBetaPlans[0]._id);
       } else {
         showMessage({
-          message: 'No subscription plans available',
-          type: 'danger',
+          message: "No subscription plans available",
+          type: "danger",
         });
         return;
       }
@@ -642,7 +632,7 @@ const UpgradeSubscription = () => {
         style={{
           width,
           height,
-          backgroundColor: isDark ? '#333' : '#E0E0E0',
+          backgroundColor: isDark ? "#333" : "#E0E0E0",
           borderRadius: 8,
           marginBottom,
           opacity: fadeAnim,
@@ -655,7 +645,7 @@ const UpgradeSubscription = () => {
         style={[
           styles.container,
           {
-            backgroundColor: isDark ? '#000000' : '#FFFFFF',
+            backgroundColor: isDark ? "#000000" : "#FFFFFF",
             paddingHorizontal: 20,
           },
         ]}
@@ -669,7 +659,7 @@ const UpgradeSubscription = () => {
               name="arrow-left"
               type="material-community"
               size={24}
-              color={isDark ? 'white' : 'black'}
+              color={isDark ? "white" : "black"}
             />
           </TouchableOpacity>
           {renderSkeletonItem(120, 24)}
@@ -677,8 +667,8 @@ const UpgradeSubscription = () => {
         </View>
 
         <View style={{ marginTop: 30 }}>
-          {renderSkeletonItem('100%', 40, 20)}
-          {renderSkeletonItem('80%', 20, 40)}
+          {renderSkeletonItem("100%", 40, 20)}
+          {renderSkeletonItem("80%", 20, 40)}
 
           {/* Skeleton plan cards */}
           {[1, 2].map((_, index) => (
@@ -688,24 +678,24 @@ const UpgradeSubscription = () => {
                 styles.planCard,
                 {
                   marginBottom: 24,
-                  backgroundColor: isDark ? '#2a2a2a' : '#F5F5F5',
+                  backgroundColor: isDark ? "#2a2a2a" : "#F5F5F5",
                 },
               ]}
             >
               <View
                 style={{
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
+                  flexDirection: "row",
+                  justifyContent: "space-between",
                 }}
               >
-                {renderSkeletonItem('60%', 24, 10)}
-                {renderSkeletonItem('20%', 30, 10)}
+                {renderSkeletonItem("60%", 24, 10)}
+                {renderSkeletonItem("20%", 30, 10)}
               </View>
 
               <View
                 style={[
                   styles.planSeparator,
-                  { backgroundColor: isDark ? '#3A3A3A' : '#E0E0E0' },
+                  { backgroundColor: isDark ? "#3A3A3A" : "#E0E0E0" },
                 ]}
               />
 
@@ -713,8 +703,8 @@ const UpgradeSubscription = () => {
                 <View
                   key={i}
                   style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
+                    flexDirection: "row",
+                    alignItems: "center",
                     marginBottom: 15,
                   }}
                 >
@@ -736,36 +726,36 @@ const UpgradeSubscription = () => {
   }
 
   const formatDate = (dateString: string) => {
-    if (!dateString) return '';
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
+    if (!dateString) return "";
+    return new Date(dateString).toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
     });
   };
 
   const renderPlan = (plan: SubscriptionPlan) => {
-    if (!plan || typeof plan !== 'object') return null;
+    if (!plan || typeof plan !== "object") return null;
 
     // Check if this is the current plan for the user
-    const planId = plan._id || '';
+    const planId = plan._id || "";
     const isCurrentPlan =
       currentSubscription?.planId === planId &&
-      currentSubscription?.status === 'active' &&
+      currentSubscription?.status === "active" &&
       !currentSubscription?.cancelAtPeriodEnd;
 
     // Check if this plan is selected
     const isSelected = selectedPlan === planId;
 
-    const planDesc = plan.description || '';
-    const interval = planDesc.includes('monthly') ? 'month' : 'year';
+    const planDesc = plan.description || "";
+    const interval = planDesc.includes("monthly") ? "month" : "year";
 
     return (
       <TouchableOpacity
         key={planId}
         style={[
           styles.planCard,
-          { backgroundColor: isDark ? '#2a2a2a' : '#F5F5F5' },
+          { backgroundColor: isDark ? "#2a2a2a" : "#F5F5F5" },
           isCurrentPlan === true ? styles.planCardActive : undefined,
           isSelected === true ? styles.planCardSelected : undefined,
         ]}
@@ -776,15 +766,15 @@ const UpgradeSubscription = () => {
             <Text
               style={[
                 styles.planName,
-                { color: isDark ? '#F4F4F5' : '#000000' },
+                { color: isDark ? "#F4F4F5" : "#000000" },
               ]}
             >
-              {plan.name || 'Subscription Plan'}
+              {plan.name || "Subscription Plan"}
             </Text>
             <Text
               style={[
                 styles.planDescription,
-                { color: isDark ? '#A3A3A3' : '#666666' },
+                { color: isDark ? "#A3A3A3" : "#666666" },
               ]}
             >
               {planDesc}
@@ -797,7 +787,7 @@ const UpgradeSubscription = () => {
             <Text
               style={[
                 styles.planInterval,
-                { color: isDark ? '#A3A3A3' : '#666666' },
+                { color: isDark ? "#A3A3A3" : "#666666" },
               ]}
             >
               per {interval}
@@ -808,7 +798,7 @@ const UpgradeSubscription = () => {
         <View
           style={[
             styles.planSeparator,
-            { backgroundColor: isDark ? '#3A3A3A' : '#E0E0E0' },
+            { backgroundColor: isDark ? "#3A3A3A" : "#E0E0E0" },
           ]}
         />
 
@@ -824,7 +814,7 @@ const UpgradeSubscription = () => {
               <Text
                 style={[
                   styles.featureText,
-                  { color: isDark ? '#F4F4F5' : '#000000' },
+                  { color: isDark ? "#F4F4F5" : "#000000" },
                 ]}
               >
                 {feature}
@@ -839,20 +829,20 @@ const UpgradeSubscription = () => {
   // Filter out beta plans with thorough null checks
   const validPlans = plans.filter(
     (p): p is SubscriptionPlan =>
-      p !== null && p !== undefined && typeof p === 'object'
+      p !== null && p !== undefined && typeof p === "object"
   );
 
   // Further filter to remove beta plans and sort by price
   const nonBetaPlans = validPlans
     .filter((p) => {
-      const name = p.name || '';
-      return !name.toLowerCase().includes('beta');
+      const name = p.name || "";
+      return !name.toLowerCase().includes("beta");
     })
     // Sort plans by price (low to high)
     .sort((a, b) => {
       // Ensure we have valid numbers to compare
-      const priceA = typeof a.price === 'number' ? a.price : 0;
-      const priceB = typeof b.price === 'number' ? b.price : 0;
+      const priceA = typeof a.price === "number" ? a.price : 0;
+      const priceB = typeof b.price === "number" ? b.price : 0;
       return priceA - priceB;
     });
 
@@ -861,14 +851,14 @@ const UpgradeSubscription = () => {
     ? STRIPE_PUBLISHABLE_KEY
     : FALLBACK_STRIPE_KEY;
 
-  console.log('Using Stripe key:', effectiveStripeKey.substring(0, 10) + '...');
+  console.log("Using Stripe key:", effectiveStripeKey.substring(0, 10) + "...");
 
   return (
     <StripeProvider publishableKey={effectiveStripeKey}>
       <SafeAreaView
         style={[
           styles.container,
-          { backgroundColor: isDark ? '#000000' : '#FFFFFF' },
+          { backgroundColor: isDark ? "#000000" : "#FFFFFF" },
         ]}
       >
         <View style={styles.headerContainer}>
@@ -880,11 +870,11 @@ const UpgradeSubscription = () => {
               name="arrow-left"
               type="material-community"
               size={24}
-              color={isDark ? 'white' : 'black'}
+              color={isDark ? "white" : "black"}
             />
           </TouchableOpacity>
           <Text
-            style={[styles.headerText, { color: isDark ? 'white' : 'black' }]}
+            style={[styles.headerText, { color: isDark ? "white" : "black" }]}
           >
             Upgrade Subscription
           </Text>
@@ -896,8 +886,8 @@ const UpgradeSubscription = () => {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={handleManualRefresh}
-              colors={['#4285F4']}
-              tintColor={isDark ? 'white' : '#4285F4'}
+              colors={["#4285F4"]}
+              tintColor={isDark ? "white" : "#4285F4"}
             />
           }
         >
@@ -913,8 +903,8 @@ const UpgradeSubscription = () => {
                 styles.freeTrialInfoContainer,
                 {
                   backgroundColor: isDark
-                    ? 'rgba(33, 150, 243, 0.1)'
-                    : 'rgba(33, 150, 243, 0.1)',
+                    ? "rgba(33, 150, 243, 0.1)"
+                    : "rgba(33, 150, 243, 0.1)",
                 },
               ]}
             >
@@ -928,7 +918,7 @@ const UpgradeSubscription = () => {
               <Text
                 style={[
                   styles.freeTrialText,
-                  { color: isDark ? '#FFFFFF' : '#000000' },
+                  { color: isDark ? "#FFFFFF" : "#000000" },
                 ]}
               >
                 All plans include a 7-day free trial. You can cancel anytime
@@ -944,9 +934,9 @@ const UpgradeSubscription = () => {
             styles.bottomButtonContainer,
             {
               backgroundColor: isDark
-                ? 'rgba(0, 0, 0, 0.95)'
-                : 'rgba(255, 255, 255, 0.95)',
-              borderTopColor: isDark ? '#2a2a2a' : '#E0E0E0',
+                ? "rgba(0, 0, 0, 0.95)"
+                : "rgba(255, 255, 255, 0.95)",
+              borderTopColor: isDark ? "#2a2a2a" : "#E0E0E0",
             },
           ]}
         >
@@ -964,7 +954,7 @@ const UpgradeSubscription = () => {
           transparent={false}
           animationType="slide"
           onRequestClose={() => {
-            if (paymentFlowStep !== 'processing') {
+            if (paymentFlowStep !== "processing") {
               handleClosePaymentModal();
             }
           }}
@@ -972,25 +962,25 @@ const UpgradeSubscription = () => {
           <SafeAreaView
             style={{
               flex: 1,
-              backgroundColor: isDark ? '#1a1a1a' : '#FFFFFF',
+              backgroundColor: isDark ? "#1a1a1a" : "#FFFFFF",
             }}
           >
             {/* Header with title and navigation */}
             <View
               style={{
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                alignItems: 'center',
+                flexDirection: "row",
+                justifyContent: "space-between",
+                alignItems: "center",
                 paddingHorizontal: 16,
                 paddingVertical: 12,
                 borderBottomWidth: 1,
-                borderBottomColor: isDark ? '#333' : '#E0E0E0',
+                borderBottomColor: isDark ? "#333" : "#E0E0E0",
               }}
             >
               <TouchableOpacity
                 style={{ padding: 8 }}
                 onPress={() => {
-                  if (paymentFlowStep !== 'processing') {
+                  if (paymentFlowStep !== "processing") {
                     handleClosePaymentModal();
                   }
                 }}
@@ -999,25 +989,25 @@ const UpgradeSubscription = () => {
                   name="close"
                   type="material-community"
                   size={24}
-                  color={isDark ? '#FFFFFF' : '#000000'}
+                  color={isDark ? "#FFFFFF" : "#000000"}
                 />
               </TouchableOpacity>
 
               <Text
                 style={{
                   fontSize: 18,
-                  fontFamily: 'Roobert-Medium',
-                  color: isDark ? '#FFFFFF' : '#000000',
-                  textAlign: 'center',
+                  fontFamily: "Roobert-Medium",
+                  color: isDark ? "#FFFFFF" : "#000000",
+                  textAlign: "center",
                 }}
               >
-                {inputStep === 'address'
-                  ? 'Billing Address'
-                  : inputStep === 'payment'
-                    ? 'Payment Method'
-                    : inputStep === 'review'
-                      ? 'Review & Confirm'
-                      : ''}
+                {inputStep === "address"
+                  ? "Billing Address"
+                  : inputStep === "payment"
+                  ? "Payment Method"
+                  : inputStep === "review"
+                  ? "Review & Confirm"
+                  : ""}
               </Text>
 
               {/* Placeholder to keep title centered if needed, or remove if centering is automatic */}
@@ -1025,7 +1015,7 @@ const UpgradeSubscription = () => {
             </View>
 
             {/* Content Area */}
-            {paymentFlowStep === 'input' && (
+            {paymentFlowStep === "input" && (
               <>
                 <ScrollView
                   style={{ flex: 1 }}
@@ -1034,14 +1024,14 @@ const UpgradeSubscription = () => {
                   keyboardShouldPersistTaps="handled"
                 >
                   {/* Step 2: Billing Address Step */}
-                  {inputStep === 'address' && (
+                  {inputStep === "address" && (
                     <>
                       <Text
                         style={{
                           fontSize: 18,
-                          fontFamily: 'Roobert-Medium',
+                          fontFamily: "Roobert-Medium",
                           marginBottom: 24,
-                          color: isDark ? '#F4F4F5' : '#000000',
+                          color: isDark ? "#F4F4F5" : "#000000",
                         }}
                       >
                         Billing Address
@@ -1052,7 +1042,7 @@ const UpgradeSubscription = () => {
                         <Text
                           style={[
                             styles.cardholderLabel,
-                            { color: isDark ? '#A3A3A3' : '#666666' },
+                            { color: isDark ? "#A3A3A3" : "#666666" },
                           ]}
                         >
                           Cardholder Name (must match account)
@@ -1061,23 +1051,23 @@ const UpgradeSubscription = () => {
                           style={[
                             styles.cardholderField,
                             {
-                              backgroundColor: isDark ? '#2a2a2a' : '#F4F4F5',
+                              backgroundColor: isDark ? "#2a2a2a" : "#F4F4F5",
                             },
                           ]}
                         >
                           <Text
                             style={[
                               styles.cardholderText,
-                              { color: isDark ? '#F4F4F5' : '#000000' },
+                              { color: isDark ? "#F4F4F5" : "#000000" },
                             ]}
                           >
-                            {user?.name || user?.username || 'Account Holder'}
+                            {user?.name || user?.username || "Account Holder"}
                           </Text>
                           <Icon
                             name="lock-outline"
                             type="material-community"
                             size={16}
-                            color={isDark ? '#A3A3A3' : '#666666'}
+                            color={isDark ? "#A3A3A3" : "#666666"}
                           />
                         </View>
                       </View>
@@ -1089,13 +1079,13 @@ const UpgradeSubscription = () => {
                           style={[
                             styles.addressInput,
                             {
-                              backgroundColor: isDark ? '#2a2a2a' : '#F4F4F5',
-                              color: isDark ? '#F4F4F5' : '#000000',
-                              borderColor: isDark ? '#3a3a3a' : '#E0E0E0',
+                              backgroundColor: isDark ? "#2a2a2a" : "#F4F4F5",
+                              color: isDark ? "#F4F4F5" : "#000000",
+                              borderColor: isDark ? "#3a3a3a" : "#E0E0E0",
                             },
                           ]}
                           placeholder="Street Address"
-                          placeholderTextColor={isDark ? '#A3A3A3' : '#999999'}
+                          placeholderTextColor={isDark ? "#A3A3A3" : "#999999"}
                           value={street}
                           onChangeText={setStreet}
                         />
@@ -1106,14 +1096,14 @@ const UpgradeSubscription = () => {
                             style={[
                               styles.cityInput,
                               {
-                                backgroundColor: isDark ? '#2a2a2a' : '#F4F4F5',
-                                color: isDark ? '#F4F4F5' : '#000000',
-                                borderColor: isDark ? '#3a3a3a' : '#E0E0E0',
+                                backgroundColor: isDark ? "#2a2a2a" : "#F4F4F5",
+                                color: isDark ? "#F4F4F5" : "#000000",
+                                borderColor: isDark ? "#3a3a3a" : "#E0E0E0",
                               },
                             ]}
                             placeholder="City"
                             placeholderTextColor={
-                              isDark ? '#A3A3A3' : '#999999'
+                              isDark ? "#A3A3A3" : "#999999"
                             }
                             value={city}
                             onChangeText={setCity}
@@ -1122,14 +1112,14 @@ const UpgradeSubscription = () => {
                             style={[
                               styles.stateInput,
                               {
-                                backgroundColor: isDark ? '#2a2a2a' : '#F4F4F5',
-                                color: isDark ? '#F4F4F5' : '#000000',
-                                borderColor: isDark ? '#3a3a3a' : '#E0E0E0',
+                                backgroundColor: isDark ? "#2a2a2a" : "#F4F4F5",
+                                color: isDark ? "#F4F4F5" : "#000000",
+                                borderColor: isDark ? "#3a3a3a" : "#E0E0E0",
                               },
                             ]}
                             placeholder="State"
                             placeholderTextColor={
-                              isDark ? '#A3A3A3' : '#999999'
+                              isDark ? "#A3A3A3" : "#999999"
                             }
                             value={state}
                             onChangeText={setState}
@@ -1141,13 +1131,13 @@ const UpgradeSubscription = () => {
                           style={[
                             styles.addressInput,
                             {
-                              backgroundColor: isDark ? '#2a2a2a' : '#F4F4F5',
-                              color: isDark ? '#F4F4F5' : '#000000',
-                              borderColor: isDark ? '#3a3a3a' : '#E0E0E0',
+                              backgroundColor: isDark ? "#2a2a2a" : "#F4F4F5",
+                              color: isDark ? "#F4F4F5" : "#000000",
+                              borderColor: isDark ? "#3a3a3a" : "#E0E0E0",
                             },
                           ]}
                           placeholder="ZIP/Postal Code"
-                          placeholderTextColor={isDark ? '#A3A3A3' : '#999999'}
+                          placeholderTextColor={isDark ? "#A3A3A3" : "#999999"}
                           value={postalCode}
                           onChangeText={setPostalCode}
                           keyboardType="number-pad"
@@ -1157,14 +1147,14 @@ const UpgradeSubscription = () => {
                   )}
 
                   {/* Step 3: Payment Method Step */}
-                  {inputStep === 'payment' && (
+                  {inputStep === "payment" && (
                     <>
                       <Text
                         style={{
                           fontSize: 18,
-                          fontFamily: 'Roobert-Medium',
+                          fontFamily: "Roobert-Medium",
                           marginBottom: 24,
-                          color: isDark ? '#F4F4F5' : '#000000',
+                          color: isDark ? "#F4F4F5" : "#000000",
                         }}
                       >
                         Payment Method
@@ -1173,12 +1163,12 @@ const UpgradeSubscription = () => {
                       {!isValidStripeKey ? (
                         <View
                           style={{
-                            backgroundColor: 'rgba(244, 67, 54, 0.1)',
+                            backgroundColor: "rgba(244, 67, 54, 0.1)",
                             padding: 16,
                             borderRadius: 8,
                             marginBottom: 16,
-                            flexDirection: 'row',
-                            alignItems: 'center',
+                            flexDirection: "row",
+                            alignItems: "center",
                           }}
                         >
                           <Icon
@@ -1191,9 +1181,9 @@ const UpgradeSubscription = () => {
                           <Text
                             style={{
                               flex: 1,
-                              color: isDark ? '#F4F4F5' : '#000000',
+                              color: isDark ? "#F4F4F5" : "#000000",
                               fontSize: 14,
-                              fontFamily: 'Roobert-Regular',
+                              fontFamily: "Roobert-Regular",
                             }}
                           >
                             The payment system is currently unavailable. Please
@@ -1206,9 +1196,9 @@ const UpgradeSubscription = () => {
                           <Text
                             style={{
                               fontSize: 12,
-                              fontFamily: 'Roobert-Regular',
+                              fontFamily: "Roobert-Regular",
                               marginBottom: 8,
-                              color: isDark ? '#A3A3A3' : '#666666',
+                              color: isDark ? "#A3A3A3" : "#666666",
                             }}
                           >
                             Enter your card details below:
@@ -1217,12 +1207,12 @@ const UpgradeSubscription = () => {
                           <CardField
                             postalCodeEnabled={false}
                             placeholders={{
-                              number: '4242 4242 4242 4242',
+                              number: "4242 4242 4242 4242",
                             }}
                             cardStyle={{
-                              backgroundColor: isDark ? '#2a2a2a' : '#F4F4F5',
-                              textColor: isDark ? '#F4F4F5' : '#000000',
-                              placeholderColor: isDark ? '#777777' : '#AAAAAA',
+                              backgroundColor: isDark ? "#2a2a2a" : "#F4F4F5",
+                              textColor: isDark ? "#F4F4F5" : "#000000",
+                              placeholderColor: isDark ? "#777777" : "#AAAAAA",
                             }}
                             style={{
                               height: 50,
@@ -1231,13 +1221,12 @@ const UpgradeSubscription = () => {
                             onCardChange={(cardDetails) => {
                               try {
                                 console.log(
-                                  'Card details changed:',
-                                  cardDetails?.brand || 'unknown brand'
+                                  "Card details changed:",
+                                  cardDetails?.brand || "unknown brand"
                                 );
                                 setCardDetails(cardDetails);
-                                setCardComplete(cardDetails?.complete || false);
                               } catch (e) {
-                                console.error('Error in onCardChange:', e);
+                                console.error("Error in onCardChange:", e);
                               }
                             }}
                           />
@@ -1245,10 +1234,10 @@ const UpgradeSubscription = () => {
                           <Text
                             style={{
                               fontSize: 12,
-                              fontFamily: 'Roobert-Regular',
+                              fontFamily: "Roobert-Regular",
                               marginTop: 8,
                               marginBottom: 16,
-                              color: isDark ? '#A3A3A3' : '#666666',
+                              color: isDark ? "#A3A3A3" : "#666666",
                             }}
                           >
                             For testing, use card number 4242 4242 4242 4242
@@ -1262,15 +1251,15 @@ const UpgradeSubscription = () => {
                         <Text
                           style={{
                             fontSize: 12,
-                            fontFamily: 'Roobert-Regular',
+                            fontFamily: "Roobert-Regular",
                             marginBottom: 4,
-                            color: isDark ? '#A3A3A3' : '#666666',
+                            color: isDark ? "#A3A3A3" : "#666666",
                           }}
                         >
                           Have a promo code?
                         </Text>
                         <View
-                          style={{ flexDirection: 'row', alignItems: 'center' }}
+                          style={{ flexDirection: "row", alignItems: "center" }}
                         >
                           <TextInput
                             style={{
@@ -1281,13 +1270,13 @@ const UpgradeSubscription = () => {
                               fontSize: 14,
                               borderWidth: 1,
                               marginRight: 8,
-                              backgroundColor: isDark ? '#2a2a2a' : '#F4F4F5',
-                              color: isDark ? '#F4F4F5' : '#000000',
-                              borderColor: isDark ? '#3a3a3a' : '#E0E0E0',
+                              backgroundColor: isDark ? "#2a2a2a" : "#F4F4F5",
+                              color: isDark ? "#F4F4F5" : "#000000",
+                              borderColor: isDark ? "#3a3a3a" : "#E0E0E0",
                             }}
                             placeholder="Enter code"
                             placeholderTextColor={
-                              isDark ? '#A3A3A3' : '#999999'
+                              isDark ? "#A3A3A3" : "#999999"
                             }
                             value={couponCode}
                             onChangeText={setCouponCode}
@@ -1296,7 +1285,7 @@ const UpgradeSubscription = () => {
                           {couponApplied ? (
                             <TouchableOpacity
                               style={{
-                                backgroundColor: '#F44336',
+                                backgroundColor: "#F44336",
                                 paddingVertical: 8,
                                 paddingHorizontal: 12,
                                 borderRadius: 4,
@@ -1304,14 +1293,14 @@ const UpgradeSubscription = () => {
                               onPress={() => {
                                 setCouponApplied(false);
                                 setAppliedCouponDetails(null);
-                                setCouponCode('');
+                                setCouponCode("");
                               }}
                             >
                               <Text
                                 style={{
                                   fontSize: 12,
-                                  fontFamily: 'Roobert-Medium',
-                                  color: '#FFFFFF',
+                                  fontFamily: "Roobert-Medium",
+                                  color: "#FFFFFF",
                                 }}
                               >
                                 Remove
@@ -1320,12 +1309,12 @@ const UpgradeSubscription = () => {
                           ) : (
                             <TouchableOpacity
                               style={{
-                                backgroundColor: '#4CAF50',
+                                backgroundColor: "#4CAF50",
                                 paddingVertical: 8,
                                 paddingHorizontal: 12,
                                 borderRadius: 4,
                                 minWidth: 60,
-                                alignItems: 'center',
+                                alignItems: "center",
                                 opacity:
                                   !couponCode || verifyingCoupon ? 0.5 : 1,
                               }}
@@ -1349,23 +1338,23 @@ const UpgradeSubscription = () => {
                                   setCouponApplied(true);
 
                                   showMessage({
-                                    message: 'Coupon applied successfully!',
-                                    type: 'success',
+                                    message: "Coupon applied successfully!",
+                                    type: "success",
                                     duration: 3000,
                                   });
                                 } catch (error) {
                                   console.error(
-                                    'Error verifying coupon:',
+                                    "Error verifying coupon:",
                                     error
                                   );
                                   showMessage({
-                                    message: 'Invalid promo code',
+                                    message: "Invalid promo code",
                                     description:
-                                      'Please check the code and try again',
-                                    type: 'danger',
+                                      "Please check the code and try again",
+                                    type: "danger",
                                     duration: 3000,
                                   });
-                                  setCouponCode('');
+                                  setCouponCode("");
                                 } finally {
                                   setVerifyingCoupon(false);
                                 }
@@ -1380,8 +1369,8 @@ const UpgradeSubscription = () => {
                                 <Text
                                   style={{
                                     fontSize: 12,
-                                    fontFamily: 'Roobert-Medium',
-                                    color: '#FFFFFF',
+                                    fontFamily: "Roobert-Medium",
+                                    color: "#FFFFFF",
                                   }}
                                 >
                                   Apply
@@ -1394,8 +1383,8 @@ const UpgradeSubscription = () => {
                         {couponApplied && appliedCouponDetails && (
                           <View
                             style={{
-                              flexDirection: 'row',
-                              alignItems: 'center',
+                              flexDirection: "row",
+                              alignItems: "center",
                               marginTop: 8,
                             }}
                           >
@@ -1408,12 +1397,12 @@ const UpgradeSubscription = () => {
                             <Text
                               style={{
                                 fontSize: 12,
-                                fontFamily: 'Roobert-Regular',
+                                fontFamily: "Roobert-Regular",
                                 marginLeft: 4,
-                                color: isDark ? '#F4F4F5' : '#000000',
+                                color: isDark ? "#F4F4F5" : "#000000",
                               }}
                             >
-                              {appliedCouponDetails.code}:{' '}
+                              {appliedCouponDetails.code}:{" "}
                               {appliedCouponDetails.discount}% discount applied
                             </Text>
                           </View>
@@ -1423,14 +1412,14 @@ const UpgradeSubscription = () => {
                   )}
 
                   {/* Step 4: Review and Confirm Step */}
-                  {inputStep === 'review' && (
+                  {inputStep === "review" && (
                     <>
                       <Text
                         style={{
                           fontSize: 18,
-                          fontFamily: 'Roobert-Medium',
+                          fontFamily: "Roobert-Medium",
                           marginBottom: 24,
-                          color: isDark ? '#F4F4F5' : '#000000',
+                          color: isDark ? "#F4F4F5" : "#000000",
                         }}
                       >
                         Review & Confirm
@@ -1443,31 +1432,31 @@ const UpgradeSubscription = () => {
                             borderRadius: 8,
                             padding: 16,
                             marginBottom: 16,
-                            backgroundColor: isDark ? '#2a2a2a' : '#F5F5F5',
+                            backgroundColor: isDark ? "#2a2a2a" : "#F5F5F5",
                           }}
                         >
                           <Text
                             style={{
                               fontSize: 16,
-                              fontFamily: 'Roobert-Medium',
+                              fontFamily: "Roobert-Medium",
                               marginBottom: 12,
-                              color: isDark ? '#F4F4F5' : '#000000',
+                              color: isDark ? "#F4F4F5" : "#000000",
                             }}
                           >
                             Plan
                           </Text>
                           <View
                             style={{
-                              flexDirection: 'row',
-                              justifyContent: 'space-between',
+                              flexDirection: "row",
+                              justifyContent: "space-between",
                               marginBottom: 8,
                             }}
                           >
                             <Text
                               style={{
                                 fontSize: 14,
-                                fontFamily: 'Roobert-Regular',
-                                color: isDark ? '#A3A3A3' : '#666666',
+                                fontFamily: "Roobert-Regular",
+                                color: isDark ? "#A3A3A3" : "#666666",
                               }}
                             >
                               Name:
@@ -1475,26 +1464,26 @@ const UpgradeSubscription = () => {
                             <Text
                               style={{
                                 fontSize: 14,
-                                fontFamily: 'Roobert-Medium',
-                                color: isDark ? '#F4F4F5' : '#000000',
+                                fontFamily: "Roobert-Medium",
+                                color: isDark ? "#F4F4F5" : "#000000",
                               }}
                             >
                               {plans.find((p) => p._id === selectedPlan)
-                                ?.name || 'Subscription Plan'}
+                                ?.name || "Subscription Plan"}
                             </Text>
                           </View>
                           <View
                             style={{
-                              flexDirection: 'row',
-                              justifyContent: 'space-between',
+                              flexDirection: "row",
+                              justifyContent: "space-between",
                               marginBottom: 8,
                             }}
                           >
                             <Text
                               style={{
                                 fontSize: 14,
-                                fontFamily: 'Roobert-Regular',
-                                color: isDark ? '#A3A3A3' : '#666666',
+                                fontFamily: "Roobert-Regular",
+                                color: isDark ? "#A3A3A3" : "#666666",
                               }}
                             >
                               Price:
@@ -1502,8 +1491,8 @@ const UpgradeSubscription = () => {
                             <Text
                               style={{
                                 fontSize: 14,
-                                fontFamily: 'Roobert-Medium',
-                                color: isDark ? '#F4F4F5' : '#000000',
+                                fontFamily: "Roobert-Medium",
+                                color: isDark ? "#F4F4F5" : "#000000",
                               }}
                             >
                               $
@@ -1517,16 +1506,16 @@ const UpgradeSubscription = () => {
                           {couponApplied && appliedCouponDetails && (
                             <View
                               style={{
-                                flexDirection: 'row',
-                                justifyContent: 'space-between',
+                                flexDirection: "row",
+                                justifyContent: "space-between",
                                 marginBottom: 8,
                               }}
                             >
                               <Text
                                 style={{
                                   fontSize: 14,
-                                  fontFamily: 'Roobert-Regular',
-                                  color: isDark ? '#A3A3A3' : '#666666',
+                                  fontFamily: "Roobert-Regular",
+                                  color: isDark ? "#A3A3A3" : "#666666",
                                 }}
                               >
                                 Discount:
@@ -1534,8 +1523,8 @@ const UpgradeSubscription = () => {
                               <Text
                                 style={{
                                   fontSize: 14,
-                                  fontFamily: 'Roobert-Medium',
-                                  color: '#4CAF50',
+                                  fontFamily: "Roobert-Medium",
+                                  color: "#4CAF50",
                                 }}
                               >
                                 {appliedCouponDetails.discount}% (
@@ -1552,31 +1541,31 @@ const UpgradeSubscription = () => {
                           borderRadius: 8,
                           padding: 16,
                           marginBottom: 16,
-                          backgroundColor: isDark ? '#2a2a2a' : '#F5F5F5',
+                          backgroundColor: isDark ? "#2a2a2a" : "#F5F5F5",
                         }}
                       >
                         <Text
                           style={{
                             fontSize: 16,
-                            fontFamily: 'Roobert-Medium',
+                            fontFamily: "Roobert-Medium",
                             marginBottom: 12,
-                            color: isDark ? '#F4F4F5' : '#000000',
+                            color: isDark ? "#F4F4F5" : "#000000",
                           }}
                         >
                           Billing Address
                         </Text>
                         <View
                           style={{
-                            flexDirection: 'row',
-                            justifyContent: 'space-between',
+                            flexDirection: "row",
+                            justifyContent: "space-between",
                             marginBottom: 8,
                           }}
                         >
                           <Text
                             style={{
                               fontSize: 14,
-                              fontFamily: 'Roobert-Regular',
-                              color: isDark ? '#A3A3A3' : '#666666',
+                              fontFamily: "Roobert-Regular",
+                              color: isDark ? "#A3A3A3" : "#666666",
                             }}
                           >
                             Name:
@@ -1584,25 +1573,25 @@ const UpgradeSubscription = () => {
                           <Text
                             style={{
                               fontSize: 14,
-                              fontFamily: 'Roobert-Medium',
-                              color: isDark ? '#F4F4F5' : '#000000',
+                              fontFamily: "Roobert-Medium",
+                              color: isDark ? "#F4F4F5" : "#000000",
                             }}
                           >
-                            {user?.name || user?.username || 'Account Holder'}
+                            {user?.name || user?.username || "Account Holder"}
                           </Text>
                         </View>
                         <View
                           style={{
-                            flexDirection: 'row',
-                            justifyContent: 'space-between',
+                            flexDirection: "row",
+                            justifyContent: "space-between",
                             marginBottom: 8,
                           }}
                         >
                           <Text
                             style={{
                               fontSize: 14,
-                              fontFamily: 'Roobert-Regular',
-                              color: isDark ? '#A3A3A3' : '#666666',
+                              fontFamily: "Roobert-Regular",
+                              color: isDark ? "#A3A3A3" : "#666666",
                             }}
                           >
                             Address:
@@ -1610,8 +1599,8 @@ const UpgradeSubscription = () => {
                           <Text
                             style={{
                               fontSize: 14,
-                              fontFamily: 'Roobert-Medium',
-                              color: isDark ? '#F4F4F5' : '#000000',
+                              fontFamily: "Roobert-Medium",
+                              color: isDark ? "#F4F4F5" : "#000000",
                             }}
                           >
                             {street}
@@ -1619,16 +1608,16 @@ const UpgradeSubscription = () => {
                         </View>
                         <View
                           style={{
-                            flexDirection: 'row',
-                            justifyContent: 'space-between',
+                            flexDirection: "row",
+                            justifyContent: "space-between",
                             marginBottom: 8,
                           }}
                         >
                           <Text
                             style={{
                               fontSize: 14,
-                              fontFamily: 'Roobert-Regular',
-                              color: isDark ? '#A3A3A3' : '#666666',
+                              fontFamily: "Roobert-Regular",
+                              color: isDark ? "#A3A3A3" : "#666666",
                             }}
                           >
                             City, State:
@@ -1636,8 +1625,8 @@ const UpgradeSubscription = () => {
                           <Text
                             style={{
                               fontSize: 14,
-                              fontFamily: 'Roobert-Medium',
-                              color: isDark ? '#F4F4F5' : '#000000',
+                              fontFamily: "Roobert-Medium",
+                              color: isDark ? "#F4F4F5" : "#000000",
                             }}
                           >
                             {city}, {state} {postalCode}
@@ -1651,31 +1640,31 @@ const UpgradeSubscription = () => {
                           borderRadius: 8,
                           padding: 16,
                           marginBottom: 16,
-                          backgroundColor: isDark ? '#2a2a2a' : '#F5F5F5',
+                          backgroundColor: isDark ? "#2a2a2a" : "#F5F5F5",
                         }}
                       >
                         <Text
                           style={{
                             fontSize: 16,
-                            fontFamily: 'Roobert-Medium',
+                            fontFamily: "Roobert-Medium",
                             marginBottom: 12,
-                            color: isDark ? '#F4F4F5' : '#000000',
+                            color: isDark ? "#F4F4F5" : "#000000",
                           }}
                         >
                           Payment Method
                         </Text>
                         <View
                           style={{
-                            flexDirection: 'row',
-                            justifyContent: 'space-between',
+                            flexDirection: "row",
+                            justifyContent: "space-between",
                             marginBottom: 8,
                           }}
                         >
                           <Text
                             style={{
                               fontSize: 14,
-                              fontFamily: 'Roobert-Regular',
-                              color: isDark ? '#A3A3A3' : '#666666',
+                              fontFamily: "Roobert-Regular",
+                              color: isDark ? "#A3A3A3" : "#666666",
                             }}
                           >
                             Card:
@@ -1683,13 +1672,15 @@ const UpgradeSubscription = () => {
                           <Text
                             style={{
                               fontSize: 14,
-                              fontFamily: 'Roobert-Medium',
-                              color: isDark ? '#F4F4F5' : '#000000',
+                              fontFamily: "Roobert-Medium",
+                              color: isDark ? "#F4F4F5" : "#000000",
                             }}
                           >
                             {cardDetails?.brand
-                              ? `${cardDetails.brand.toUpperCase()} •••• ${cardDetails.last4}`
-                              : 'Card not provided'}
+                              ? `${cardDetails.brand.toUpperCase()} •••• ${
+                                  cardDetails.last4
+                                }`
+                              : "Card not provided"}
                           </Text>
                         </View>
                       </View>
@@ -1697,8 +1688,8 @@ const UpgradeSubscription = () => {
                       {/* Billing Acknowledgement */}
                       <View
                         style={{
-                          flexDirection: 'row',
-                          alignItems: 'flex-start',
+                          flexDirection: "row",
+                          alignItems: "flex-start",
                           marginVertical: 16,
                         }}
                       >
@@ -1714,14 +1705,14 @@ const UpgradeSubscription = () => {
                               height: 20,
                               borderRadius: 4,
                               borderWidth: 1,
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              borderColor: isDark ? '#A3A3A3' : '#666666',
+                              alignItems: "center",
+                              justifyContent: "center",
+                              borderColor: isDark ? "#A3A3A3" : "#666666",
                               backgroundColor: billingAcknowledged
-                                ? '#2196F3'
+                                ? "#2196F3"
                                 : isDark
-                                  ? '#2a2a2a'
-                                  : '#F4F4F5',
+                                ? "#2a2a2a"
+                                : "#F4F4F5",
                             }}
                           >
                             {billingAcknowledged && (
@@ -1739,8 +1730,8 @@ const UpgradeSubscription = () => {
                           style={{
                             flex: 1,
                             fontSize: 14,
-                            fontFamily: 'Roobert-Regular',
-                            color: isDark ? '#F4F4F5' : '#000000',
+                            fontFamily: "Roobert-Regular",
+                            color: isDark ? "#F4F4F5" : "#000000",
                           }}
                         >
                           I acknowledge that I will be billed $
@@ -1749,7 +1740,7 @@ const UpgradeSubscription = () => {
                               plans.find((p) => p._id === selectedPlan)
                                 ?.price) ||
                               0) / 100
-                          ).toFixed(2)}{' '}
+                          ).toFixed(2)}{" "}
                           every month until I cancel.
                         </Text>
                       </View>
@@ -1760,40 +1751,40 @@ const UpgradeSubscription = () => {
                 {/* Step Navigation Buttons - Fixed to bottom */}
                 <View
                   style={{
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
+                    flexDirection: "row",
+                    justifyContent: "space-between",
                     padding: 16,
                     borderTopWidth: 1,
-                    borderTopColor: isDark ? '#333' : '#E0E0E0',
-                    position: 'absolute',
+                    borderTopColor: isDark ? "#333" : "#E0E0E0",
+                    position: "absolute",
                     bottom: 0,
                     left: 0,
                     right: 0,
-                    backgroundColor: isDark ? '#1a1a1a' : '#FFFFFF',
+                    backgroundColor: isDark ? "#1a1a1a" : "#FFFFFF",
                   }}
                 >
                   <TouchableOpacity
                     style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
+                      flexDirection: "row",
+                      alignItems: "center",
                       paddingVertical: 10,
                       paddingHorizontal: 16,
                       borderRadius: 4,
-                      backgroundColor: '#2196F3',
+                      backgroundColor: "#2196F3",
                     }}
                     onPress={goToNextStep}
                   >
                     <Text
                       style={{
                         fontSize: 14,
-                        fontFamily: 'Roobert-Medium',
-                        color: '#FFFFFF',
+                        fontFamily: "Roobert-Medium",
+                        color: "#FFFFFF",
                         marginRight: 4,
                       }}
                     >
-                      {inputStep === 'review' ? 'Subscribe' : 'Continue'}
+                      {inputStep === "review" ? "Subscribe" : "Continue"}
                     </Text>
-                    {inputStep !== 'review' && (
+                    {inputStep !== "review" && (
                       <Icon
                         name="arrow-right"
                         type="material-community"
@@ -1807,12 +1798,12 @@ const UpgradeSubscription = () => {
             )}
 
             {/* Processing Step */}
-            {paymentFlowStep === 'processing' && (
+            {paymentFlowStep === "processing" && (
               <View
                 style={{
                   padding: 16,
-                  alignItems: 'center',
-                  justifyContent: 'center',
+                  alignItems: "center",
+                  justifyContent: "center",
                   minHeight: 240,
                 }}
               >
@@ -1833,10 +1824,10 @@ const UpgradeSubscription = () => {
                 <Text
                   style={{
                     fontSize: 18,
-                    fontFamily: 'Roobert-Medium',
+                    fontFamily: "Roobert-Medium",
                     marginBottom: 8,
-                    textAlign: 'center',
-                    color: isDark ? '#F4F4F5' : '#000000',
+                    textAlign: "center",
+                    color: isDark ? "#F4F4F5" : "#000000",
                   }}
                 >
                   Processing your subscription
@@ -1845,9 +1836,9 @@ const UpgradeSubscription = () => {
                 <Text
                   style={{
                     fontSize: 14,
-                    fontFamily: 'Roobert-Regular',
-                    textAlign: 'center',
-                    color: isDark ? '#A3A3A3' : '#666666',
+                    fontFamily: "Roobert-Regular",
+                    textAlign: "center",
+                    color: isDark ? "#A3A3A3" : "#666666",
                   }}
                 >
                   Please wait while we set up your account...
@@ -1856,12 +1847,12 @@ const UpgradeSubscription = () => {
             )}
 
             {/* Success Step */}
-            {paymentFlowStep === 'success' && (
+            {paymentFlowStep === "success" && (
               <View
                 style={{
                   padding: 16,
-                  alignItems: 'center',
-                  justifyContent: 'center',
+                  alignItems: "center",
+                  justifyContent: "center",
                   minHeight: 240,
                 }}
               >
@@ -1869,7 +1860,7 @@ const UpgradeSubscription = () => {
                   style={{
                     transform: [{ scale: successCheckScale }],
                     marginBottom: 24,
-                    alignItems: 'center',
+                    alignItems: "center",
                   }}
                 >
                   <Icon
@@ -1883,10 +1874,10 @@ const UpgradeSubscription = () => {
                 <Text
                   style={{
                     fontSize: 20,
-                    fontFamily: 'Roobert-Medium',
+                    fontFamily: "Roobert-Medium",
                     marginBottom: 12,
-                    textAlign: 'center',
-                    color: isDark ? '#F4F4F5' : '#000000',
+                    textAlign: "center",
+                    color: isDark ? "#F4F4F5" : "#000000",
                   }}
                 >
                   Subscription Confirmed!
@@ -1895,33 +1886,33 @@ const UpgradeSubscription = () => {
                 <Text
                   style={{
                     fontSize: 14,
-                    fontFamily: 'Roobert-Regular',
-                    textAlign: 'center',
+                    fontFamily: "Roobert-Regular",
+                    textAlign: "center",
                     marginBottom: 24,
-                    color: isDark ? '#A3A3A3' : '#666666',
+                    color: isDark ? "#A3A3A3" : "#666666",
                   }}
                 >
-                  Your 7-day free trial has started. You'll receive a
+                  Your 7-day free trial has started. You will receive a
                   confirmation email shortly.
                 </Text>
 
                 <TouchableOpacity
                   style={{
-                    backgroundColor: '#4CAF50',
+                    backgroundColor: "#4CAF50",
                     paddingVertical: 12,
                     paddingHorizontal: 24,
                     borderRadius: 8,
-                    alignItems: 'center',
+                    alignItems: "center",
                     marginTop: 16,
-                    width: '100%',
+                    width: "100%",
                   }}
                   onPress={handleCompleteSubscription}
                 >
                   <Text
                     style={{
                       fontSize: 16,
-                      fontFamily: 'Roobert-Medium',
-                      color: '#FFFFFF',
+                      fontFamily: "Roobert-Medium",
+                      color: "#FFFFFF",
                     }}
                   >
                     Continue
@@ -1941,8 +1932,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   headerContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 8,
@@ -1953,16 +1944,16 @@ const styles = StyleSheet.create({
   },
   headerText: {
     fontSize: 18,
-    fontFamily: 'Roobert-Medium',
+    fontFamily: "Roobert-Medium",
     flex: 1,
-    textAlign: 'left',
+    textAlign: "left",
   },
   content: {
     padding: 16,
     paddingBottom: 100, // Add padding for the subscribe button
   },
   titleContainer: {
-    alignItems: 'center',
+    alignItems: "center",
     marginTop: 20,
     marginBottom: 30,
   },
@@ -1971,18 +1962,18 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 24,
     borderWidth: 2,
-    borderColor: 'transparent',
+    borderColor: "transparent",
   },
   planCardActive: {
-    borderColor: '#2196F3',
+    borderColor: "#2196F3",
   },
   planCardSelected: {
-    borderColor: '#4CAF50',
+    borderColor: "#4CAF50",
   },
   planHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
     marginBottom: 12,
   },
   planTitleContainer: {
@@ -1990,24 +1981,24 @@ const styles = StyleSheet.create({
   },
   planName: {
     fontSize: 18,
-    fontFamily: 'Roobert-Medium',
+    fontFamily: "Roobert-Medium",
     marginBottom: 4,
   },
   planDescription: {
     fontSize: 14,
-    fontFamily: 'Roobert-Regular',
+    fontFamily: "Roobert-Regular",
   },
   planPriceContainer: {
-    alignItems: 'flex-end',
+    alignItems: "flex-end",
   },
   planPrice: {
     fontSize: 30,
-    fontFamily: 'Roobert-Medium',
-    color: '#2196F3',
+    fontFamily: "Roobert-Medium",
+    color: "#2196F3",
   },
   planInterval: {
     fontSize: 12,
-    fontFamily: 'Roobert-Regular',
+    fontFamily: "Roobert-Regular",
   },
   planSeparator: {
     height: 1,
@@ -2017,20 +2008,20 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   featureItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     marginBottom: 8,
   },
   featureText: {
     fontSize: 14,
-    fontFamily: 'Roobert-Regular',
+    fontFamily: "Roobert-Regular",
     marginLeft: 8,
   },
   freeTrialInfoContainer: {
-    flexDirection: 'row',
+    flexDirection: "row",
     borderRadius: 8,
     padding: 16,
-    alignItems: 'center',
+    alignItems: "center",
     marginBottom: 30,
   },
   freeTrialIcon: {
@@ -2038,11 +2029,11 @@ const styles = StyleSheet.create({
   },
   freeTrialText: {
     fontSize: 14,
-    fontFamily: 'Roobert-Regular',
+    fontFamily: "Roobert-Regular",
     flex: 1,
   },
   bottomButtonContainer: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 0,
     left: 0,
     right: 0,
@@ -2050,15 +2041,15 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   subscribeButton: {
-    backgroundColor: '#2196F3',
+    backgroundColor: "#2196F3",
     padding: 16,
     borderRadius: 8,
-    alignItems: 'center',
+    alignItems: "center",
   },
   subscribeButtonText: {
     fontSize: 16,
-    fontFamily: 'Roobert-Medium',
-    color: '#FFFFFF',
+    fontFamily: "Roobert-Medium",
+    color: "#FFFFFF",
   },
 
   // Address form styles
@@ -2067,19 +2058,19 @@ const styles = StyleSheet.create({
   },
   cardholderLabel: {
     fontSize: 12,
-    fontFamily: 'Roobert-Regular',
+    fontFamily: "Roobert-Regular",
     marginBottom: 4,
   },
   cardholderField: {
     padding: 12,
     borderRadius: 4,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
   cardholderText: {
     fontSize: 14,
-    fontFamily: 'Roobert-Medium',
+    fontFamily: "Roobert-Medium",
   },
   billingAddressContainer: {
     marginBottom: 16,
@@ -2093,8 +2084,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   addressRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    justifyContent: "space-between",
     marginBottom: 8,
   },
   cityInput: {

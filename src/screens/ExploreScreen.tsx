@@ -1,48 +1,43 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import axios from 'axios';
+import { Icon } from "@rneui/themed";
+import axios from "axios";
+import { Image } from "expo-image";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  View,
-  StyleSheet,
-  TouchableOpacity,
-  FlatList,
   Dimensions,
+  FlatList,
   RefreshControl,
-} from 'react-native';
-import { Image } from 'expo-image';
-import ExploreSkeletonLoader from '../components/Explore/ExploreSkeletonLoader';
-import { Text, Icon } from '@rneui/themed';
-import TextPostPreview from '../components/Post/TextPostPreview';
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import ExploreSkeletonLoader from "../components/Explore/ExploreSkeletonLoader";
+import TextPostPreview from "../components/Post/TextPostPreview";
 
-import { useTheme } from '../context/ThemeContext';
-import { useAuth } from '../context/AuthContext';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { postService } from '../services/postService';
-import userService from '../services/userService';
-import settingsService from '../services/settingsService';
-// import { clearCategoryCache } from '../utils/ImageCacheService'; // Static import
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
+import { postService } from "../services/postService";
+import settingsService from "../services/settingsService";
+import userService from "../services/userService";
 import type {
-  Post as PostType,
   MediaPost,
   MicroblogPost,
+  Post as PostType,
   VideoPost,
-} from '../types/post';
+} from "../types/post";
 
-import { useRouter } from 'expo-router'; // Import useRouter
-import {
-  getMediaUrl,
-  // prefetchExploreImages,
-  // queueImageForDownload,
-  // ImagePriority,
-} from '../utils/imageUtils';
+import { useRouter } from "expo-router"; // Import useRouter
+import { getMediaUrl } from "../utils/imageUtils";
 
 // Update the PostType to include hashtags
-declare module '../types/post' {
+declare module "../types/post" {
   interface Post {
     hashtags?: string[];
   }
 }
 
-const { width } = Dimensions.get('window');
+const { width } = Dimensions.get("window");
 const COLUMN_COUNT = 3;
 const GRID_SPACING = 8;
 const ITEM_SIZE = (width - (COLUMN_COUNT + 1) * GRID_SPACING) / COLUMN_COUNT;
@@ -61,7 +56,7 @@ const ExploreScreen = () => {
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
-  const [selectedTab, setSelectedTab] = useState<'images' | 'text'>('images');
+  const [selectedTab, setSelectedTab] = useState<"images" | "text">("images");
   const [hashtag, setHashtag] = useState<string | null>(null);
   const loadingMore = useRef(false);
   const [imageLoadErrors, setImageLoadErrors] = useState<
@@ -71,67 +66,65 @@ const ExploreScreen = () => {
   // State for social filtering
   const [following, setFollowing] = useState<string[]>([]);
   const [blockedUsers, setBlockedUsers] = useState<string[]>([]);
-  const [privateAccounts, setPrivateAccounts] = useState<Set<string>>(
-    new Set()
-  );
+
   const [followingFetched, setFollowingFetched] = useState(false);
   const [blockedFetched, setBlockedFetched] = useState(false);
 
   type TabData = {
-    id: 'images';
+    id: "images";
     label: string;
   };
 
-  const tabs: TabData[] = [{ id: 'images', label: '' }];
+  const tabs: TabData[] = [{ id: "images", label: "" }];
 
   const styles = StyleSheet.create({
     tabContainer: {
-      flexDirection: 'row',
+      flexDirection: "row",
       borderBottomWidth: 1,
-      borderBottomColor: '#33333333',
+      borderBottomColor: "#33333333",
       marginBottom: 8,
     },
     tab: {
       flex: 1,
       paddingVertical: 12,
-      alignItems: 'center',
+      alignItems: "center",
     },
     tabText: {
       fontSize: 14,
-      fontFamily: 'Roobert-Medium',
+      fontFamily: "Roobert-Medium",
     },
     activeTab: {
       borderBottomWidth: 2,
-      borderBottomColor: '#0F62FE',
+      borderBottomColor: "#0F62FE",
     },
     activeTabText: {
-      color: '#0F62FE',
+      color: "#0F62FE",
     },
     container: {
       flex: 1,
-      backgroundColor: isDarkMode ? '#000000' : '#FFFFFF',
+      backgroundColor: isDarkMode ? "#000000" : "#FFFFFF",
     },
     header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
       padding: 16,
       borderBottomWidth: 1,
-      borderBottomColor: '#33333333',
+      borderBottomColor: "#33333333",
     },
     headerLeft: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      flexDirection: "row",
+      alignItems: "center",
       gap: 16,
     },
     headerTitle: {
       fontSize: 20,
-      fontWeight: '600',
-      fontFamily: 'Roobert-Medium',
+      fontWeight: "600",
+      fontFamily: "Roobert-Medium",
     },
     headerIcons: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      flexDirection: "row",
+      alignItems: "center",
       gap: 16,
     },
     iconButton: {
@@ -146,15 +139,15 @@ const ExploreScreen = () => {
       height: ITEM_SIZE,
       margin: GRID_SPACING / 2,
       borderRadius: 8,
-      overflow: 'hidden',
-      backgroundColor: isDarkMode ? '#1E1E1E' : '#000000',
+      overflow: "hidden",
+      backgroundColor: isDarkMode ? "#1E1E1E" : "#000000",
     },
     image: {
-      width: '100%',
-      height: '100%',
+      width: "100%",
+      height: "100%",
     },
     hashtagChip: {
-      backgroundColor: isDarkMode ? '#333333' : '#e6e6e6',
+      backgroundColor: isDarkMode ? "#333333" : "#e6e6e6",
       paddingHorizontal: 10,
       paddingVertical: 5,
       borderRadius: 16,
@@ -162,44 +155,44 @@ const ExploreScreen = () => {
       marginBottom: 8,
     },
     hashtagText: {
-      color: isDarkMode ? '#FFFFFF' : '#000000',
-      fontFamily: 'Roobert-Medium',
+      color: isDarkMode ? "#FFFFFF" : "#000000",
+      fontFamily: "Roobert-Medium",
       fontSize: 12,
     },
     errorContainer: {
       flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
+      justifyContent: "center",
+      alignItems: "center",
       padding: 16,
       gap: 16,
     },
     errorText: {
-      color: '#ff4444',
-      textAlign: 'center',
-      fontFamily: 'Roobert-Regular',
+      color: "#ff4444",
+      textAlign: "center",
+      fontFamily: "Roobert-Regular",
       marginTop: 8,
     },
     retryButton: {
-      backgroundColor: '#0F62FE',
+      backgroundColor: "#0F62FE",
       paddingHorizontal: 24,
       paddingVertical: 12,
       borderRadius: 8,
       marginTop: 16,
     },
     retryText: {
-      color: '#FFFFFF',
-      fontFamily: 'Roobert-Medium',
+      color: "#FFFFFF",
+      fontFamily: "Roobert-Medium",
       fontSize: 16,
     },
     placeholderContainer: {
       flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
+      justifyContent: "center",
+      alignItems: "center",
     },
     emptyContainer: {
       flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
+      justifyContent: "center",
+      alignItems: "center",
       padding: 16,
       minHeight: 200,
     },
@@ -217,7 +210,7 @@ const ExploreScreen = () => {
           followingData
             .map((user: any) => user._id)
             .filter(
-              (id: unknown): id is string => typeof id === 'string' && id !== ''
+              (id: unknown): id is string => typeof id === "string" && id !== ""
             )
         );
         setFollowingFetched(true);
@@ -228,12 +221,12 @@ const ExploreScreen = () => {
           blockedData
             .map((user: any) => user._id)
             .filter(
-              (id: unknown): id is string => typeof id === 'string' && id !== ''
+              (id: unknown): id is string => typeof id === "string" && id !== ""
             )
         );
         setBlockedFetched(true);
       } catch (error) {
-        console.error('Error fetching social data:', error);
+        console.error("Error fetching social data:", error);
       }
     };
 
@@ -244,14 +237,14 @@ const ExploreScreen = () => {
     async (
       page: number = 1,
       refresh: boolean = false,
-      contentType: 'images' | 'text' = 'images'
+      contentType: "images" | "text" = "images"
     ) => {
       if (loadingMore.current) return;
       loadingMore.current = true;
 
       try {
         if (!user) {
-          throw new Error('Please log in to view posts');
+          throw new Error("Please log in to view posts");
         }
 
         // Use regular explore endpoint for better results with all post types
@@ -263,7 +256,7 @@ const ExploreScreen = () => {
         );
 
         if (!response || !response.posts || !Array.isArray(response.posts)) {
-          throw new Error('Invalid response format from server');
+          throw new Error("Invalid response format from server");
         }
 
         // Basic filtering for blocked users and test accounts
@@ -271,8 +264,8 @@ const ExploreScreen = () => {
           // Explicitly type 'post'
           // Filter out test/demo users
           if (
-            post.user?.username?.toLowerCase().includes('test') ||
-            post.user?.username?.toLowerCase().includes('demo')
+            post.user?.username?.toLowerCase().includes("test") ||
+            post.user?.username?.toLowerCase().includes("demo")
           ) {
             return false;
           }
@@ -287,7 +280,7 @@ const ExploreScreen = () => {
           }
 
           // Filter out 'six' posts explicitly
-          if (post.content?.type === 'six') {
+          if (post.content?.type === "six") {
             return false;
           }
 
@@ -296,26 +289,26 @@ const ExploreScreen = () => {
 
         // Apply content type filtering with more lenient rules
         switch (contentType) {
-          case 'images':
+          case "images":
             filteredPosts = filteredPosts.filter((post) => {
               // Check legacy mediaItems
               if (post.mediaItems && post.mediaItems.length > 0) return true;
 
               // Check media type posts
-              if (post.content?.type === 'media') return true;
+              if (post.content?.type === "media") return true;
 
               // Check for microblog posts
-              if (post.content?.type === 'microblog') return true;
+              if (post.content?.type === "microblog") return true;
 
               // Check for video posts
-              if (post.content?.type === 'video') return true;
+              if (post.content?.type === "video") return true;
 
               return false;
             });
             break;
-          case 'text':
+          case "text":
             filteredPosts = filteredPosts.filter(
-              (post) => post.content?.type === 'text'
+              (post) => post.content?.type === "text"
             );
             break;
         }
@@ -330,14 +323,14 @@ const ExploreScreen = () => {
           commentsCount: post.commentsCount || 0,
           liked: post.liked || false,
           user: {
-            _id: post.user?._id || '',
-            username: post.user?.username || 'Unknown User',
+            _id: post.user?._id || "",
+            username: post.user?.username || "Unknown User",
             profilePicture: post.user?.profilePicture,
           },
         }));
 
         // Enhanced image prefetching with progressive loading
-        if (contentType === 'images' && newPosts.length > 0) {
+        if (contentType === "images" && newPosts.length > 0) {
           // Prefetch images using expo-image
           const imageUrlsToPrefetch = newPosts
             .map((post) => getPostMediaUrl(post))
@@ -355,13 +348,13 @@ const ExploreScreen = () => {
         // Check if this is a cancellation error
         if (axios.isCancel(error)) {
           console.log(
-            'Explore request was canceled - this is normal during navigation or rapid refreshes'
+            "Explore request was canceled - this is normal during navigation or rapid refreshes"
           );
           // Don't set error state for canceled requests
         } else {
-          console.error('Error fetching explore posts:', error);
+          console.error("Error fetching explore posts:", error);
           setError(
-            error instanceof Error ? error.message : 'Failed to fetch posts'
+            error instanceof Error ? error.message : "Failed to fetch posts"
           );
         }
       } finally {
@@ -406,14 +399,14 @@ const ExploreScreen = () => {
     postService.trackPostView(post._id);
 
     // Navigate using router.push with query parameters
-    if (post.content?.type === 'microblog') {
+    if (post.content?.type === "microblog") {
       router.push({
-        pathname: '/microblog-detail',
+        pathname: "/microblog-detail",
         params: { postId: post._id },
       });
     } else {
       router.push({
-        pathname: '/post',
+        pathname: "/post",
         params: { postId: post._id },
       });
     }
@@ -422,12 +415,12 @@ const ExploreScreen = () => {
   // Function to handle hashtag press
   const handleHashtagPress = (tag: string) => {
     // Remove # if present
-    const cleanTag = tag.startsWith('#') ? tag.substring(1) : tag;
+    const cleanTag = tag.startsWith("#") ? tag.substring(1) : tag;
 
     // Navigate using router.push (assuming a search or hashtag results page)
     // Example: Navigate to a generic search page with the tag as a query param
     router.push({
-      pathname: '/hashtag-results',
+      pathname: "/hashtag-results",
       params: { tag: cleanTag },
     });
   };
@@ -445,12 +438,12 @@ const ExploreScreen = () => {
         if (mediaItem.variants) {
           // Try all variant types in priority order
           for (const variantType of [
-            'original',
-            'medium',
-            'thumbnail',
+            "original",
+            "medium",
+            "thumbnail",
           ] as const) {
             // Try all format types in priority order
-            for (const formatType of ['jpeg', 'webp', 'video'] as const) {
+            for (const formatType of ["jpeg", "webp", "video"] as const) {
               const url = mediaItem.variants[variantType]?.urls?.[formatType];
               if (url) {
                 // console.log(
@@ -475,7 +468,7 @@ const ExploreScreen = () => {
     }
 
     // For media type posts
-    if (post.content?.type === 'media') {
+    if (post.content?.type === "media") {
       // console.log(`Found media content in post ${post._id}`);
       const mediaPost = post.content as MediaPost;
 
@@ -485,12 +478,12 @@ const ExploreScreen = () => {
           if (mediaItem.variants) {
             // Try all variant types in priority order
             for (const variantType of [
-              'original',
-              'medium',
-              'thumbnail',
+              "original",
+              "medium",
+              "thumbnail",
             ] as const) {
               // Try all format types in priority order
-              for (const formatType of ['jpeg', 'webp', 'video'] as const) {
+              for (const formatType of ["jpeg", "webp", "video"] as const) {
                 const url = mediaItem.variants[variantType]?.urls?.[formatType];
                 if (url) {
                   // console.log(
@@ -517,12 +510,12 @@ const ExploreScreen = () => {
         if (mediaPost.media.variants) {
           // Try all variant types
           for (const variantType of [
-            'original',
-            'medium',
-            'thumbnail',
+            "original",
+            "medium",
+            "thumbnail",
           ] as const) {
             // Try all format types
-            for (const formatType of ['jpeg', 'webp', 'video'] as const) {
+            for (const formatType of ["jpeg", "webp", "video"] as const) {
               const url =
                 mediaPost.media.variants[variantType]?.urls?.[formatType];
               if (url) {
@@ -543,14 +536,14 @@ const ExploreScreen = () => {
       }
 
       // For YouTube posts
-      if (mediaPost.mediaType === 'youtube' && mediaPost.youtubeVideoId) {
+      if (mediaPost.mediaType === "youtube" && mediaPost.youtubeVideoId) {
         // console.log(`Found YouTube thumbnail for post ${post._id}`);
         return `https://img.youtube.com/vi/${mediaPost.youtubeVideoId}/mqdefault.jpg`;
       }
     }
 
     // For video posts
-    if (post.content?.type === 'video') {
+    if (post.content?.type === "video") {
       // console.log(`Found video content in post ${post._id}`);
       const videoPost = post.content as VideoPost;
       if (videoPost.thumbnailUri) {
@@ -561,8 +554,8 @@ const ExploreScreen = () => {
 
     // For microblog posts
     if (
-      post.content?.type === 'microblog' ||
-      post.content?.type === 'microblog_preview'
+      post.content?.type === "microblog" ||
+      post.content?.type === "microblog_preview"
     ) {
       // console.log(`Found microblog content in post ${post._id}`);
       const microblogPost = post.content as MicroblogPost;
@@ -571,11 +564,11 @@ const ExploreScreen = () => {
         // Try all possible urls in the coverImage
         if (microblogPost.coverImage.variants) {
           for (const variantType of [
-            'original',
-            'medium',
-            'thumbnail',
+            "original",
+            "medium",
+            "thumbnail",
           ] as const) {
-            for (const formatType of ['jpeg', 'webp'] as const) {
+            for (const formatType of ["jpeg", "webp"] as const) {
               const url =
                 microblogPost.coverImage.variants[variantType]?.urls?.[
                   formatType
@@ -609,7 +602,7 @@ const ExploreScreen = () => {
     if (hashtags.length === 0) return null;
 
     return (
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 8 }}>
         {hashtags.map((tag: string, index: number) => (
           <TouchableOpacity
             key={index}
@@ -624,7 +617,7 @@ const ExploreScreen = () => {
   };
 
   const renderItem = ({ item }: { item: PostType }) => {
-    if (selectedTab === 'images') {
+    if (selectedTab === "images") {
       const mediaUrl = getPostMediaUrl(item);
 
       if (!mediaUrl) return null;
@@ -642,7 +635,7 @@ const ExploreScreen = () => {
             style={styles.image}
             contentFit="cover"
             onError={() => {
-              console.error('Failed to load image:', mediaUrl);
+              console.error("Failed to load image:", mediaUrl);
               setImageLoadErrors((prev) => ({ ...prev, [mediaUrl]: true }));
             }}
           />
@@ -650,7 +643,7 @@ const ExploreScreen = () => {
       );
     }
 
-    if (selectedTab === 'text' && item.content?.type === 'text') {
+    if (selectedTab === "text" && item.content?.type === "text") {
       return (
         <View>
           <TextPostPreview post={item} />
@@ -665,7 +658,7 @@ const ExploreScreen = () => {
   const renderEmptyComponent = () => {
     return (
       <View style={styles.emptyContainer}>
-        <Text style={{ color: isDarkMode ? '#FFFFFF' : '#000000' }}>
+        <Text style={{ color: isDarkMode ? "#FFFFFF" : "#000000" }}>
           No posts to display
         </Text>
       </View>
@@ -679,9 +672,9 @@ const ExploreScreen = () => {
 
   if (error) {
     const isAccountDeleted =
-      error.includes('deleted') || error.includes('no longer exists');
-    const isNetworkError = error.includes('Network');
-    const isUnauthenticated = error.includes('log in');
+      error.includes("deleted") || error.includes("no longer exists");
+    const isNetworkError = error.includes("Network");
+    const isUnauthenticated = error.includes("log in");
 
     return (
       <View style={[styles.container, styles.errorContainer]}>
@@ -693,19 +686,19 @@ const ExploreScreen = () => {
         />
         <Text style={styles.errorText}>
           {isAccountDeleted
-            ? 'Your account has been deleted. Please sign up for a new account to continue.'
+            ? "Your account has been deleted. Please sign up for a new account to continue."
             : isNetworkError
-              ? 'Network Error: Please check your connection'
-              : isUnauthenticated
-                ? 'Please log in to view posts'
-                : error}
+            ? "Network Error: Please check your connection"
+            : isUnauthenticated
+            ? "Please log in to view posts"
+            : error}
         </Text>
         <TouchableOpacity
           style={styles.retryButton}
           onPress={() => {
             if (isAccountDeleted || isUnauthenticated) {
               // Navigate to login/auth route using router
-              router.push('/'); // Assuming '/' is the auth entry point
+              router.push("/"); // Assuming '/' is the auth entry point
             } else {
               handleRefresh();
             }
@@ -713,10 +706,10 @@ const ExploreScreen = () => {
         >
           <Text style={styles.retryText}>
             {isAccountDeleted
-              ? 'Sign Up'
+              ? "Sign Up"
               : isUnauthenticated
-                ? 'Log In'
-                : 'Retry'}
+              ? "Log In"
+              : "Retry"}
           </Text>
         </TouchableOpacity>
       </View>
@@ -742,51 +735,51 @@ const ExploreScreen = () => {
               <Icon
                 name="arrow-left"
                 type="material-community"
-                color={isDarkMode ? '#FFFFFF' : '#000000'}
+                color={isDarkMode ? "#FFFFFF" : "#000000"}
                 size={24}
               />
             </TouchableOpacity>
             <Text
               style={[
                 styles.headerTitle,
-                { color: isDarkMode ? '#FFFFFF' : '#000000' },
+                { color: isDarkMode ? "#FFFFFF" : "#000000" },
               ]}
             >
-              {hashtag ? `#${hashtag}` : 'Explore'}
+              {hashtag ? `#${hashtag}` : "Explore"}
             </Text>
           </View>
           <View style={styles.headerIcons}>
             {/* Use router.push to navigate to the file-based routes within (app)/(main) */}
             <TouchableOpacity
               style={styles.iconButton}
-              onPress={() => router.push('/user-search')}
+              onPress={() => router.push("/user-search")}
             >
               <Icon
                 name="account-search"
                 type="material-community"
-                color={isDarkMode ? '#FFFFFF' : '#000000'}
+                color={isDarkMode ? "#FFFFFF" : "#000000"}
                 size={24}
               />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.iconButton}
-              onPress={() => router.push('/dispatches')}
+              onPress={() => router.push("/dispatches")}
             >
               <Icon
                 name="book-open-variant"
                 type="material-community"
-                color={isDarkMode ? '#FFFFFF' : '#000000'}
+                color={isDarkMode ? "#FFFFFF" : "#000000"}
                 size={24}
               />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.iconButton}
-              onPress={() => router.push('/hashtag-search')}
+              onPress={() => router.push("/hashtag-search")}
             >
               <Icon
                 name="pound"
                 type="material-community"
-                color={isDarkMode ? '#FFFFFF' : '#000000'}
+                color={isDarkMode ? "#FFFFFF" : "#000000"}
                 size={24}
               />
             </TouchableOpacity>
@@ -797,13 +790,13 @@ const ExploreScreen = () => {
       <FlatList
         key={selectedTab}
         data={posts.filter((post) => {
-          if (selectedTab === 'images') {
+          if (selectedTab === "images") {
             const mediaUrl = getPostMediaUrl(post);
             return mediaUrl && !imageLoadErrors[mediaUrl];
           }
 
-          if (selectedTab === 'text') {
-            return post.content?.type === 'text';
+          if (selectedTab === "text") {
+            return post.content?.type === "text";
           }
 
           return false; // Fallback
@@ -811,9 +804,9 @@ const ExploreScreen = () => {
         renderItem={renderItem}
         keyExtractor={(item) => item._id}
         contentContainerStyle={
-          selectedTab === 'images' ? styles.gridContainer : { padding: 16 }
+          selectedTab === "images" ? styles.gridContainer : { padding: 16 }
         }
-        numColumns={selectedTab === 'images' ? COLUMN_COUNT : 1}
+        numColumns={selectedTab === "images" ? COLUMN_COUNT : 1}
         ListEmptyComponent={renderEmptyComponent}
         onEndReached={handleLoadMore}
         onEndReachedThreshold={0.5}

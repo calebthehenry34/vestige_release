@@ -1,28 +1,27 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { Icon } from "@rneui/themed";
+import * as Haptics from "expo-haptics";
+import { useRouter } from "expo-router"; // <-- Add import
+import React, { useCallback, useEffect, useState } from "react";
 import {
-  View,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  SafeAreaView,
-  RefreshControl,
-  Platform, // <-- Use Platform directly
   Alert,
   Animated,
-  Dimensions,
-} from 'react-native';
-import { Text, Icon } from '@rneui/themed';
-import { useTheme } from '../../context/ThemeContext';
-import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import { useRouter } from 'expo-router'; // <-- Add import
+  Platform,
+  RefreshControl,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { showMessage } from "react-native-flash-message";
+import { useTheme } from "../../context/ThemeContext";
 import subscriptionService, {
-  SubscriptionPlan,
   CurrentSubscription,
-} from '../../services/subscriptionService';
-import Skeleton from '../../components/Common/Skeleton';
-import { showMessage } from 'react-native-flash-message';
-import { SettingsStackNavigationProp } from '../../types/navigation';
-import * as Haptics from 'expo-haptics';
+  SubscriptionPlan,
+} from "../../services/subscriptionService";
+import { SettingsStackNavigationProp } from "../../types/navigation";
 
 // Update this refresh interval (in milliseconds) based on your app's needs
 const AUTO_REFRESH_INTERVAL = 60000; // 1 minute
@@ -32,7 +31,7 @@ const SubscriptionScreen = () => {
   const { isDarkMode } = useTheme();
   const isDark = isDarkMode; // Assign the boolean directly
   const navigation =
-    useNavigation<SettingsStackNavigationProp<'Subscription'>>();
+    useNavigation<SettingsStackNavigationProp<"Subscription">>();
   const router = useRouter(); // <-- Get router instance
 
   // State management
@@ -47,7 +46,7 @@ const SubscriptionScreen = () => {
 
   // Initial data loading
   useEffect(() => {
-    console.log('SubscriptionScreen mounted, loading data...');
+    console.log("SubscriptionScreen mounted, loading data...");
     loadSubscriptionData();
 
     // Set up auto-refresh
@@ -79,7 +78,7 @@ const SubscriptionScreen = () => {
   const loadSubscriptionData = async (silent = false) => {
     try {
       console.log(
-        'SubscriptionScreen: Loading subscription data, silent:',
+        "SubscriptionScreen: Loading subscription data, silent:",
         silent
       );
 
@@ -91,34 +90,34 @@ const SubscriptionScreen = () => {
       }
 
       // Load subscription plans
-      console.log('SubscriptionScreen: Fetching creator plans...');
-      const plansResponse = await subscriptionService.getCreatorPlans('system');
+      console.log("SubscriptionScreen: Fetching creator plans...");
+      const plansResponse = await subscriptionService.getCreatorPlans("system");
       console.log(
-        'SubscriptionScreen: Received plans:',
+        "SubscriptionScreen: Received plans:",
         plansResponse ? plansResponse.length : 0
       );
       setPlans(plansResponse || []);
 
       // Load current subscription
-      console.log('SubscriptionScreen: Fetching current subscription...');
+      console.log("SubscriptionScreen: Fetching current subscription...");
       const currentSub = await subscriptionService.getCurrentSubscription();
-      console.log('SubscriptionScreen: Received subscription:', currentSub);
+      console.log("SubscriptionScreen: Received subscription:", currentSub);
       setCurrentSubscription(currentSub);
     } catch (error) {
-      console.error('SubscriptionScreen: Error loading data:', error);
+      console.error("SubscriptionScreen: Error loading data:", error);
       if (!silent) {
         showMessage({
-          message: 'Error loading subscription data',
+          message: "Error loading subscription data",
           description:
-            error instanceof Error ? error.message : 'Please try again later',
-          type: 'danger',
+            error instanceof Error ? error.message : "Please try again later",
+          type: "danger",
           duration: 4000,
         });
       }
     } finally {
       if (!silent) {
         console.log(
-          'SubscriptionScreen: Finished loading, setting loading=false'
+          "SubscriptionScreen: Finished loading, setting loading=false"
         );
         setLoading(false);
       }
@@ -134,7 +133,7 @@ const SubscriptionScreen = () => {
     loadSubscriptionData(false);
 
     // Trigger haptic feedback on refresh
-    if (Platform.OS === 'ios') {
+    if (Platform.OS === "ios") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
   };
@@ -143,12 +142,12 @@ const SubscriptionScreen = () => {
    * Navigate to upgrade subscription screen (platform-specific)
    */
   const handleUpgradeSubscription = () => {
-    if (Platform.OS === 'web') {
+    if (Platform.OS === "web") {
       // Use Expo Router for web navigation
       // Assuming the route will be created at app/(app)/settings/subscription-upgrade.tsx
-      router.push('/(app)/(stacks)/(main)/(settings)/subscription-upgrade');
+      router.push("/(app)/(stacks)/(main)/(settings)/subscription-upgrade");
     } else {
-      router.push('/(app)/(stacks)/(main)/(settings)/subscription-upgrade');
+      router.push("/(app)/(stacks)/(main)/(settings)/subscription-upgrade");
     }
   };
 
@@ -206,12 +205,12 @@ const SubscriptionScreen = () => {
       <Animated.View
         style={[
           {
-            width: typeof width === 'number' ? width : width,
+            width: typeof width === "number" ? width : width,
             height,
             borderRadius,
             marginBottom,
             marginTop,
-            backgroundColor: isDark ? '#262626' : '#E5E5E5',
+            backgroundColor: isDark ? "#262626" : "#E5E5E5",
             opacity: usePulseAnimation(),
           },
           style,
@@ -223,7 +222,7 @@ const SubscriptionScreen = () => {
       <SafeAreaView
         style={[
           styles.container,
-          { backgroundColor: isDark ? '#000000' : '#f5f5f5' },
+          { backgroundColor: isDark ? "#000000" : "#f5f5f5" },
         ]}
       >
         <View style={styles.headerContainer}>
@@ -250,7 +249,7 @@ const SubscriptionScreen = () => {
           <View
             style={[
               styles.currentPlan,
-              { backgroundColor: isDark ? '#2a2a2a' : '#fff' },
+              { backgroundColor: isDark ? "#2a2a2a" : "#fff" },
             ]}
           >
             {/* Card Header */}
@@ -380,7 +379,7 @@ const SubscriptionScreen = () => {
                   height={18}
                   borderRadius={9}
                   marginBottom={0}
-                  style={{ marginLeft: 'auto' }}
+                  style={{ marginLeft: "auto" }}
                 />
               </View>
             </View>
@@ -409,15 +408,15 @@ const SubscriptionScreen = () => {
   }
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
+    return new Date(dateString).toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
     });
   };
 
   const renderCurrentSubscription = () => {
-    console.log('SubscriptionScreen: Rendering subscription, data:', {
+    console.log("SubscriptionScreen: Rendering subscription, data:", {
       hasSubscription: !!currentSubscription,
       planCount: plans.length,
     });
@@ -448,7 +447,7 @@ const SubscriptionScreen = () => {
             <Text
               style={[
                 styles.subscriptionDetailText,
-                { color: isDark ? '#F4F4F5' : '#262626', textAlign: 'center' },
+                { color: isDark ? "#F4F4F5" : "#262626", textAlign: "center" },
               ]}
             >
               You don't have an active subscription. Select "Upgrade Plan" below
@@ -472,7 +471,7 @@ const SubscriptionScreen = () => {
     // If no matching plan found, show basic information
     if (!currentPlan) {
       console.log(
-        'SubscriptionScreen: No matching plan found for ID:',
+        "SubscriptionScreen: No matching plan found for ID:",
         currentSubscription.planId
       );
       return (
@@ -488,8 +487,8 @@ const SubscriptionScreen = () => {
             <View>
               <Text style={styles.currentPlanTitle}>Current Subscription</Text>
               <Text style={styles.currentPlanStatus}>
-                {currentSubscription.status === 'active'
-                  ? 'Active'
+                {currentSubscription.status === "active"
+                  ? "Active"
                   : currentSubscription.status}
               </Text>
             </View>
@@ -499,20 +498,20 @@ const SubscriptionScreen = () => {
             <Text
               style={[
                 styles.subscriptionDetailText,
-                { color: isDark ? '#F4F4F5' : '#262626' },
+                { color: isDark ? "#F4F4F5" : "#262626" },
               ]}
             >
-              Subscription ID: {currentSubscription.planId || 'Unknown'}
+              Subscription ID: {currentSubscription.planId || "Unknown"}
             </Text>
 
             {currentSubscription.currentPeriodEnd && (
               <Text
                 style={[
                   styles.subscriptionDetailText,
-                  { color: isDark ? '#F4F4F5' : '#262626', marginTop: 8 },
+                  { color: isDark ? "#F4F4F5" : "#262626", marginTop: 8 },
                 ]}
               >
-                Valid until:{' '}
+                Valid until:{" "}
                 {formatDate(currentSubscription.currentPeriodEnd.toString())}
               </Text>
             )}
@@ -530,9 +529,9 @@ const SubscriptionScreen = () => {
     }
 
     // Determine subscription type
-    const isBetaAccess = currentPlan.name.toLowerCase().includes('beta');
+    const isBetaAccess = currentPlan.name.toLowerCase().includes("beta");
     const isActiveTrialPeriod =
-      currentSubscription.status === 'active' &&
+      currentSubscription.status === "active" &&
       currentSubscription.trialEnd !== undefined &&
       new Date(currentSubscription.trialEnd) > new Date();
 
@@ -557,20 +556,22 @@ const SubscriptionScreen = () => {
           />
           <View>
             <Text style={styles.currentPlanTitle}>
-              {isBetaAccess ? 'Beta Access' : currentPlan.name}
+              {isBetaAccess ? "Beta Access" : currentPlan.name}
             </Text>
             <Text style={styles.currentPlanStatus}>
               {
                 isBetaAccess
-                  ? 'Active (Beta Program)'
-                  : currentSubscription.status === 'active'
-                    ? currentSubscription.currentPeriodEnd
-                      ? `Active until ${formatDate(currentSubscription.currentPeriodEnd.toString())}`
-                      : 'Active (no expiration date)'
-                    : currentSubscription.status === 'canceled' &&
-                        !currentSubscription.cancelAtPeriodEnd
-                      ? 'Canceled'
-                      : 'Active' // Default to showing "Active" to match Stripe data
+                  ? "Active (Beta Program)"
+                  : currentSubscription.status === "active"
+                  ? currentSubscription.currentPeriodEnd
+                    ? `Active until ${formatDate(
+                        currentSubscription.currentPeriodEnd.toString()
+                      )}`
+                    : "Active (no expiration date)"
+                  : currentSubscription.status === "canceled" &&
+                    !currentSubscription.cancelAtPeriodEnd
+                  ? "Canceled"
+                  : "Active" // Default to showing "Active" to match Stripe data
               }
             </Text>
 
@@ -591,9 +592,9 @@ const SubscriptionScreen = () => {
                 color="#FF9900"
               />
               <Text
-                style={[styles.subscriptionDetailText, { color: '#FF9900' }]}
+                style={[styles.subscriptionDetailText, { color: "#FF9900" }]}
               >
-                Trial period ends on {formatDate(trialEnd?.toString() || '')}
+                Trial period ends on {formatDate(trialEnd?.toString() || "")}
               </Text>
             </View>
           )}
@@ -604,12 +605,12 @@ const SubscriptionScreen = () => {
               name="calendar-plus"
               type="material-community"
               size={18}
-              color={isDark ? '#A3A3A3' : '#525252'}
+              color={isDark ? "#A3A3A3" : "#525252"}
             />
             <Text
               style={[
                 styles.subscriptionDetailText,
-                { color: isDark ? '#F4F4F5' : '#262626' },
+                { color: isDark ? "#F4F4F5" : "#262626" },
               ]}
             >
               Started on {formatDate(new Date().toISOString())}
@@ -622,19 +623,21 @@ const SubscriptionScreen = () => {
               name="calendar-end"
               type="material-community"
               size={18}
-              color={isDark ? '#A3A3A3' : '#525252'}
+              color={isDark ? "#A3A3A3" : "#525252"}
             />
             <Text
               style={[
                 styles.subscriptionDetailText,
-                { color: isDark ? '#F4F4F5' : '#262626' },
+                { color: isDark ? "#F4F4F5" : "#262626" },
               ]}
             >
               {isBetaAccess
-                ? 'Expires: Never'
+                ? "Expires: Never"
                 : currentSubscription.currentPeriodEnd
-                  ? `Expires: ${formatDate(currentSubscription.currentPeriodEnd.toString())}`
-                  : 'Expires: Never'}
+                ? `Expires: ${formatDate(
+                    currentSubscription.currentPeriodEnd.toString()
+                  )}`
+                : "Expires: Never"}
             </Text>
           </View>
 
@@ -650,12 +653,12 @@ const SubscriptionScreen = () => {
                     name="identifier"
                     type="material-community"
                     size={18}
-                    color={isDark ? '#A3A3A3' : '#525252'}
+                    color={isDark ? "#A3A3A3" : "#525252"}
                   />
                   <Text
                     style={[
                       styles.subscriptionDetailText,
-                      { color: isDark ? '#F4F4F5' : '#262626' },
+                      { color: isDark ? "#F4F4F5" : "#262626" },
                     ]}
                   >
                     Customer ID: {currentSubscription.customerDetails.id}
@@ -670,12 +673,12 @@ const SubscriptionScreen = () => {
                     name="account"
                     type="material-community"
                     size={18}
-                    color={isDark ? '#A3A3A3' : '#525252'}
+                    color={isDark ? "#A3A3A3" : "#525252"}
                   />
                   <Text
                     style={[
                       styles.subscriptionDetailText,
-                      { color: isDark ? '#F4F4F5' : '#262626' },
+                      { color: isDark ? "#F4F4F5" : "#262626" },
                     ]}
                   >
                     {currentSubscription.customerDetails.name}
@@ -690,12 +693,12 @@ const SubscriptionScreen = () => {
                     name="email"
                     type="material-community"
                     size={18}
-                    color={isDark ? '#A3A3A3' : '#525252'}
+                    color={isDark ? "#A3A3A3" : "#525252"}
                   />
                   <Text
                     style={[
                       styles.subscriptionDetailText,
-                      { color: isDark ? '#F4F4F5' : '#262626' },
+                      { color: isDark ? "#F4F4F5" : "#262626" },
                     ]}
                   >
                     {currentSubscription.customerDetails.email}
@@ -710,12 +713,12 @@ const SubscriptionScreen = () => {
                     name="phone"
                     type="material-community"
                     size={18}
-                    color={isDark ? '#A3A3A3' : '#525252'}
+                    color={isDark ? "#A3A3A3" : "#525252"}
                   />
                   <Text
                     style={[
                       styles.subscriptionDetailText,
-                      { color: isDark ? '#F4F4F5' : '#262626' },
+                      { color: isDark ? "#F4F4F5" : "#262626" },
                     ]}
                   >
                     {currentSubscription.customerDetails.phone}
@@ -733,14 +736,14 @@ const SubscriptionScreen = () => {
                       name="map-marker"
                       type="material-community"
                       size={18}
-                      color={isDark ? '#A3A3A3' : '#525252'}
+                      color={isDark ? "#A3A3A3" : "#525252"}
                     />
                     <View style={{ flex: 1, marginLeft: 12 }}>
                       {currentSubscription.customerDetails.address.line1 && (
                         <Text
                           style={{
-                            color: isDark ? '#F4F4F5' : '#262626',
-                            fontFamily: 'Roobert-Regular',
+                            color: isDark ? "#F4F4F5" : "#262626",
+                            fontFamily: "Roobert-Regular",
                           }}
                         >
                           {currentSubscription.customerDetails.address.line1}
@@ -749,8 +752,8 @@ const SubscriptionScreen = () => {
                       {currentSubscription.customerDetails.address.line2 && (
                         <Text
                           style={{
-                            color: isDark ? '#F4F4F5' : '#262626',
-                            fontFamily: 'Roobert-Regular',
+                            color: isDark ? "#F4F4F5" : "#262626",
+                            fontFamily: "Roobert-Regular",
                           }}
                         >
                           {currentSubscription.customerDetails.address.line2}
@@ -762,8 +765,8 @@ const SubscriptionScreen = () => {
                           .postal_code) && (
                         <Text
                           style={{
-                            color: isDark ? '#F4F4F5' : '#262626',
-                            fontFamily: 'Roobert-Regular',
+                            color: isDark ? "#F4F4F5" : "#262626",
+                            fontFamily: "Roobert-Regular",
                           }}
                         >
                           {[
@@ -773,14 +776,14 @@ const SubscriptionScreen = () => {
                               .postal_code,
                           ]
                             .filter(Boolean)
-                            .join(', ')}
+                            .join(", ")}
                         </Text>
                       )}
                       {currentSubscription.customerDetails.address.country && (
                         <Text
                           style={{
-                            color: isDark ? '#F4F4F5' : '#262626',
-                            fontFamily: 'Roobert-Regular',
+                            color: isDark ? "#F4F4F5" : "#262626",
+                            fontFamily: "Roobert-Regular",
                           }}
                         >
                           {currentSubscription.customerDetails.address.country}
@@ -797,12 +800,12 @@ const SubscriptionScreen = () => {
                     name="text"
                     type="material-community"
                     size={18}
-                    color={isDark ? '#A3A3A3' : '#525252'}
+                    color={isDark ? "#A3A3A3" : "#525252"}
                   />
                   <Text
                     style={[
                       styles.subscriptionDetailText,
-                      { color: isDark ? '#F4F4F5' : '#262626' },
+                      { color: isDark ? "#F4F4F5" : "#262626" },
                     ]}
                   >
                     {currentSubscription.customerDetails.description}
@@ -817,15 +820,15 @@ const SubscriptionScreen = () => {
                     name="clock"
                     type="material-community"
                     size={18}
-                    color={isDark ? '#A3A3A3' : '#525252'}
+                    color={isDark ? "#A3A3A3" : "#525252"}
                   />
                   <Text
                     style={[
                       styles.subscriptionDetailText,
-                      { color: isDark ? '#F4F4F5' : '#262626' },
+                      { color: isDark ? "#F4F4F5" : "#262626" },
                     ]}
                   >
-                    Customer since:{' '}
+                    Customer since:{" "}
                     {formatDate(
                       new Date(
                         currentSubscription.customerDetails.created * 1000
@@ -842,15 +845,15 @@ const SubscriptionScreen = () => {
                     name="currency-usd"
                     type="material-community"
                     size={18}
-                    color={isDark ? '#A3A3A3' : '#525252'}
+                    color={isDark ? "#A3A3A3" : "#525252"}
                   />
                   <Text
                     style={[
                       styles.subscriptionDetailText,
-                      { color: isDark ? '#F4F4F5' : '#262626' },
+                      { color: isDark ? "#F4F4F5" : "#262626" },
                     ]}
                   >
-                    Currency:{' '}
+                    Currency:{" "}
                     {currentSubscription.customerDetails.currency.toUpperCase()}
                   </Text>
                 </View>
@@ -863,15 +866,15 @@ const SubscriptionScreen = () => {
                     name="file-document-outline"
                     type="material-community"
                     size={18}
-                    color={isDark ? '#A3A3A3' : '#525252'}
+                    color={isDark ? "#A3A3A3" : "#525252"}
                   />
                   <Text
                     style={[
                       styles.subscriptionDetailText,
-                      { color: isDark ? '#F4F4F5' : '#262626' },
+                      { color: isDark ? "#F4F4F5" : "#262626" },
                     ]}
                   >
-                    Invoice prefix:{' '}
+                    Invoice prefix:{" "}
                     {currentSubscription.customerDetails.invoice_prefix}
                   </Text>
                 </View>
@@ -884,12 +887,12 @@ const SubscriptionScreen = () => {
                     name="receipt"
                     type="material-community"
                     size={18}
-                    color={isDark ? '#A3A3A3' : '#525252'}
+                    color={isDark ? "#A3A3A3" : "#525252"}
                   />
                   <Text
                     style={[
                       styles.subscriptionDetailText,
-                      { color: isDark ? '#F4F4F5' : '#262626' },
+                      { color: isDark ? "#F4F4F5" : "#262626" },
                     ]}
                   >
                     Tax status: {currentSubscription.customerDetails.tax_exempt}
@@ -904,20 +907,20 @@ const SubscriptionScreen = () => {
                     name="scale-balance"
                     type="material-community"
                     size={18}
-                    color={isDark ? '#A3A3A3' : '#525252'}
+                    color={isDark ? "#A3A3A3" : "#525252"}
                   />
                   <Text
                     style={[
                       styles.subscriptionDetailText,
-                      { color: isDark ? '#F4F4F5' : '#262626' },
+                      { color: isDark ? "#F4F4F5" : "#262626" },
                     ]}
                   >
-                    Balance:{' '}
+                    Balance:{" "}
                     {(
                       currentSubscription.customerDetails.balance / 100
-                    ).toFixed(2)}{' '}
+                    ).toFixed(2)}{" "}
                     {currentSubscription.customerDetails.currency?.toUpperCase() ||
-                      'USD'}
+                      "USD"}
                   </Text>
                 </View>
               )}
@@ -928,15 +931,15 @@ const SubscriptionScreen = () => {
                   <Icon
                     name={
                       currentSubscription.customerDetails.delinquent
-                        ? 'alert-circle'
-                        : 'check-circle'
+                        ? "alert-circle"
+                        : "check-circle"
                     }
                     type="material-community"
                     size={18}
                     color={
                       currentSubscription.customerDetails.delinquent
-                        ? '#EF4444'
-                        : '#22C55E'
+                        ? "#EF4444"
+                        : "#22C55E"
                     }
                   />
                   <Text
@@ -944,17 +947,17 @@ const SubscriptionScreen = () => {
                       styles.subscriptionDetailText,
                       {
                         color: currentSubscription.customerDetails.delinquent
-                          ? '#EF4444'
+                          ? "#EF4444"
                           : isDark
-                            ? '#F4F4F5'
-                            : '#262626',
+                          ? "#F4F4F5"
+                          : "#262626",
                       },
                     ]}
                   >
-                    Account status:{' '}
+                    Account status:{" "}
                     {currentSubscription.customerDetails.delinquent
-                      ? 'Delinquent'
-                      : 'Good standing'}
+                      ? "Delinquent"
+                      : "Good standing"}
                   </Text>
                 </View>
               )}
@@ -967,7 +970,7 @@ const SubscriptionScreen = () => {
                     <Text
                       style={[
                         styles.subscriptionDetailSubheader,
-                        { color: isDark ? '#A1A1AA' : '#71717A' },
+                        { color: isDark ? "#A1A1AA" : "#71717A" },
                       ]}
                     >
                       Custom Metadata
@@ -980,12 +983,12 @@ const SubscriptionScreen = () => {
                           name="information-outline"
                           type="material-community"
                           size={18}
-                          color={isDark ? '#A3A3A3' : '#525252'}
+                          color={isDark ? "#A3A3A3" : "#525252"}
                         />
                         <Text
                           style={[
                             styles.subscriptionDetailText,
-                            { color: isDark ? '#F4F4F5' : '#262626' },
+                            { color: isDark ? "#F4F4F5" : "#262626" },
                           ]}
                         >
                           {key}: {String(value)}
@@ -1001,7 +1004,7 @@ const SubscriptionScreen = () => {
                   <Text
                     style={[
                       styles.subscriptionDetailSubheader,
-                      { color: isDark ? '#A1A1AA' : '#71717A' },
+                      { color: isDark ? "#A1A1AA" : "#71717A" },
                     ]}
                   >
                     Active Discount
@@ -1011,22 +1014,25 @@ const SubscriptionScreen = () => {
                       name="tag"
                       type="material-community"
                       size={18}
-                      color={isDark ? '#A3A3A3' : '#525252'}
+                      color={isDark ? "#A3A3A3" : "#525252"}
                     />
                     <Text
                       style={[
                         styles.subscriptionDetailText,
-                        { color: isDark ? '#F4F4F5' : '#262626' },
+                        { color: isDark ? "#F4F4F5" : "#262626" },
                       ]}
                     >
                       {currentSubscription.customerDetails.discount.coupon
-                        ?.name || 'Discount'}
+                        ?.name || "Discount"}
                       {currentSubscription.customerDetails.discount.coupon
                         ?.percent_off &&
                         `: ${currentSubscription.customerDetails.discount.coupon.percent_off}% off`}
                       {currentSubscription.customerDetails.discount.coupon
                         ?.amount_off &&
-                        `: ${(currentSubscription.customerDetails.discount.coupon.amount_off / 100).toFixed(2)} off`}
+                        `: ${(
+                          currentSubscription.customerDetails.discount.coupon
+                            .amount_off / 100
+                        ).toFixed(2)} off`}
                     </Text>
                   </View>
                 </View>
@@ -1037,20 +1043,20 @@ const SubscriptionScreen = () => {
                 .filter(
                   ([key]) =>
                     ![
-                      'id',
-                      'name',
-                      'email',
-                      'phone',
-                      'address',
-                      'description',
-                      'created',
-                      'currency',
-                      'invoice_prefix',
-                      'tax_exempt',
-                      'balance',
-                      'delinquent',
-                      'metadata',
-                      'discount',
+                      "id",
+                      "name",
+                      "email",
+                      "phone",
+                      "address",
+                      "description",
+                      "created",
+                      "currency",
+                      "invoice_prefix",
+                      "tax_exempt",
+                      "balance",
+                      "delinquent",
+                      "metadata",
+                      "discount",
                     ].includes(key)
                 )
                 .map(([key, value]) => {
@@ -1058,7 +1064,7 @@ const SubscriptionScreen = () => {
                   if (
                     value === null ||
                     value === undefined ||
-                    typeof value === 'object' ||
+                    typeof value === "object" ||
                     Array.isArray(value)
                   ) {
                     return null;
@@ -1070,15 +1076,15 @@ const SubscriptionScreen = () => {
                         name="information-outline"
                         type="material-community"
                         size={18}
-                        color={isDark ? '#A3A3A3' : '#525252'}
+                        color={isDark ? "#A3A3A3" : "#525252"}
                       />
                       <Text
                         style={[
                           styles.subscriptionDetailText,
-                          { color: isDark ? '#F4F4F5' : '#262626' },
+                          { color: isDark ? "#F4F4F5" : "#262626" },
                         ]}
                       >
-                        {key.replace(/_/g, ' ')}: {String(value)}
+                        {key.replace(/_/g, " ")}: {String(value)}
                       </Text>
                     </View>
                   );
@@ -1087,7 +1093,7 @@ const SubscriptionScreen = () => {
           )}
 
           {/* Payment Status Alert - For past due or outstanding bills */}
-          {currentSubscription.status === 'past_due' && (
+          {currentSubscription.status === "past_due" && (
             <View style={styles.alertContainer}>
               <Icon
                 name="alert-circle"
@@ -1114,12 +1120,12 @@ const SubscriptionScreen = () => {
               name="credit-card"
               type="material-community"
               size={18}
-              color={isDark ? '#A3A3A3' : '#525252'}
+              color={isDark ? "#A3A3A3" : "#525252"}
             />
             <Text
               style={[
                 styles.subscriptionDetailText,
-                { color: isDark ? '#F4F4F5' : '#262626' },
+                { color: isDark ? "#F4F4F5" : "#262626" },
               ]}
             >
               Payment method: Visa •••• 4242
@@ -1127,47 +1133,47 @@ const SubscriptionScreen = () => {
           </View>
 
           {/* Current Billing Cycle */}
-          {currentSubscription.status === 'active' &&
+          {currentSubscription.status === "active" &&
             !currentSubscription.isFree && (
               <View style={styles.subscriptionDetailRow}>
                 <Icon
                   name="calendar-range"
                   type="material-community"
                   size={18}
-                  color={isDark ? '#A3A3A3' : '#525252'}
+                  color={isDark ? "#A3A3A3" : "#525252"}
                 />
                 <Text
                   style={[
                     styles.subscriptionDetailText,
-                    { color: isDark ? '#F4F4F5' : '#262626' },
+                    { color: isDark ? "#F4F4F5" : "#262626" },
                   ]}
                 >
-                  Current billing cycle:{' '}
+                  Current billing cycle:{" "}
                   {formatDate(
                     new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toString()
-                  )}{' '}
+                  )}{" "}
                   to {formatDate(billingDate.toString())}
                 </Text>
               </View>
             )}
 
           {/* Last Payment */}
-          {currentSubscription.status === 'active' &&
+          {currentSubscription.status === "active" &&
             !currentSubscription.isFree && (
               <View style={styles.subscriptionDetailRow}>
                 <Icon
                   name="receipt"
                   type="material-community"
                   size={18}
-                  color={isDark ? '#A3A3A3' : '#525252'}
+                  color={isDark ? "#A3A3A3" : "#525252"}
                 />
                 <Text
                   style={[
                     styles.subscriptionDetailText,
-                    { color: isDark ? '#F4F4F5' : '#262626' },
+                    { color: isDark ? "#F4F4F5" : "#262626" },
                   ]}
                 >
-                  Last payment: ${nextBillingAmount} on{' '}
+                  Last payment: ${nextBillingAmount} on{" "}
                   {formatDate(
                     new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toString()
                   )}
@@ -1176,7 +1182,7 @@ const SubscriptionScreen = () => {
             )}
 
           {/* Next Payment */}
-          {currentSubscription.status === 'active' &&
+          {currentSubscription.status === "active" &&
             !currentSubscription.isFree && (
               <>
                 <View style={styles.subscriptionDetailRow}>
@@ -1184,12 +1190,12 @@ const SubscriptionScreen = () => {
                     name="calendar-clock"
                     type="material-community"
                     size={18}
-                    color={isDark ? '#A3A3A3' : '#525252'}
+                    color={isDark ? "#A3A3A3" : "#525252"}
                   />
                   <Text
                     style={[
                       styles.subscriptionDetailText,
-                      { color: isDark ? '#F4F4F5' : '#262626' },
+                      { color: isDark ? "#F4F4F5" : "#262626" },
                     ]}
                   >
                     Next billing date: {formatDate(billingDate.toString())}
@@ -1201,15 +1207,15 @@ const SubscriptionScreen = () => {
                     name="cash"
                     type="material-community"
                     size={18}
-                    color={isDark ? '#A3A3A3' : '#525252'}
+                    color={isDark ? "#A3A3A3" : "#525252"}
                   />
                   <Text
                     style={[
                       styles.subscriptionDetailText,
-                      { color: isDark ? '#F4F4F5' : '#262626' },
+                      { color: isDark ? "#F4F4F5" : "#262626" },
                     ]}
                   >
-                    Next payment: ${nextBillingAmount} on{' '}
+                    Next payment: ${nextBillingAmount} on{" "}
                     {formatDate(billingDate.toString())}
                   </Text>
                 </View>
@@ -1225,9 +1231,9 @@ const SubscriptionScreen = () => {
                 color="#EF4444"
               />
               <Text
-                style={[styles.subscriptionDetailText, { color: '#EF4444' }]}
+                style={[styles.subscriptionDetailText, { color: "#EF4444" }]}
               >
-                Your subscription will end on{' '}
+                Your subscription will end on{" "}
                 {formatDate(currentSubscription.currentPeriodEnd.toString())}.
                 You'll have full access until then.
               </Text>
@@ -1240,8 +1246,8 @@ const SubscriptionScreen = () => {
           style={[styles.billingOption, { marginBottom: 16 }]}
           onPress={() => {
             // Navigate to StripeReceipts screen with payment_history view
-            navigation.navigate('StripeReceipts', {
-              viewType: 'payment_history',
+            navigation.navigate("StripeReceipts", {
+              viewType: "payment_history",
             });
           }}
         >
@@ -1250,7 +1256,7 @@ const SubscriptionScreen = () => {
               name="receipt"
               type="material-community"
               size={18}
-              color={isDark ? '#F4F4F5' : '#262626'}
+              color={isDark ? "#F4F4F5" : "#262626"}
             />
             <Text style={styles.billingOptionText}>View Payment History</Text>
             <Icon
@@ -1258,7 +1264,7 @@ const SubscriptionScreen = () => {
               type="material-community"
               size={18}
               color="#A3A3A3"
-              style={{ marginLeft: 'auto' }}
+              style={{ marginLeft: "auto" }}
             />
           </View>
         </TouchableOpacity>
@@ -1277,23 +1283,23 @@ const SubscriptionScreen = () => {
           onPress={() => {
             // Confirmation alert before showing info message
             Alert.alert(
-              'Cancel Subscription',
+              "Cancel Subscription",
               "Are you sure you want to cancel your subscription? You'll continue to have access until the end of your current billing period.",
               [
                 {
-                  text: 'No, Keep My Plan',
-                  style: 'cancel',
+                  text: "No, Keep My Plan",
+                  style: "cancel",
                 },
                 {
-                  text: 'Yes, Cancel',
-                  style: 'destructive',
+                  text: "Yes, Cancel",
+                  style: "destructive",
                   onPress: () => {
                     // Show information about cancellation
                     showMessage({
-                      message: 'Cancel Subscription',
+                      message: "Cancel Subscription",
                       description:
-                        'You can cancel your subscription through the Stripe Customer Portal',
-                      type: 'info',
+                        "You can cancel your subscription through the Stripe Customer Portal",
+                      type: "info",
                       duration: 5000,
                     });
                   },
@@ -1312,7 +1318,7 @@ const SubscriptionScreen = () => {
     <SafeAreaView
       style={[
         styles.container,
-        { backgroundColor: isDark ? '#000000' : '#f5f5f5' },
+        { backgroundColor: isDark ? "#000000" : "#f5f5f5" },
       ]}
     >
       <View style={styles.headerContainer}>
@@ -1325,11 +1331,11 @@ const SubscriptionScreen = () => {
               name="arrow-left"
               type="material-community"
               size={24}
-              color={isDark ? 'white' : 'black'}
+              color={isDark ? "white" : "black"}
             />
           </TouchableOpacity>
           <Text
-            style={[styles.headerText, { color: isDark ? 'white' : 'black' }]}
+            style={[styles.headerText, { color: isDark ? "white" : "black" }]}
           >
             Subscription
           </Text>
@@ -1345,8 +1351,8 @@ const SubscriptionScreen = () => {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={handleManualRefresh}
-              colors={['#4285F4']}
-              tintColor={isDark ? 'white' : '#333'}
+              colors={["#4285F4"]}
+              tintColor={isDark ? "white" : "#333"}
             />
           }
         >
@@ -1364,32 +1370,32 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     // backgroundColor: '#0c1f4c', // Background color set dynamically
-    alignItems: 'center', // Center the contentWrapper on web
+    alignItems: "center", // Center the contentWrapper on web
   },
   contentWrapper: {
     flex: 1,
-    width: '100%',
-    ...(Platform.OS === 'web' && {
+    width: "100%",
+    ...(Platform.OS === "web" && {
       // Apply maxWidth only on web
       maxWidth: 900,
     }),
   },
   headerContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 8,
   },
   alertContainer: {
-    backgroundColor: 'rgba(244, 67, 54, 0.1)',
+    backgroundColor: "rgba(244, 67, 54, 0.1)",
     borderRadius: 8,
     padding: 16,
     marginBottom: 20,
     marginTop: 10,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    alignItems: "flex-start",
   },
   alertTextContainer: {
     flex: 1,
@@ -1397,14 +1403,14 @@ const styles = StyleSheet.create({
   },
   alertTitle: {
     fontSize: 16,
-    fontFamily: 'Roobert-Medium',
-    color: '#f44336',
+    fontFamily: "Roobert-Medium",
+    color: "#f44336",
     marginBottom: 4,
   },
   alertDescription: {
     fontSize: 14,
-    fontFamily: 'Roobert-Regular',
-    color: '#f44336',
+    fontFamily: "Roobert-Regular",
+    color: "#f44336",
     opacity: 0.9,
   },
   backButton: {
@@ -1412,21 +1418,21 @@ const styles = StyleSheet.create({
   },
   headerText: {
     fontSize: 18,
-    fontFamily: 'Roobert-Medium',
-    color: 'white',
+    fontFamily: "Roobert-Medium",
+    color: "white",
   },
   content: {
     padding: 16,
   },
   currentPlan: {
-    backgroundColor: '#2a2a2a',
+    backgroundColor: "#2a2a2a",
     borderRadius: 12,
     padding: 16,
     marginBottom: 24,
   },
   currentPlanHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     marginBottom: 12,
   },
   currentPlanIcon: {
@@ -1434,125 +1440,125 @@ const styles = StyleSheet.create({
   },
   currentPlanTitle: {
     fontSize: 16,
-    fontFamily: 'Roobert-Medium',
-    color: '#F4F4F5',
+    fontFamily: "Roobert-Medium",
+    color: "#F4F4F5",
   },
   currentPlanStatus: {
     fontSize: 14,
-    fontFamily: 'Roobert-Regular',
-    color: '#A3A3A3',
+    fontFamily: "Roobert-Regular",
+    color: "#A3A3A3",
     marginTop: 4,
   },
   subscriptionDetailsContainer: {
     marginTop: 16,
     marginBottom: 16,
     borderTopWidth: 1,
-    borderTopColor: '#333',
+    borderTopColor: "#333",
     paddingTop: 16,
   },
   subscriptionDetailRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     marginBottom: 12,
   },
   subscriptionDetailText: {
     fontSize: 14,
-    fontFamily: 'Roobert-Regular',
+    fontFamily: "Roobert-Regular",
     marginLeft: 12,
     flex: 1,
   },
   actionButton: {
-    backgroundColor: '#2196F3',
+    backgroundColor: "#2196F3",
     padding: 16,
     borderRadius: 8,
-    alignItems: 'center',
+    alignItems: "center",
     marginTop: 12,
   },
   actionButtonText: {
     fontSize: 14,
-    fontFamily: 'Roobert-Medium',
-    color: '#FFFFFF',
+    fontFamily: "Roobert-Medium",
+    color: "#FFFFFF",
   },
   freeTrialInfoContainer: {
-    flexDirection: 'row',
-    backgroundColor: 'rgba(33, 150, 243, 0.1)',
+    flexDirection: "row",
+    backgroundColor: "rgba(33, 150, 243, 0.1)",
     borderRadius: 8,
     padding: 16,
-    alignItems: 'center',
+    alignItems: "center",
   },
   freeTrialIcon: {
     marginRight: 12,
   },
   freeTrialText: {
     fontSize: 14,
-    fontFamily: 'Roobert-Regular',
-    color: '#FFFFFF',
+    fontFamily: "Roobert-Regular",
+    color: "#FFFFFF",
     flex: 1,
   },
   billingOption: {
     marginTop: 4,
     marginBottom: 8,
     borderRadius: 8,
-    backgroundColor: '#1f1f1f',
-    overflow: 'hidden',
+    backgroundColor: "#1f1f1f",
+    overflow: "hidden",
   },
   billingOptionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingVertical: 12,
     paddingHorizontal: 16,
   },
   billingOptionText: {
     fontSize: 14,
-    fontFamily: 'Roobert-Regular',
-    color: '#F4F4F5',
+    fontFamily: "Roobert-Regular",
+    color: "#F4F4F5",
     marginLeft: 12,
   },
   headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   fixedButtonContainer: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 0,
     left: 0,
     right: 0,
     padding: 16,
-    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    backgroundColor: "rgba(0, 0, 0, 0.8)",
     borderTopWidth: 1,
-    borderTopColor: '#333',
+    borderTopColor: "#333",
   },
   betaAccessText: {
     fontSize: 12,
-    fontFamily: 'Roobert-Regular',
-    color: '#4CAF50',
+    fontFamily: "Roobert-Regular",
+    color: "#4CAF50",
     marginTop: 4,
   },
   sectionHeader: {
     fontSize: 16,
-    fontFamily: 'Roobert-Medium',
-    color: '#2196F3',
+    fontFamily: "Roobert-Medium",
+    color: "#2196F3",
     marginTop: 20,
     marginBottom: 16,
   },
   subscriptionDetailSubheader: {
     fontSize: 14,
-    fontFamily: 'Roobert-Medium',
+    fontFamily: "Roobert-Medium",
     marginBottom: 12,
   },
   cancelButton: {
-    backgroundColor: '#333333',
+    backgroundColor: "#333333",
     padding: 16,
     borderRadius: 8,
-    alignItems: 'center',
+    alignItems: "center",
     marginTop: 12,
     borderWidth: 1,
-    borderColor: '#444444',
+    borderColor: "#444444",
   },
   cancelButtonText: {
     fontSize: 14,
-    fontFamily: 'Roobert-Medium',
-    color: '#FF6B6B',
+    fontFamily: "Roobert-Medium",
+    color: "#FF6B6B",
   },
 });
 

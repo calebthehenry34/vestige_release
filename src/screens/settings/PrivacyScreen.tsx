@@ -1,23 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from "react";
 import {
-  View,
-  StyleSheet,
-  ScrollView,
-  Switch,
-  TouchableOpacity,
-  Modal,
   ActivityIndicator,
-} from 'react-native';
-import { Text } from '@rneui/themed';
-import { useTheme } from '../../context/ThemeContext';
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useTheme } from "../../context/ThemeContext";
 
-import { useAuth } from '../../context/AuthContext';
-import Icon from 'react-native-vector-icons/Ionicons';
-import settingsService from '../../services/settingsService';
+import { Icon } from "@rneui/themed";
+import { useAuth } from "../../context/AuthContext";
+import settingsService from "../../services/settingsService";
 
-import { showMessage } from 'react-native-flash-message';
-import { router } from 'expo-router';
-import LoadingSpinner from '@/src/components/Common/LoadingSpinner.native';
+import LoadingSpinner from "@/src/components/Common/LoadingSpinner.native";
+import { router } from "expo-router";
+import { showMessage } from "react-native-flash-message";
 
 interface PrivacySettings {
   isPrivate: boolean;
@@ -29,45 +29,45 @@ const createStyles = (isDark: boolean) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: isDark ? '#121212' : '#FFFFFF',
+      backgroundColor: isDark ? "#121212" : "#FFFFFF",
     },
     section: {
       padding: 16,
       borderBottomWidth: 1,
-      borderBottomColor: isDark ? '#262626' : '#E5E5E5',
+      borderBottomColor: isDark ? "#262626" : "#E5E5E5",
     },
     sectionTitle: {
       fontSize: 16,
-      fontFamily: 'Roobert-Medium',
-      color: isDark ? '#F4F4F5' : '#262626',
+      fontFamily: "Roobert-Medium",
+      color: isDark ? "#F4F4F5" : "#262626",
       marginBottom: 8,
     },
     sectionDescription: {
       fontSize: 14,
-      fontFamily: 'Roobert-Regular',
-      color: isDark ? '#A3A3A3' : '#525252',
+      fontFamily: "Roobert-Regular",
+      color: isDark ? "#A3A3A3" : "#525252",
       marginBottom: 16,
     },
     settingRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
       paddingVertical: 12,
     },
     settingLabel: {
       fontSize: 14,
-      fontFamily: 'Roobert-Regular',
-      color: isDark ? '#F4F4F5' : '#262626',
+      fontFamily: "Roobert-Regular",
+      color: isDark ? "#F4F4F5" : "#262626",
       flex: 1,
       marginRight: 16,
     },
     header: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      flexDirection: "row",
+      alignItems: "center",
       padding: 16,
       borderBottomWidth: 1,
       height: 56,
-      borderBottomColor: isDark ? '#262626' : '#E5E5E5',
+      borderBottomColor: isDark ? "#262626" : "#E5E5E5",
     },
     backButton: {
       padding: 8,
@@ -75,58 +75,58 @@ const createStyles = (isDark: boolean) =>
     },
     headerTitle: {
       fontSize: 18,
-      fontFamily: 'Roobert-Medium',
-      color: isDark ? '#F4F4F5' : '#262626',
+      fontFamily: "Roobert-Medium",
+      color: isDark ? "#F4F4F5" : "#262626",
     },
     modalContainer: {
       flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
+      justifyContent: "center",
+      alignItems: "center",
     },
     modalContent: {
-      width: '80%',
+      width: "80%",
       borderRadius: 12,
       padding: 20,
-      alignItems: 'center',
+      alignItems: "center",
     },
     modalTitle: {
       fontSize: 18,
-      fontFamily: 'Roobert-Medium',
+      fontFamily: "Roobert-Medium",
       marginBottom: 16,
-      textAlign: 'center',
+      textAlign: "center",
     },
     modalDescription: {
       fontSize: 14,
-      fontFamily: 'Roobert-Regular',
+      fontFamily: "Roobert-Regular",
       marginBottom: 24,
-      textAlign: 'left',
+      textAlign: "left",
       lineHeight: 20,
     },
     modalButtons: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      width: '100%',
+      flexDirection: "row",
+      justifyContent: "space-between",
+      width: "100%",
     },
     modalButton: {
       flex: 1,
       paddingVertical: 12,
       borderRadius: 8,
       marginHorizontal: 8,
-      flexDirection: 'row',
-      justifyContent: 'center',
-      alignItems: 'center',
+      flexDirection: "row",
+      justifyContent: "center",
+      alignItems: "center",
     },
     cancelButton: {
-      backgroundColor: '#6B7280',
+      backgroundColor: "#6B7280",
     },
     confirmButton: {
-      backgroundColor: '#2196F3',
+      backgroundColor: "#2196F3",
     },
     buttonText: {
-      color: '#FFFFFF',
+      color: "#FFFFFF",
       fontSize: 14,
-      fontFamily: 'Roobert-Medium',
-      textAlign: 'center',
+      fontFamily: "Roobert-Medium",
+      textAlign: "center",
       marginRight: 8,
     },
     disabledButton: {
@@ -136,7 +136,7 @@ const createStyles = (isDark: boolean) =>
 
 const PrivacyScreen = () => {
   const { themeMode } = useTheme();
-  const isDark = themeMode === 'dark';
+  const isDark = themeMode === "dark";
   const { isAuthenticated, refreshToken, accessToken } = useAuth();
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
@@ -150,19 +150,19 @@ const PrivacyScreen = () => {
   useEffect(() => {
     const init = async () => {
       if (!isAuthenticated || !accessToken) {
-        router.push('/(auth)');
+        router.push("/(auth)");
         return;
       }
       try {
         const tokenValid = await refreshToken();
         if (!tokenValid) {
-          router.push('/(auth)');
+          router.push("/(auth)");
           return;
         }
         await loadPrivacySettings();
       } catch (error) {
-        console.error('Failed to initialize privacy settings:', error);
-        router.push('/(auth)');
+        console.error("Failed to initialize privacy settings:", error);
+        router.push("/(auth)");
       }
     };
     init();
@@ -172,15 +172,15 @@ const PrivacyScreen = () => {
     try {
       const tokenValid = await refreshToken();
       if (!tokenValid) {
-        router.push('/(auth)');
+        router.push("/(auth)");
         return;
       }
       const response = await settingsService.getPrivacySettings();
       setSettings(response);
     } catch (error) {
       showMessage({
-        message: 'Error loading privacy settings',
-        type: 'danger',
+        message: "Error loading privacy settings",
+        type: "danger",
       });
       // Set default settings if loading fails
       setSettings({
@@ -199,11 +199,11 @@ const PrivacyScreen = () => {
     setUpdating(true);
     const tokenValid = await refreshToken();
     if (!tokenValid) {
-      router.push('/(auth)');
+      router.push("/(auth)");
       return;
     }
     const newPrivateState = !settings.isPrivate;
-    console.log('Starting privacy update:', {
+    console.log("Starting privacy update:", {
       currentState: settings.isPrivate,
       newState: newPrivateState,
     });
@@ -219,34 +219,35 @@ const PrivacyScreen = () => {
       setSettings(updatedSettings);
 
       // Send update to server
-      console.log('Sending to server:', updatedSettings);
-      const response =
-        await settingsService.updatePrivacySettings(updatedSettings);
-      console.log('Server response:', response);
+      console.log("Sending to server:", updatedSettings);
+      const response = await settingsService.updatePrivacySettings(
+        updatedSettings
+      );
+      console.log("Server response:", response);
 
       // Verify the response
-      if (!response || typeof response.isPrivate !== 'boolean') {
-        throw new Error('Invalid response format from server');
+      if (!response || typeof response.isPrivate !== "boolean") {
+        throw new Error("Invalid response format from server");
       }
 
       // Double check the state was updated correctly
       if (response.isPrivate !== newPrivateState) {
-        throw new Error('Server state mismatch');
+        throw new Error("Server state mismatch");
       }
 
       // Update was successful
-      console.log('Privacy update successful:', response);
+      console.log("Privacy update successful:", response);
       showMessage({
-        message: `Account is now ${response.isPrivate ? 'private' : 'public'}`,
-        type: 'success',
+        message: `Account is now ${response.isPrivate ? "private" : "public"}`,
+        type: "success",
       });
 
       // Refresh settings to ensure we're in sync
       const refreshedSettings = await settingsService.getPrivacySettings();
-      console.log('Refreshed settings:', refreshedSettings);
+      console.log("Refreshed settings:", refreshedSettings);
       setSettings(refreshedSettings);
     } catch (error) {
-      console.error('Privacy update error:', error);
+      console.error("Privacy update error:", error);
 
       // Revert to previous state
       setSettings({
@@ -255,8 +256,8 @@ const PrivacyScreen = () => {
       });
 
       showMessage({
-        message: 'Failed to update privacy settings',
-        type: 'danger',
+        message: "Failed to update privacy settings",
+        type: "danger",
       });
     } finally {
       setUpdating(false);
@@ -266,7 +267,7 @@ const PrivacyScreen = () => {
   const handleToggle = async (key: keyof PrivacySettings) => {
     if (updating || !isAuthenticated) return; // Prevent updates if not authenticated
 
-    if (key === 'isPrivate') {
+    if (key === "isPrivate") {
       setShowPrivacyModal(true);
       return;
     }
@@ -289,28 +290,28 @@ const PrivacyScreen = () => {
       });
 
       // Verify the response
-      if (!response || typeof response[key] !== 'boolean') {
-        throw new Error('Invalid response format from server');
+      if (!response || typeof response[key] !== "boolean") {
+        throw new Error("Invalid response format from server");
       }
 
       // Double check the state was updated correctly
       if (response[key] !== newValue) {
-        throw new Error('Server state mismatch');
+        throw new Error("Server state mismatch");
       }
 
       showMessage({
-        message: 'Settings updated successfully',
-        type: 'success',
+        message: "Settings updated successfully",
+        type: "success",
       });
     } catch (error) {
-      console.error('Settings update error:', error);
+      console.error("Settings update error:", error);
 
       // Revert to previous state
       setSettings(previousSettings);
 
       showMessage({
-        message: 'Failed to update settings',
-        type: 'danger',
+        message: "Failed to update settings",
+        type: "danger",
       });
     } finally {
       setUpdating(false);
@@ -333,34 +334,34 @@ const PrivacyScreen = () => {
       <View
         style={[
           styles.modalContainer,
-          { backgroundColor: isDark ? 'rgba(0,0,0,0.9)' : 'rgba(0,0,0,0.5)' },
+          { backgroundColor: isDark ? "rgba(0,0,0,0.9)" : "rgba(0,0,0,0.5)" },
         ]}
       >
         <View
           style={[
             styles.modalContent,
-            { backgroundColor: isDark ? '#262626' : '#FFFFFF' },
+            { backgroundColor: isDark ? "#262626" : "#FFFFFF" },
           ]}
         >
           <Text
             style={[
               styles.modalTitle,
-              { color: isDark ? '#F4F4F5' : '#262626' },
+              { color: isDark ? "#F4F4F5" : "#262626" },
             ]}
           >
             {settings.isPrivate
-              ? 'Make Account Public?'
-              : 'Make Account Private?'}
+              ? "Make Account Public?"
+              : "Make Account Private?"}
           </Text>
           <Text
             style={[
               styles.modalDescription,
-              { color: isDark ? '#A3A3A3' : '#525252' },
+              { color: isDark ? "#A3A3A3" : "#525252" },
             ]}
           >
             {settings.isPrivate
-              ? 'When your account is public:\n• Anyone can see your posts\n• Anyone can follow you\n• Your content can appear in search results'
-              : 'When your account is private:\n• Only approved followers can see your posts\n• New followers must be approved\n• Your content is hidden from search results'}
+              ? "When your account is public:\n• Anyone can see your posts\n• Anyone can follow you\n• Your content can appear in search results"
+              : "When your account is private:\n• Only approved followers can see your posts\n• New followers must be approved\n• Your content is hidden from search results"}
           </Text>
           <View style={styles.modalButtons}>
             <TouchableOpacity
@@ -403,7 +404,7 @@ const PrivacyScreen = () => {
           <Icon
             name="chevron-back"
             size={24}
-            color={isDark ? '#F4F4F5' : '#262626'}
+            color={isDark ? "#F4F4F5" : "#262626"}
           />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Privacy Settings</Text>
@@ -420,9 +421,9 @@ const PrivacyScreen = () => {
             <Text style={styles.settingLabel}>Private Account</Text>
             <Switch
               value={settings.isPrivate}
-              onValueChange={() => handleToggle('isPrivate')}
-              trackColor={{ false: '#767577', true: '#81b0ff' }}
-              thumbColor={settings.isPrivate ? '#2196F3' : '#f4f3f4'}
+              onValueChange={() => handleToggle("isPrivate")}
+              trackColor={{ false: "#767577", true: "#81b0ff" }}
+              thumbColor={settings.isPrivate ? "#2196F3" : "#f4f3f4"}
               disabled={updating}
             />
           </View>
@@ -438,9 +439,9 @@ const PrivacyScreen = () => {
             <Text style={styles.settingLabel}>Show Likes Modal</Text>
             <Switch
               value={settings.showLikesModal ?? true}
-              onValueChange={() => handleToggle('showLikesModal')}
-              trackColor={{ false: '#767577', true: '#81b0ff' }}
-              thumbColor={settings.showLikesModal ? '#2196F3' : '#f4f3f4'}
+              onValueChange={() => handleToggle("showLikesModal")}
+              trackColor={{ false: "#767577", true: "#81b0ff" }}
+              thumbColor={settings.showLikesModal ? "#2196F3" : "#f4f3f4"}
               disabled={updating}
             />
           </View>
@@ -449,10 +450,10 @@ const PrivacyScreen = () => {
             <Text style={styles.settingLabel}>Show Followers & Following</Text>
             <Switch
               value={settings.showFollowersFollowing ?? true}
-              onValueChange={() => handleToggle('showFollowersFollowing')}
-              trackColor={{ false: '#767577', true: '#81b0ff' }}
+              onValueChange={() => handleToggle("showFollowersFollowing")}
+              trackColor={{ false: "#767577", true: "#81b0ff" }}
               thumbColor={
-                settings.showFollowersFollowing ? '#2196F3' : '#f4f3f4'
+                settings.showFollowersFollowing ? "#2196F3" : "#f4f3f4"
               }
               disabled={updating}
             />

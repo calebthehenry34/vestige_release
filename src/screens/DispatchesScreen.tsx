@@ -1,39 +1,35 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Icon } from "@rneui/themed";
+import * as Haptics from "expo-haptics"; // Import Haptics
+import { LinearGradient } from "expo-linear-gradient"; // Added LinearGradient
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  View,
-  StyleSheet,
-  TouchableOpacity,
-  FlatList,
   ActivityIndicator,
-  RefreshControl,
   Alert,
-  Image, // Corrected Image import
-  useWindowDimensions, // Corrected useWindowDimensions import
-} from 'react-native';
-import { Text, Icon } from '@rneui/themed';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics'; // Import Haptics
-import { LinearGradient } from 'expo-linear-gradient'; // Added LinearGradient
-import ProfileAvatar from '../components/Common/ProfileAvatar'; // Added ProfileAvatar
-import { useTheme } from '../context/ThemeContext';
-import { useAuth } from '../context/AuthContext';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { postService } from '../services/postService';
-import userService from '../services/userService';
-import settingsService from '../services/settingsService';
+  FlatList,
+  Image,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TouchableOpacity, // Corrected Image import
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import ProfileAvatar from "../components/Common/ProfileAvatar"; // Added ProfileAvatar
+import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
+import { postService } from "../services/postService";
+import settingsService from "../services/settingsService";
 import type {
-  Post as PostType,
+  MediaItem,
   MicroblogPost,
   MicroblogPreviewPost,
-  MediaItem,
-} from '../types/post';
+  Post as PostType,
+} from "../types/post";
 // Removed import for Post component
-import { getMediaUrl } from '../utils/imageUtils';
-import { MainStackParamList, DrawerParamList } from '../types/navigation';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { RouteProp, CompositeNavigationProp } from '@react-navigation/native';
-import { DrawerNavigationProp } from '@react-navigation/drawer';
-import { router } from 'expo-router';
+import { router } from "expo-router";
+import { getMediaUrl } from "../utils/imageUtils";
 
 const PAGE_SIZE = 20;
 const MAX_PAGES = 10; // Limit to 200 posts total for performance
@@ -42,7 +38,7 @@ const DispatchesScreen = () => {
   const { themeMode } = useTheme();
   const { user } = useAuth();
   const { width: SCREEN_WIDTH } = useWindowDimensions();
-  const isDark = themeMode === 'dark'; // isDark is defined here
+  const isDark = themeMode === "dark"; // isDark is defined here
   const insets = useSafeAreaInsets();
   const [posts, setPosts] = useState<PostType[]>([]);
   const [loading, setLoading] = useState(true);
@@ -71,12 +67,12 @@ const DispatchesScreen = () => {
           blockedData
             .map((u: any) => u._id)
             .filter(
-              (id: unknown): id is string => typeof id === 'string' && id !== ''
+              (id: unknown): id is string => typeof id === "string" && id !== ""
             )
         );
         setBlockedFetched(true);
       } catch (err) {
-        console.error('Error fetching social data:', err);
+        console.error("Error fetching social data:", err);
       }
     };
 
@@ -90,19 +86,19 @@ const DispatchesScreen = () => {
 
       try {
         if (!user) {
-          throw new Error('Please log in to view dispatches');
+          throw new Error("Please log in to view dispatches");
         }
 
         const response = await postService.getExplorePosts(page, false);
 
         if (!response || !response.posts || !Array.isArray(response.posts)) {
-          throw new Error('Invalid response format from server');
+          throw new Error("Invalid response format from server");
         }
 
         let filteredPosts = response.posts.filter((post) => {
           if (
-            post.user?.username?.toLowerCase().includes('test') ||
-            post.user?.username?.toLowerCase().includes('demo')
+            post.user?.username?.toLowerCase().includes("test") ||
+            post.user?.username?.toLowerCase().includes("demo")
           ) {
             return false;
           }
@@ -118,10 +114,10 @@ const DispatchesScreen = () => {
 
         filteredPosts = filteredPosts.filter(
           (post) =>
-            post.content?.type === 'microblog' ||
-            post.content?.type === 'microblog_preview' ||
-            post.mediaType === 'microblog' || // Legacy check
-            post.mediaType === 'microblog_preview' // Legacy check
+            post.content?.type === "microblog" ||
+            post.content?.type === "microblog_preview" ||
+            post.mediaType === "microblog" || // Legacy check
+            post.mediaType === "microblog_preview" // Legacy check
         );
 
         const newPosts = filteredPosts.map((post) => ({
@@ -135,8 +131,8 @@ const DispatchesScreen = () => {
           liked: post.liked || false,
           bookmarked: post.bookmarked || false,
           user: {
-            _id: post.user?._id || '',
-            username: post.user?.username || 'Unknown User',
+            _id: post.user?._id || "",
+            username: post.user?.username || "Unknown User",
             profilePicture: post.user?.profilePicture,
           },
         }));
@@ -145,9 +141,9 @@ const DispatchesScreen = () => {
         setHasMore(page < response.totalPages && page < MAX_PAGES);
         setError(null);
       } catch (err) {
-        console.error('Error fetching dispatches:', err);
+        console.error("Error fetching dispatches:", err);
         setError(
-          err instanceof Error ? err.message : 'Failed to fetch dispatches'
+          err instanceof Error ? err.message : "Failed to fetch dispatches"
         );
       } finally {
         setLoading(false);
@@ -214,8 +210,8 @@ const DispatchesScreen = () => {
           return newPosts;
         });
       } catch (err) {
-        console.error('Error liking post in DispatchesScreen:', err);
-        Alert.alert('Error', 'Failed to update like status.');
+        console.error("Error liking post in DispatchesScreen:", err);
+        Alert.alert("Error", "Failed to update like status.");
         setPosts(originalPosts);
       } finally {
         setActionStates((prev) => ({
@@ -275,8 +271,8 @@ const DispatchesScreen = () => {
           return newPosts;
         });
       } catch (err) {
-        console.error('Error bookmarking post in DispatchesScreen:', err);
-        Alert.alert('Error', 'Failed to update bookmark status.');
+        console.error("Error bookmarking post in DispatchesScreen:", err);
+        Alert.alert("Error", "Failed to update bookmark status.");
         setPosts(originalPosts);
       } finally {
         setActionStates((prev) => ({
@@ -311,14 +307,14 @@ const DispatchesScreen = () => {
     if (!post._id) return; // Guard against missing ID
     postService.trackPostView(post._id);
 
-    if (post.content?.type === 'microblog') {
+    if (post.content?.type === "microblog") {
       router.push({
-        pathname: '/microblog-detail',
+        pathname: "/microblog-detail",
         params: { postId: post._id },
       });
     } else {
       // Fallback or navigate to generic post screen if needed
-      router.push({ pathname: '/post', params: { postId: post._id } });
+      router.push({ pathname: "/post", params: { postId: post._id } });
     }
   };
 
@@ -333,12 +329,12 @@ const DispatchesScreen = () => {
             key={`${post._id}-tag-${index}`} // More specific key
             style={[
               styles.hashtagChip,
-              { backgroundColor: isDark ? '#333333' : '#E6E6E6' },
+              { backgroundColor: isDark ? "#333333" : "#E6E6E6" },
             ]}
             onPress={() => {
-              const cleanTag = tag.startsWith('#') ? tag.substring(1) : tag;
+              const cleanTag = tag.startsWith("#") ? tag.substring(1) : tag;
               router.push({
-                pathname: '/hashtag-results',
+                pathname: "/hashtag-results",
                 params: { tag: cleanTag },
               });
               // navigation.navigate('HashtagResults', { tag: cleanTag });
@@ -347,7 +343,7 @@ const DispatchesScreen = () => {
             <Text
               style={[
                 styles.hashtagText,
-                { color: isDark ? '#FFFFFF' : '#000000' },
+                { color: isDark ? "#FFFFFF" : "#000000" },
               ]}
             >
               #{tag}
@@ -362,8 +358,8 @@ const DispatchesScreen = () => {
     post: PostType
   ): post is PostType & { content: MicroblogPost | MicroblogPreviewPost } => {
     return (
-      post.content?.type === 'microblog' ||
-      post.content?.type === 'microblog_preview'
+      post.content?.type === "microblog" ||
+      post.content?.type === "microblog_preview"
     );
   };
 
@@ -376,7 +372,7 @@ const DispatchesScreen = () => {
 
     if (isMicroblogContent(item)) {
       coverImage =
-        item.content.type === 'microblog'
+        item.content.type === "microblog"
           ? item.content.coverImage
           : item.content.previewImage;
       if (coverImage) {
@@ -385,13 +381,13 @@ const DispatchesScreen = () => {
           coverImage.variants?.original?.urls?.webp ||
           coverImage.variants?.medium?.urls?.jpeg ||
           coverImage.url;
-        if (typeof potentialUrl === 'string' && potentialUrl) {
+        if (typeof potentialUrl === "string" && potentialUrl) {
           mediaUrl = getMediaUrl(potentialUrl);
         } else {
           mediaUrl = undefined;
         }
         if (coverImage.aspectRatio) {
-          const parts = coverImage.aspectRatio.split(':');
+          const parts = coverImage.aspectRatio.split(":");
           if (parts.length === 2) {
             const w = parseFloat(parts[0]);
             const h = parseFloat(parts[1]);
@@ -411,7 +407,7 @@ const DispatchesScreen = () => {
       <View
         style={[
           styles.itemContainer,
-          { backgroundColor: isDark ? '#1a1a1a' : '#ffffff' },
+          { backgroundColor: isDark ? "#1a1a1a" : "#ffffff" },
         ]}
       >
         <TouchableOpacity
@@ -423,13 +419,13 @@ const DispatchesScreen = () => {
               styles.mediaContainer,
               {
                 height: mediaHeight,
-                backgroundColor: isDark ? '#000000' : '#e0e0e0',
+                backgroundColor: isDark ? "#000000" : "#e0e0e0",
               },
             ]}
           >
             <View style={styles.overlaidHeader}>
               <LinearGradient
-                colors={['rgba(0,0,0,0.4)', 'transparent']}
+                colors={["rgba(0,0,0,0.4)", "transparent"]}
                 style={styles.headerGradient}
               >
                 <View style={styles.headerContent}>
@@ -437,7 +433,7 @@ const DispatchesScreen = () => {
                     onPress={() => {
                       if (item.user?._id && item.user?.username) {
                         router.push({
-                          pathname: '/profile',
+                          pathname: "/profile",
                           params: {
                             userId: item.user._id,
                             username: item.user.username,
@@ -452,17 +448,17 @@ const DispatchesScreen = () => {
                     style={styles.userInfo}
                   >
                     <ProfileAvatar
-                      username={item.user?.username ?? 'Unknown User'}
+                      username={item.user?.username ?? "Unknown User"}
                       profilePicture={item.user?.profilePicture || null}
                       size={32}
                       updatedAt={item.updatedAt || item.createdAt}
                       containerStyle={[
                         styles.avatar,
-                        { borderColor: isDark ? '#444' : '#ddd' },
+                        { borderColor: isDark ? "#444" : "#ddd" },
                       ]}
                     />
                     <Text style={styles.username}>
-                      {item.user?.username || 'Unknown User'}
+                      {item.user?.username || "Unknown User"}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -479,13 +475,13 @@ const DispatchesScreen = () => {
               <View
                 style={[
                   styles.mediaPlaceholder,
-                  { backgroundColor: isDark ? '#27272a' : '#f3f4f6' },
+                  { backgroundColor: isDark ? "#27272a" : "#f3f4f6" },
                 ]}
               >
                 <MaterialCommunityIcons
                   name="image-off"
                   size={48}
-                  color={isDark ? '#555' : '#ccc'}
+                  color={isDark ? "#555" : "#ccc"}
                 />
               </View>
             )}
@@ -494,9 +490,9 @@ const DispatchesScreen = () => {
               <View style={styles.microblogOverlay}>
                 <LinearGradient
                   colors={[
-                    'transparent',
-                    'rgba(0, 0, 0, 0.4)',
-                    'rgba(0, 0, 0, 0.85)',
+                    "transparent",
+                    "rgba(0, 0, 0, 0.4)",
+                    "rgba(0, 0, 0, 0.85)",
                   ]}
                   style={styles.microblogGradient}
                 >
@@ -529,8 +525,8 @@ const DispatchesScreen = () => {
             styles.postActions,
             {
               borderTopColor: isDark
-                ? 'rgba(255, 255, 255, 0.1)'
-                : 'rgba(0, 0, 0, 0.1)',
+                ? "rgba(255, 255, 255, 0.1)"
+                : "rgba(0, 0, 0, 0.1)",
             },
           ]}
         >
@@ -540,9 +536,9 @@ const DispatchesScreen = () => {
             disabled={postActionStates.isLiking}
           >
             <MaterialCommunityIcons
-              name={item.liked ? 'heart' : 'heart-outline'}
+              name={item.liked ? "heart" : "heart-outline"}
               size={24}
-              color={item.liked ? '#EF4444' : isDark ? '#FFFFFF' : '#000000'}
+              color={item.liked ? "#EF4444" : isDark ? "#FFFFFF" : "#000000"}
             />
           </TouchableOpacity>
 
@@ -553,7 +549,7 @@ const DispatchesScreen = () => {
             <MaterialCommunityIcons
               name="comment-outline"
               size={24}
-              color={isDark ? '#FFFFFF' : '#000000'}
+              color={isDark ? "#FFFFFF" : "#000000"}
             />
           </TouchableOpacity>
 
@@ -563,9 +559,9 @@ const DispatchesScreen = () => {
             disabled={postActionStates.isBookmarking}
           >
             <MaterialCommunityIcons
-              name={item.bookmarked ? 'bookmark' : 'bookmark-outline'}
+              name={item.bookmarked ? "bookmark" : "bookmark-outline"}
               size={24}
-              color={isDark ? '#FFFFFF' : '#000000'}
+              color={isDark ? "#FFFFFF" : "#000000"}
             />
           </TouchableOpacity>
         </View>
@@ -578,7 +574,7 @@ const DispatchesScreen = () => {
   const renderEmptyComponent = () => {
     return (
       <View style={styles.emptyContainer}>
-        <Text style={{ color: isDark ? '#FFFFFF' : '#000000' }}>
+        <Text style={{ color: isDark ? "#FFFFFF" : "#000000" }}>
           No dispatches to display
         </Text>
       </View>
@@ -591,9 +587,9 @@ const DispatchesScreen = () => {
         style={[
           styles.container,
           {
-            backgroundColor: isDark ? '#000000' : '#FFFFFF',
-            justifyContent: 'center',
-            alignItems: 'center',
+            backgroundColor: isDark ? "#000000" : "#FFFFFF",
+            justifyContent: "center",
+            alignItems: "center",
           },
         ]}
       >
@@ -604,16 +600,16 @@ const DispatchesScreen = () => {
 
   if (error) {
     const isAccountDeleted =
-      error.includes('deleted') || error.includes('no longer exists');
-    const isNetworkError = error.includes('Network');
-    const isUnauthenticated = error.includes('log in');
+      error.includes("deleted") || error.includes("no longer exists");
+    const isNetworkError = error.includes("Network");
+    const isUnauthenticated = error.includes("log in");
 
     return (
       <View
         style={[
           styles.container,
           styles.errorContainer,
-          { backgroundColor: isDark ? '#000000' : '#FFFFFF' },
+          { backgroundColor: isDark ? "#000000" : "#FFFFFF" },
         ]}
       >
         <Icon
@@ -624,19 +620,19 @@ const DispatchesScreen = () => {
         />
         <Text style={styles.errorText}>
           {isAccountDeleted
-            ? 'Your account has been deleted. Please sign up for a new account to continue.'
+            ? "Your account has been deleted. Please sign up for a new account to continue."
             : isNetworkError
-              ? 'Network Error: Please check your connection'
-              : isUnauthenticated
-                ? 'Please log in to view dispatches'
-                : error}
+            ? "Network Error: Please check your connection"
+            : isUnauthenticated
+            ? "Please log in to view dispatches"
+            : error}
         </Text>
         <TouchableOpacity
           style={styles.retryButton}
           onPress={() => {
             if (isAccountDeleted || isUnauthenticated) {
               router.push({
-                pathname: '/(auth)',
+                pathname: "/(auth)",
               });
             } else {
               handleRefresh();
@@ -645,10 +641,10 @@ const DispatchesScreen = () => {
         >
           <Text style={styles.retryText}>
             {isAccountDeleted
-              ? 'Sign Up'
+              ? "Sign Up"
               : isUnauthenticated
-                ? 'Log In'
-                : 'Retry'}
+              ? "Log In"
+              : "Retry"}
           </Text>
         </TouchableOpacity>
       </View>
@@ -660,7 +656,7 @@ const DispatchesScreen = () => {
       style={[
         styles.container,
         {
-          backgroundColor: isDark ? '#000000' : '#FFFFFF',
+          backgroundColor: isDark ? "#000000" : "#FFFFFF",
           paddingTop: insets.top,
         },
       ]}
@@ -668,7 +664,7 @@ const DispatchesScreen = () => {
       <View
         style={[
           styles.header,
-          { borderBottomColor: isDark ? '#33333333' : '#EEEEEE' },
+          { borderBottomColor: isDark ? "#33333333" : "#EEEEEE" },
         ]}
       >
         <View style={styles.headerLeft}>
@@ -679,14 +675,14 @@ const DispatchesScreen = () => {
             <Icon
               name="arrow-left"
               type="material-community"
-              color={isDark ? '#FFFFFF' : '#000000'}
+              color={isDark ? "#FFFFFF" : "#000000"}
               size={24}
             />
           </TouchableOpacity>
           <Text
             style={[
               styles.headerTitle,
-              { color: isDark ? '#FFFFFF' : '#000000' },
+              { color: isDark ? "#FFFFFF" : "#000000" },
             ]}
           >
             Dispatches
@@ -723,33 +719,33 @@ const styles = StyleSheet.create({
   itemContainer: {
     marginBottom: 16,
     borderRadius: 12,
-    overflow: 'hidden',
+    overflow: "hidden",
     // Dynamic background applied inline
     elevation: 1, // Android shadow
-    shadowColor: '#000', // iOS shadow
+    shadowColor: "#000", // iOS shadow
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 2,
   },
   mediaContainer: {
-    width: '100%',
-    position: 'relative',
+    width: "100%",
+    position: "relative",
     // Dynamic background applied inline
-    alignSelf: 'center',
+    alignSelf: "center",
   },
   media: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
   },
   mediaPlaceholder: {
-    width: '100%',
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: "100%",
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
     // Dynamic background applied inline
   },
   overlaidHeader: {
-    position: 'absolute',
+    position: "absolute",
     top: 0,
     left: 0,
     right: 0,
@@ -759,12 +755,12 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   headerContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   userInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   avatar: {
     width: 32,
@@ -776,15 +772,15 @@ const styles = StyleSheet.create({
   },
   username: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#ffffff',
-    textShadowColor: 'rgba(0, 0, 0, 0.5)',
+    fontWeight: "600",
+    color: "#ffffff",
+    textShadowColor: "rgba(0, 0, 0, 0.5)",
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
-    fontFamily: 'Roobert-Medium',
+    fontFamily: "Roobert-Medium",
   },
   microblogOverlay: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 0,
     left: 0,
     right: 0,
@@ -793,98 +789,98 @@ const styles = StyleSheet.create({
   microblogGradient: {
     padding: 16,
     paddingTop: 60,
-    justifyContent: 'flex-end',
+    justifyContent: "flex-end",
   },
   microblogTitle: {
-    color: '#FFFFFF',
-    fontFamily: 'Roobert-Medium',
+    color: "#FFFFFF",
+    fontFamily: "Roobert-Medium",
     fontSize: 24,
-    fontWeight: '600',
+    fontWeight: "600",
     marginBottom: 8,
-    textShadowColor: 'rgba(0, 0, 0, 0.75)',
+    textShadowColor: "rgba(0, 0, 0, 0.75)",
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
   },
   microblogMetadata: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
     gap: 6,
   },
   microblogLocation: {
-    color: '#FFFFFF',
-    fontFamily: 'Roobert-Regular',
+    color: "#FFFFFF",
+    fontFamily: "Roobert-Regular",
     fontSize: 13,
     opacity: 0.9,
-    textShadowColor: 'rgba(0, 0, 0, 0.5)',
+    textShadowColor: "rgba(0, 0, 0, 0.5)",
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
   },
   microblogDot: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     fontSize: 13,
     opacity: 0.7,
   },
   microblogDate: {
-    color: '#FFFFFF',
-    fontFamily: 'Roobert-Regular',
+    color: "#FFFFFF",
+    fontFamily: "Roobert-Regular",
     fontSize: 13,
     opacity: 0.9,
-    textShadowColor: 'rgba(0, 0, 0, 0.5)',
+    textShadowColor: "rgba(0, 0, 0, 0.5)",
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     padding: 16,
     borderBottomWidth: 1,
     // Dynamic border color applied inline
   },
   headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 16,
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: '600',
-    fontFamily: 'Roobert-Medium',
+    fontWeight: "600",
+    fontFamily: "Roobert-Medium",
     // Dynamic color applied inline
   },
   headerIcons: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 16,
   },
   iconButton: {
     padding: 4,
   },
   postActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-around",
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
     // Dynamic border color applied inline
   },
   actionButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     padding: 8,
   },
   actionCount: {
     marginLeft: 4,
     fontSize: 14,
-    fontFamily: 'Roobert-Medium',
+    fontFamily: "Roobert-Medium",
     // Dynamic color applied inline
   },
   hashtagContainer: {
     // Renamed from view style
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     marginTop: 8,
     paddingHorizontal: 16, // Added padding here for hashtags
     paddingBottom: 8, // Add some bottom padding
@@ -899,38 +895,38 @@ const styles = StyleSheet.create({
   },
   hashtagText: {
     // Dynamic color applied inline
-    fontFamily: 'Roobert-Medium',
+    fontFamily: "Roobert-Medium",
     fontSize: 12,
   },
   errorContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     padding: 16,
     gap: 16,
   },
   errorText: {
-    color: '#ff4444',
-    textAlign: 'center',
-    fontFamily: 'Roobert-Regular',
+    color: "#ff4444",
+    textAlign: "center",
+    fontFamily: "Roobert-Regular",
     marginTop: 8,
   },
   retryButton: {
-    backgroundColor: '#0F62FE',
+    backgroundColor: "#0F62FE",
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 8,
     marginTop: 16,
   },
   retryText: {
-    color: '#FFFFFF',
-    fontFamily: 'Roobert-Medium',
+    color: "#FFFFFF",
+    fontFamily: "Roobert-Medium",
     fontSize: 16,
   },
   emptyContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     padding: 16,
     minHeight: 200,
   },

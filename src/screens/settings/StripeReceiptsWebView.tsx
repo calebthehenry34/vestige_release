@@ -1,34 +1,34 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
+import { Icon } from "@rneui/themed";
+import React, { useEffect, useRef, useState } from "react";
 import {
-  SafeAreaView,
-  StyleSheet,
-  View,
-  TouchableOpacity,
   ActivityIndicator,
   BackHandler,
-  Text as RNText,
-} from 'react-native';
-import { Text, Icon } from '@rneui/themed';
-import { WebView } from 'react-native-webview';
-import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { WebView } from "react-native-webview";
+import { useTheme } from "../../context/ThemeContext";
+import subscriptionService from "../../services/subscriptionService";
 import {
-  SettingsStackParamList,
   SettingsStackNavigationProp,
-} from '../../types/navigation';
-import { useTheme } from '../../context/ThemeContext';
-import subscriptionService from '../../services/subscriptionService';
+  SettingsStackParamList,
+} from "../../types/navigation";
 
 type StripeReceiptsRouteProp = RouteProp<
   SettingsStackParamList,
-  'StripeReceipts'
+  "StripeReceipts"
 >;
 
 const StripeReceiptsWebView = () => {
   const { themeMode } = useTheme();
-  const isDark = themeMode === 'dark';
+  const isDark = themeMode === "dark";
   const webViewRef = useRef<WebView>(null);
   const navigation =
-    useNavigation<SettingsStackNavigationProp<'StripeReceipts'>>();
+    useNavigation<SettingsStackNavigationProp<"StripeReceipts">>();
   const route = useRoute<StripeReceiptsRouteProp>();
   const [isLoading, setIsLoading] = useState(true);
   const [token, setToken] = useState<string | null>(null);
@@ -45,23 +45,24 @@ const StripeReceiptsWebView = () => {
         setIsLoading(true);
 
         // Get the viewType from route params (payment_history or activity)
-        const viewType = route.params?.viewType || 'payment_history';
+        const viewType = route.params?.viewType || "payment_history";
 
         // Use the subscription service to get billing portal status
-        const portalSession =
-          await subscriptionService.getBillingPortalSession(viewType);
+        const portalSession = await subscriptionService.getBillingPortalSession(
+          viewType
+        );
 
         if (portalSession.hasPaymentHistory && portalSession.url) {
           setHasPaymentHistory(true);
           setWebViewUrl(portalSession.url);
         } else {
           setHasPaymentHistory(false);
-          setErrorMessage(portalSession.message || 'No payment history found');
+          setErrorMessage(portalSession.message || "No payment history found");
         }
       } catch (error) {
-        console.error('Failed to get payment history:', error);
+        console.error("Failed to get payment history:", error);
         setHasPaymentHistory(false);
-        setErrorMessage('Unable to retrieve payment history');
+        setErrorMessage("Unable to retrieve payment history");
       } finally {
         setIsLoading(false);
       }
@@ -71,7 +72,7 @@ const StripeReceiptsWebView = () => {
 
     // Handle back button on Android
     const backHandler = BackHandler.addEventListener(
-      'hardwareBackPress',
+      "hardwareBackPress",
       () => {
         if (webViewRef.current) {
           webViewRef.current.goBack();
@@ -105,32 +106,32 @@ const StripeReceiptsWebView = () => {
             name="receipt-outline"
             type="material-community"
             size={64}
-            color={isDark ? '#666' : '#999'}
+            color={isDark ? "#666" : "#999"}
           />
           <Text
             style={[
               styles.noHistoryText,
-              { color: isDark ? '#F4F4F5' : '#262626' },
+              { color: isDark ? "#F4F4F5" : "#262626" },
             ]}
           >
-            {errorMessage || 'No payment history found'}
+            {errorMessage || "No payment history found"}
           </Text>
-          <RNText
+          <Text
             style={[
               styles.noHistorySubtext,
-              { color: isDark ? '#A3A3A3' : '#666666' },
+              { color: isDark ? "#A3A3A3" : "#666666" },
             ]}
           >
             Your payment history will appear here after you've made a purchase
-          </RNText>
+          </Text>
           <TouchableOpacity
             style={[
               styles.backToSubscriptionsButton,
-              { backgroundColor: isDark ? '#333333' : '#ECECEC' },
+              { backgroundColor: isDark ? "#333333" : "#ECECEC" },
             ]}
             onPress={() => navigation.goBack()}
           >
-            <Text style={{ color: isDark ? '#F4F4F5' : '#262626' }}>
+            <Text style={{ color: isDark ? "#F4F4F5" : "#262626" }}>
               Back to Subscription
             </Text>
           </TouchableOpacity>
@@ -141,7 +142,7 @@ const StripeReceiptsWebView = () => {
     return (
       <WebView
         ref={webViewRef}
-        source={{ uri: webViewUrl || '' }}
+        source={{ uri: webViewUrl || "" }}
         style={styles.webView}
         onNavigationStateChange={handleNavigationStateChange}
         onLoadStart={() => setIsLoading(true)}
@@ -159,10 +160,10 @@ const StripeReceiptsWebView = () => {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: isDark ? '#000000' : '#f5f5f5' }}>
+    <View style={{ flex: 1, backgroundColor: isDark ? "#000000" : "#f5f5f5" }}>
       <SafeAreaView style={{ flex: 0 }} />
       <SafeAreaView
-        style={{ flex: 1, backgroundColor: isDark ? '#000000' : '#f5f5f5' }}
+        style={{ flex: 1, backgroundColor: isDark ? "#000000" : "#f5f5f5" }}
       >
         <View style={styles.headerContainer}>
           <View style={styles.headerLeft}>
@@ -174,11 +175,11 @@ const StripeReceiptsWebView = () => {
                 name="arrow-left"
                 type="material-community"
                 size={24}
-                color={isDark ? 'white' : 'black'}
+                color={isDark ? "white" : "black"}
               />
             </TouchableOpacity>
             <Text
-              style={[styles.headerText, { color: isDark ? 'white' : 'black' }]}
+              style={[styles.headerText, { color: isDark ? "white" : "black" }]}
             >
               Payment History
             </Text>
@@ -194,57 +195,57 @@ const StripeReceiptsWebView = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: "#f5f5f5",
   },
   headerContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 8,
   },
   headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   backButton: {
     padding: 8,
   },
   headerText: {
     fontSize: 18,
-    fontFamily: 'Roobert-Medium',
-    color: 'black',
+    fontFamily: "Roobert-Medium",
+    color: "black",
   },
   webView: {
     flex: 1,
   },
   loadingContainer: {
-    position: 'absolute',
+    position: "absolute",
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(0, 0, 0, 0.3)",
   },
   noHistoryContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     padding: 30,
   },
   noHistoryText: {
     fontSize: 18,
-    fontFamily: 'Roobert-Medium',
+    fontFamily: "Roobert-Medium",
     marginTop: 20,
-    textAlign: 'center',
+    textAlign: "center",
   },
   noHistorySubtext: {
     fontSize: 14,
-    fontFamily: 'Roobert-Regular',
-    textAlign: 'center',
+    fontFamily: "Roobert-Regular",
+    textAlign: "center",
     marginTop: 10,
     marginBottom: 30,
   },

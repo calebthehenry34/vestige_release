@@ -10,8 +10,9 @@ import {
   SafeAreaView,
   RefreshControl,
   Platform,
-} from 'react-native';
-import { Text, Icon } from '@rneui/themed';
+  Text,
+} from "react-native";
+import {  Icon } from '@rneui/themed';
 import { useTheme } from '../../context/ThemeContext';
 import { useNavigation } from '@react-navigation/native';
 import {
@@ -25,9 +26,10 @@ import subscriptionService, {
 } from '../../services/subscriptionService';
 import { SettingsStackNavigationProp } from '../../types/navigation';
 import { showMessage } from 'react-native-flash-message';
-import LoadingSpinner from '../../components/Common/LoadingSpinner';
+
 import getEnvironment from '../../config/config';
 import * as Haptics from 'expo-haptics';
+import LoadingSpinner from '@/src/components/Common/LoadingSpinner.native';
 
 // Constants
 const STRIPE_PUBLISHABLE_KEY = getEnvironment.STRIPE_PUBLISHABLE_KEY;

@@ -1,16 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import { Icon } from "@rneui/themed";
+import React, { useEffect, useState } from "react";
 import {
-  View,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
   ActivityIndicator,
-} from 'react-native';
-import { Text, Icon } from '@rneui/themed';
-import { useTheme } from '../../context/ThemeContext';
-import settingsService from '../../services/settingsService';
-import LoadingSpinner from '../../components/Common/LoadingSpinner';
-import { showMessage } from 'react-native-flash-message';
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+  Text,
+} from "react-native";
+import { showMessage } from "react-native-flash-message";
+import LoadingSpinner from "../../components/Common/LoadingSpinner.native";
+import { useTheme } from "../../context/ThemeContext";
+import settingsService from "../../services/settingsService";
 
 interface Session {
   id: string;
@@ -23,7 +24,7 @@ interface Session {
 
 const SessionsScreen = () => {
   const { themeMode } = useTheme();
-  const isDark = themeMode === 'dark';
+  const isDark = themeMode === "dark";
   const [loading, setLoading] = useState(true);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [terminatingId, setTerminatingId] = useState<string | null>(null);
@@ -38,8 +39,8 @@ const SessionsScreen = () => {
       setSessions(response);
     } catch (error) {
       showMessage({
-        message: 'Error loading sessions',
-        type: 'danger',
+        message: "Error loading sessions",
+        type: "danger",
       });
     } finally {
       setLoading(false);
@@ -52,13 +53,13 @@ const SessionsScreen = () => {
       await settingsService.terminateSession(sessionId);
       setSessions(sessions.filter((session) => session.id !== sessionId));
       showMessage({
-        message: 'Session terminated successfully',
-        type: 'success',
+        message: "Session terminated successfully",
+        type: "success",
       });
     } catch (error) {
       showMessage({
-        message: 'Failed to terminate session',
-        type: 'danger',
+        message: "Failed to terminate session",
+        type: "danger",
       });
     } finally {
       setTerminatingId(null);
@@ -72,36 +73,36 @@ const SessionsScreen = () => {
   const styles = StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: isDark ? '#121212' : '#FFFFFF',
+      backgroundColor: isDark ? "#121212" : "#FFFFFF",
     },
     header: {
       padding: 16,
       borderBottomWidth: 1,
-      borderBottomColor: isDark ? '#262626' : '#E5E5E5',
+      borderBottomColor: isDark ? "#262626" : "#E5E5E5",
     },
     headerText: {
       fontSize: 16,
-      fontFamily: 'Roobert-Medium',
-      color: isDark ? '#F4F4F5' : '#262626',
+      fontFamily: "Roobert-Medium",
+      color: isDark ? "#F4F4F5" : "#262626",
     },
     description: {
       fontSize: 14,
-      fontFamily: 'Roobert-Regular',
-      color: isDark ? '#A3A3A3' : '#525252',
+      fontFamily: "Roobert-Regular",
+      color: isDark ? "#A3A3A3" : "#525252",
       marginTop: 8,
     },
     content: {
       padding: 16,
     },
     sessionCard: {
-      backgroundColor: isDark ? '#2a2a2a' : '#F4F4F5',
+      backgroundColor: isDark ? "#2a2a2a" : "#F4F4F5",
       borderRadius: 8,
       padding: 16,
       marginBottom: 16,
     },
     sessionHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      flexDirection: "row",
+      alignItems: "center",
       marginBottom: 12,
     },
     deviceIcon: {
@@ -112,41 +113,41 @@ const SessionsScreen = () => {
     },
     deviceName: {
       fontSize: 16,
-      fontFamily: 'Roobert-Medium',
-      color: isDark ? '#F4F4F5' : '#262626',
+      fontFamily: "Roobert-Medium",
+      color: isDark ? "#F4F4F5" : "#262626",
     },
     deviceType: {
       fontSize: 14,
-      fontFamily: 'Roobert-Regular',
-      color: isDark ? '#A3A3A3' : '#525252',
+      fontFamily: "Roobert-Regular",
+      color: isDark ? "#A3A3A3" : "#525252",
       marginTop: 2,
     },
     sessionDetails: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
       marginTop: 12,
       paddingTop: 12,
       borderTopWidth: 1,
-      borderTopColor: isDark ? '#404040' : '#E5E5E5',
+      borderTopColor: isDark ? "#404040" : "#E5E5E5",
     },
     locationContainer: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      flexDirection: "row",
+      alignItems: "center",
     },
     locationText: {
       fontSize: 14,
-      fontFamily: 'Roobert-Regular',
-      color: isDark ? '#A3A3A3' : '#525252',
+      fontFamily: "Roobert-Regular",
+      color: isDark ? "#A3A3A3" : "#525252",
       marginLeft: 4,
     },
     lastActiveText: {
       fontSize: 12,
-      fontFamily: 'Roobert-Regular',
-      color: isDark ? '#A3A3A3' : '#525252',
+      fontFamily: "Roobert-Regular",
+      color: isDark ? "#A3A3A3" : "#525252",
     },
     currentSession: {
-      backgroundColor: isDark ? '#1a365d' : '#ebf5ff',
+      backgroundColor: isDark ? "#1a365d" : "#ebf5ff",
       paddingHorizontal: 8,
       paddingVertical: 4,
       borderRadius: 4,
@@ -154,49 +155,49 @@ const SessionsScreen = () => {
     },
     currentSessionText: {
       fontSize: 12,
-      fontFamily: 'Roobert-Medium',
-      color: '#2196F3',
+      fontFamily: "Roobert-Medium",
+      color: "#2196F3",
     },
     terminateButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: isDark ? '#2a2a2a' : '#F4F4F5',
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: isDark ? "#2a2a2a" : "#F4F4F5",
       paddingHorizontal: 12,
       paddingVertical: 6,
       borderRadius: 8,
       borderWidth: 1,
-      borderColor: '#EF4444',
+      borderColor: "#EF4444",
     },
     terminateText: {
       fontSize: 14,
-      fontFamily: 'Roobert-Regular',
-      color: '#EF4444',
+      fontFamily: "Roobert-Regular",
+      color: "#EF4444",
       marginLeft: 4,
     },
     emptyContainer: {
       flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
+      justifyContent: "center",
+      alignItems: "center",
       padding: 24,
     },
     emptyText: {
       fontSize: 16,
-      fontFamily: 'Roobert-Regular',
-      color: isDark ? '#A3A3A3' : '#525252',
-      textAlign: 'center',
+      fontFamily: "Roobert-Regular",
+      color: isDark ? "#A3A3A3" : "#525252",
+      textAlign: "center",
     },
   });
 
   const getDeviceIcon = (deviceType: string) => {
     switch (deviceType.toLowerCase()) {
-      case 'mobile':
-        return 'cellphone';
-      case 'tablet':
-        return 'tablet';
-      case 'desktop':
-        return 'desktop-classic';
+      case "mobile":
+        return "cellphone";
+      case "tablet":
+        return "tablet";
+      case "desktop":
+        return "desktop-classic";
       default:
-        return 'devices';
+        return "devices";
     }
   };
 
@@ -207,7 +208,7 @@ const SessionsScreen = () => {
       (now.getTime() - date.getTime()) / (1000 * 60)
     );
 
-    if (diffInMinutes < 1) return 'Just now';
+    if (diffInMinutes < 1) return "Just now";
     if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
 
     const diffInHours = Math.floor(diffInMinutes / 60);
@@ -234,11 +235,11 @@ const SessionsScreen = () => {
                   name={getDeviceIcon(session.deviceType)}
                   type="material-community"
                   size={24}
-                  color={isDark ? '#F4F4F5' : '#262626'}
+                  color={isDark ? "#F4F4F5" : "#262626"}
                   style={styles.deviceIcon}
                 />
                 <View style={styles.deviceInfo}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <View style={{ flexDirection: "row", alignItems: "center" }}>
                     <Text style={styles.deviceName}>{session.deviceName}</Text>
                     {session.isCurrentSession && (
                       <View style={styles.currentSession}>
@@ -257,7 +258,7 @@ const SessionsScreen = () => {
                       name="map-marker"
                       type="material-community"
                       size={16}
-                      color={isDark ? '#A3A3A3' : '#525252'}
+                      color={isDark ? "#A3A3A3" : "#525252"}
                     />
                     <Text style={styles.locationText}>{session.location}</Text>
                   </View>

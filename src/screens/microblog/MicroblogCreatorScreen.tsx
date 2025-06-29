@@ -1,54 +1,55 @@
-import React, { useState } from 'react';
+import { Icon } from "@rneui/themed";
+import { format } from "date-fns";
+import { router } from "expo-router";
+import React, { useState } from "react";
 import {
-  View,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-} from 'react-native';
-import { Text, Icon } from '@rneui/themed';
-import { useTheme } from '../../context/ThemeContext';
-import { useAuth } from '../../context/AuthContext';
-import { format } from 'date-fns';
-import postService from '../../services/postService';
-import { titleCase } from '../../utils/textUtils';
-import { router } from 'expo-router';
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useAuth } from "../../context/AuthContext";
+import { useTheme } from "../../context/ThemeContext";
+import { postService } from "../../services/postService";
+import { titleCase } from "../../utils/textUtils";
 
 const MicroblogCreatorScreen = () => {
   const { themeMode } = useTheme();
   const { user } = useAuth();
-  const isDark = themeMode === 'dark';
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
+  const isDark = themeMode === "dark";
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
   const [wordCount, setWordCount] = useState(0);
   const [isPosting, setIsPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [formatting, setFormatting] = useState<
-    Array<{
-      type: 'bold' | 'italic' | 'underline' | 'link';
+    {
+      type: "bold" | "italic" | "underline" | "link";
       start: number;
       end: number;
       url?: string;
-    }>
+    }[]
   >([]);
 
   const handlePost = async () => {
     if (!content.trim() || isPosting || wordCount > 2000) return;
 
     try {
-      console.log('Attempting to create post with content:', content.trim());
+      console.log("Attempting to create post with content:", content.trim());
       setError(null);
       setIsPosting(true);
 
       const post = await postService.createTextPost({
-        mediaType: 'text',
+        mediaType: "text",
         content: {
-          type: 'text',
+          type: "text",
           title: titleCase(title.trim()),
           body: content.trim(),
-          format: 'longform',
+          format: "longform",
           formatting,
         },
         attachments: [],
@@ -56,21 +57,21 @@ const MicroblogCreatorScreen = () => {
         mentions: [],
       });
 
-      console.log('Post created successfully:', post);
+      console.log("Post created successfully:", post);
       // navigation.navigate('Home', { refresh: true });
       router.push({
-        pathname: '/(app)/(stacks)/(tabs)',
-        params: { refresh: true },
+        pathname: "/(app)/(stacks)/(tabs)",
+        params: { refresh: "true" },
       });
     } catch (error: any) {
-      setError(error.message || 'Failed to create post');
-      console.error('Failed to create post:', error);
+      setError(error.message || "Failed to create post");
+      console.error("Failed to create post:", error);
     } finally {
       setIsPosting(false);
     }
   };
 
-  const applyFormatting = (type: 'bold' | 'italic' | 'underline' | 'link') => {
+  const applyFormatting = (type: "bold" | "italic" | "underline" | "link") => {
     const selection = {
       start: content.length,
       end: content.length,
@@ -83,7 +84,7 @@ const MicroblogCreatorScreen = () => {
           type,
           start: selection.start,
           end: selection.end,
-          ...(type === 'link' ? { url: '' } : {}),
+          ...(type === "link" ? { url: "" } : {}),
         },
       ]);
     }
@@ -93,37 +94,37 @@ const MicroblogCreatorScreen = () => {
     container: {
       flex: 1,
 
-      backgroundColor: isDark ? '#000000' : '#FFFFFF',
+      backgroundColor: isDark ? "#000000" : "#FFFFFF",
     },
     header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
       padding: 16,
       borderBottomWidth: 1,
-      borderBottomColor: isDark ? '#262626' : '#E5E5E5',
+      borderBottomColor: isDark ? "#262626" : "#E5E5E5",
     },
     headerLeft: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      flexDirection: "row",
+      alignItems: "center",
       gap: 16,
     },
     headerTitle: {
       fontSize: 20,
-      fontWeight: '600',
-      fontFamily: 'Roobert-Medium',
-      color: isDark ? '#FFFFFF' : '#000000',
+      fontWeight: "600",
+      fontFamily: "Roobert-Medium",
+      color: isDark ? "#FFFFFF" : "#000000",
     },
     postButton: {
-      backgroundColor: '#0F62FE',
+      backgroundColor: "#0F62FE",
       paddingHorizontal: 16,
       paddingVertical: 8,
       borderRadius: 20,
       opacity: !content.trim() || isPosting || wordCount > 2000 ? 0.5 : 1,
     },
     postButtonText: {
-      color: '#FFFFFF',
-      fontFamily: 'Roobert-Medium',
+      color: "#FFFFFF",
+      fontFamily: "Roobert-Medium",
       fontSize: 16,
     },
     content: {
@@ -131,52 +132,52 @@ const MicroblogCreatorScreen = () => {
       padding: 16,
     },
     titleInput: {
-      color: isDark ? '#FFFFFF' : '#000000',
-      fontFamily: 'Roobert-Medium',
+      color: isDark ? "#FFFFFF" : "#000000",
+      fontFamily: "Roobert-Medium",
       fontSize: 24,
       marginBottom: 16,
     },
     input: {
       flex: 1,
-      color: isDark ? '#FFFFFF' : '#000000',
-      fontFamily: 'Roobert-Regular',
+      color: isDark ? "#FFFFFF" : "#000000",
+      fontFamily: "Roobert-Regular",
       fontSize: 18,
       lineHeight: 28,
-      textAlignVertical: 'top',
+      textAlignVertical: "top",
       minHeight: 300,
     },
     footer: {
       padding: 16,
       borderTopWidth: 1,
-      borderTopColor: isDark ? '#262626' : '#E5E5E5',
+      borderTopColor: isDark ? "#262626" : "#E5E5E5",
     },
     footerContent: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
     },
     footerText: {
-      color: isDark ? '#A3A3A3' : '#737373',
-      fontFamily: 'Roobert-Regular',
+      color: isDark ? "#A3A3A3" : "#737373",
+      fontFamily: "Roobert-Regular",
       fontSize: 14,
     },
     errorContainer: {
       padding: 16,
-      backgroundColor: '#FF3B30',
+      backgroundColor: "#FF3B30",
       marginHorizontal: 16,
       marginBottom: 16,
       borderRadius: 8,
     },
     errorText: {
-      color: '#FF3B30',
-      fontFamily: 'Roobert-Regular',
+      color: "#FF3B30",
+      fontFamily: "Roobert-Regular",
       fontSize: 14,
     },
     formatBar: {
-      flexDirection: 'row',
+      flexDirection: "row",
       padding: 16,
       borderTopWidth: 1,
-      borderTopColor: isDark ? '#262626' : '#E5E5E5',
+      borderTopColor: isDark ? "#262626" : "#E5E5E5",
       gap: 24,
     },
     formatButton: {
@@ -187,7 +188,7 @@ const MicroblogCreatorScreen = () => {
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <View style={styles.header}>
         <View style={styles.headerLeft}>
@@ -195,7 +196,7 @@ const MicroblogCreatorScreen = () => {
             <Icon
               name="close"
               type="material-community"
-              color={isDark ? '#FFFFFF' : '#000000'}
+              color={isDark ? "#FFFFFF" : "#000000"}
               size={24}
             />
           </TouchableOpacity>
@@ -215,7 +216,7 @@ const MicroblogCreatorScreen = () => {
           value={title}
           onChangeText={(text) => setTitle(titleCase(text))}
           placeholder="Add title..."
-          placeholderTextColor={isDark ? '#A3A3A3' : '#737373'}
+          placeholderTextColor={isDark ? "#A3A3A3" : "#737373"}
           style={styles.titleInput}
         />
         <TextInput
@@ -230,7 +231,7 @@ const MicroblogCreatorScreen = () => {
             );
           }}
           placeholder="Write your story..."
-          placeholderTextColor={isDark ? '#A3A3A3' : '#737373'}
+          placeholderTextColor={isDark ? "#A3A3A3" : "#737373"}
           style={styles.input}
           multiline
           autoFocus
@@ -246,45 +247,45 @@ const MicroblogCreatorScreen = () => {
       <View style={styles.formatBar}>
         <TouchableOpacity
           style={styles.formatButton}
-          onPress={() => applyFormatting('bold')}
+          onPress={() => applyFormatting("bold")}
         >
           <Icon
             name="format-bold"
             type="material-community"
-            color={isDark ? '#FFFFFF' : '#000000'}
+            color={isDark ? "#FFFFFF" : "#000000"}
             size={24}
           />
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.formatButton}
-          onPress={() => applyFormatting('italic')}
+          onPress={() => applyFormatting("italic")}
         >
           <Icon
             name="format-italic"
             type="material-community"
-            color={isDark ? '#FFFFFF' : '#000000'}
+            color={isDark ? "#FFFFFF" : "#000000"}
             size={24}
           />
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.formatButton}
-          onPress={() => applyFormatting('underline')}
+          onPress={() => applyFormatting("underline")}
         >
           <Icon
             name="format-underline"
             type="material-community"
-            color={isDark ? '#FFFFFF' : '#000000'}
+            color={isDark ? "#FFFFFF" : "#000000"}
             size={24}
           />
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.formatButton}
-          onPress={() => applyFormatting('link')}
+          onPress={() => applyFormatting("link")}
         >
           <Icon
             name="link"
             type="material-community"
-            color={isDark ? '#FFFFFF' : '#000000'}
+            color={isDark ? "#FFFFFF" : "#000000"}
             size={24}
           />
         </TouchableOpacity>
@@ -293,7 +294,7 @@ const MicroblogCreatorScreen = () => {
       <View style={styles.footer}>
         <View style={styles.footerContent}>
           <Text style={styles.footerText}>
-            Posted by {user?.username} • {format(new Date(), 'MMM d, yyyy')}
+            Posted by {user?.username} • {format(new Date(), "MMM d, yyyy")}
           </Text>
           <Text
             style={[styles.footerText, wordCount > 2000 && styles.errorText]}

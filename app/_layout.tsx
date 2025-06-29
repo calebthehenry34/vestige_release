@@ -1,26 +1,30 @@
-import React, { useEffect } from 'react';
-import { Platform, View, StyleSheet } from 'react-native';
-import { Stack } from 'expo-router';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
-import { StatusBar as RNStatusBar } from 'react-native';
 import { ThemeProvider as RneThemeProvider } from '@rneui/themed'; // Import RNE UI ThemeProvider
-import { theme as rneTheme } from '../src/theme/theme'; // Import the RNE UI theme object
-import { ThemeProvider, useTheme } from '../src/context/ThemeContext'; // Keep our custom provider
-import WebThemeProvider from '../src/components/Web/WebThemeProvider'; // Import WebThemeProvider for web support
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import React, { useEffect } from 'react';
+import {
+  Platform,
+  StatusBar as RNStatusBar,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { UploadProvider } from '../src/context/UploadContext';
-import { NotificationProvider } from '../src/context/NotificationContext'; // Import NotificationProvider
-import { ScrollProvider } from '../src/context/ScrollContext'; // Import ScrollProvider
-import { PostCreatorProvider } from '../src/context/PostCreatorContext'; // Import PostCreatorProvider
-import { SystemStatusProvider } from '../src/contexts/SystemStatusContext'; // Import SystemStatusProvider
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { WebThemeProvider } from '../src/components/Web/WebThemeProvider'; // Import WebThemeProvider for web support
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
-import { Text } from '@rneui/themed';
-import { useRouter, useSegments } from 'expo-router'; // Import useRouter, useSegments, and Slot
-import Toast from '../src/components/Common/Toast';
-import PostCreatorContainer from '../src/components/Post/PostCreatorContainer';
-import settingsSyncService from '../src/services/settingsSyncService';
+import { NotificationProvider } from '../src/context/NotificationContext'; // Import NotificationProvider
+import { PostCreatorProvider } from '../src/context/PostCreatorContext'; // Import PostCreatorProvider
+import { ScrollProvider } from '../src/context/ScrollContext'; // Import ScrollProvider
+import { ThemeProvider, useTheme } from '../src/context/ThemeContext'; // Keep our custom provider
+import { UploadProvider } from '../src/context/UploadContext';
+import { SystemStatusProvider } from '../src/contexts/SystemStatusContext'; // Import SystemStatusProvider
+import { theme as rneTheme } from '../src/theme/theme'; // Import the RNE UI theme object
+
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+import Toast from '../src/components/Common/Toast';
+import settingsSyncService from '../src/services/settingsSyncService';
 
 /**
  * Main layout component that wraps the entire application
@@ -31,16 +35,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 const queryClient = new QueryClient();
 function RootLayoutNav() {
   // Get isVerificationPending from useAuth
-  const {
-    isAuthenticated,
-    isLoading,
-    user,
-    subscriptionStatus,
-    isVerificationPending,
-  } = useAuth();
-
-  const router = useRouter();
-  const segments = useSegments(); // Get current route segments
+  const { isAuthenticated, isLoading, user } = useAuth();
 
   // Effect for auth state and routing
   // useEffect(() => {
@@ -148,9 +143,9 @@ function RootLayoutNav() {
             }),
           }}
         >
-          <Stack.Screen name="index" />
-          <Stack.Screen name="(auth)" />
-          <Stack.Screen name="(app)" />
+          <Stack.Screen name='index' />
+          <Stack.Screen name='(auth)' />
+          <Stack.Screen name='(app)' />
         </Stack>
 
         {/* Add PostCreatorContainer inside PostCreatorProvider */}
@@ -164,7 +159,8 @@ function RootLayoutNav() {
 export default function RootLayout() {
   // Keep track of initialization errors (Keep existing state)
   const [error, setError] = React.useState<string | null>(null);
-
+  // Set status bar to transparent and configure it based on theme
+  const { isDarkMode } = useTheme();
   // Initialize app (Moved error handling back here)
   useEffect(() => {
     // Set up any one-time initialization logic here
@@ -181,23 +177,12 @@ export default function RootLayout() {
     } catch (e) {
       // Set error state if initialization fails
       setError(
-        `Failed to initialize app: ${e instanceof Error ? e.message : String(e)}`
+        `Failed to initialize app: ${
+          e instanceof Error ? e.message : String(e)
+        }`
       );
     }
   }, []);
-
-  // Show error screen if initialization failed (Keep existing error handling)
-  if (error) {
-    return (
-      <View style={styles.errorContainer}>
-        <Text style={styles.errorTitle}>Initialization Error</Text>
-        <Text style={styles.errorMessage}>{error}</Text>
-      </View>
-    );
-  }
-
-  // Set status bar to transparent and configure it based on theme
-  const { isDarkMode } = useTheme();
 
   useEffect(() => {
     // Configure status bar on native platforms
@@ -211,6 +196,15 @@ export default function RootLayout() {
     }
   }, [isDarkMode]);
 
+  // Show error screen if initialization failed (Keep existing error handling)
+  if (error) {
+    return (
+      <View style={styles.errorContainer}>
+        <Text style={styles.errorTitle}>Initialization Error</Text>
+        <Text style={styles.errorMessage}>{error}</Text>
+      </View>
+    );
+  }
   // Wrap RootLayoutNav with all providers
   return (
     <SafeAreaProvider>

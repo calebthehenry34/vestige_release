@@ -1,52 +1,53 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from "react";
 import {
-  View,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
   Dimensions,
-} from 'react-native';
-import { Text, Icon } from '@rneui/themed';
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { showMessage } from "react-native-flash-message";
 import {
-  VictoryLine,
-  VictoryChart,
-  VictoryTheme,
   VictoryAxis,
   VictoryBar,
+  VictoryChart,
+  VictoryLine,
   VictoryPie,
-} from 'victory-native';
-import { useTheme } from '../../context/ThemeContext';
-import settingsService from '../../services/settingsService';
-import LoadingSpinner from '../../components/Common/LoadingSpinner';
-import { showMessage } from 'react-native-flash-message';
+  VictoryTheme,
+} from "victory-native";
+
+import LoadingSpinner from "@/src/components/Common/LoadingSpinner.native";
+import { useTheme } from "../../context/ThemeContext";
+import settingsService from "../../services/settingsService";
 
 interface AnalyticsData {
   followers: {
     total: number;
     growth: number;
-    history: Array<{ date: string; count: number }>;
+    history: { date: string; count: number }[];
   };
   posts: {
     total: number;
     engagement: number;
-    distribution: Array<{ type: string; count: number }>;
+    distribution: { type: string; count: number }[];
   };
   engagement: {
     likes: number;
     comments: number;
     shares: number;
-    history: Array<{ date: string; likes: number; comments: number }>;
+    history: { date: string; likes: number; comments: number }[];
   };
 }
 
 const AnalyticsScreen = () => {
   const { themeMode } = useTheme();
-  const isDark = themeMode === 'dark';
+  const isDark = themeMode === "dark";
   const [loading, setLoading] = useState(true);
-  const [timeframe, setTimeframe] = useState<'week' | 'month' | 'year'>('week');
+  const [timeframe, setTimeframe] = useState<"week" | "month" | "year">("week");
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
 
-  const screenWidth = Dimensions.get('window').width;
+  const screenWidth = Dimensions.get("window").width;
   const chartWidth = screenWidth - 32; // Accounting for padding
 
   useEffect(() => {
@@ -59,8 +60,8 @@ const AnalyticsScreen = () => {
       setAnalytics(data);
     } catch (error) {
       showMessage({
-        message: 'Error loading analytics',
-        type: 'danger',
+        message: "Error loading analytics",
+        type: "danger",
       });
     } finally {
       setLoading(false);
@@ -74,20 +75,20 @@ const AnalyticsScreen = () => {
   const styles = StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: isDark ? '#121212' : '#FFFFFF',
+      backgroundColor: isDark ? "#121212" : "#FFFFFF",
     },
     header: {
       padding: 16,
       borderBottomWidth: 1,
-      borderBottomColor: isDark ? '#262626' : '#E5E5E5',
+      borderBottomColor: isDark ? "#262626" : "#E5E5E5",
     },
     headerText: {
       fontSize: 16,
-      fontFamily: 'Roobert-Medium',
-      color: isDark ? '#F4F4F5' : '#262626',
+      fontFamily: "Roobert-Medium",
+      color: isDark ? "#F4F4F5" : "#262626",
     },
     timeframeContainer: {
-      flexDirection: 'row',
+      flexDirection: "row",
       marginTop: 12,
     },
     timeframeButton: {
@@ -97,54 +98,54 @@ const AnalyticsScreen = () => {
       marginRight: 8,
     },
     timeframeButtonActive: {
-      backgroundColor: isDark ? '#2a2a2a' : '#F4F4F5',
+      backgroundColor: isDark ? "#2a2a2a" : "#F4F4F5",
     },
     timeframeText: {
       fontSize: 14,
-      fontFamily: 'Roobert-Regular',
-      color: isDark ? '#A3A3A3' : '#525252',
+      fontFamily: "Roobert-Regular",
+      color: isDark ? "#A3A3A3" : "#525252",
     },
     timeframeTextActive: {
-      color: isDark ? '#F4F4F5' : '#262626',
-      fontFamily: 'Roobert-Medium',
+      color: isDark ? "#F4F4F5" : "#262626",
+      fontFamily: "Roobert-Medium",
     },
     content: {
       padding: 16,
     },
     card: {
-      backgroundColor: isDark ? '#2a2a2a' : '#F4F4F5',
+      backgroundColor: isDark ? "#2a2a2a" : "#F4F4F5",
       borderRadius: 8,
       padding: 16,
       marginBottom: 16,
     },
     cardTitle: {
       fontSize: 16,
-      fontFamily: 'Roobert-Medium',
-      color: isDark ? '#F4F4F5' : '#262626',
+      fontFamily: "Roobert-Medium",
+      color: isDark ? "#F4F4F5" : "#262626",
       marginBottom: 8,
     },
     statsRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
+      flexDirection: "row",
+      justifyContent: "space-between",
       marginBottom: 16,
     },
     statItem: {
-      alignItems: 'center',
+      alignItems: "center",
     },
     statValue: {
       fontSize: 20,
-      fontFamily: 'Roobert-Medium',
-      color: '#2196F3',
+      fontFamily: "Roobert-Medium",
+      color: "#2196F3",
     },
     statLabel: {
       fontSize: 12,
-      fontFamily: 'Roobert-Regular',
-      color: isDark ? '#A3A3A3' : '#525252',
+      fontFamily: "Roobert-Regular",
+      color: isDark ? "#A3A3A3" : "#525252",
       marginTop: 4,
     },
     chartContainer: {
       marginTop: 16,
-      alignItems: 'center',
+      alignItems: "center",
     },
   });
 
@@ -198,7 +199,7 @@ const AnalyticsScreen = () => {
                 </View>
                 <View style={styles.statItem}>
                   <Text style={styles.statValue}>
-                    {analytics.followers.growth > 0 ? '+' : ''}
+                    {analytics.followers.growth > 0 ? "+" : ""}
                     {analytics.followers.growth}%
                   </Text>
                   <Text style={styles.statLabel}>Growth</Text>
@@ -216,14 +217,14 @@ const AnalyticsScreen = () => {
                     x="date"
                     y="count"
                     style={{
-                      data: { stroke: '#2196F3' },
+                      data: { stroke: "#2196F3" },
                     }}
                   />
                   <VictoryAxis
                     style={{
-                      axis: { stroke: isDark ? '#404040' : '#E5E5E5' },
+                      axis: { stroke: isDark ? "#404040" : "#E5E5E5" },
                       tickLabels: {
-                        fill: isDark ? '#A3A3A3' : '#525252',
+                        fill: isDark ? "#A3A3A3" : "#525252",
                         fontSize: 10,
                       },
                     }}
@@ -231,9 +232,9 @@ const AnalyticsScreen = () => {
                   <VictoryAxis
                     dependentAxis
                     style={{
-                      axis: { stroke: isDark ? '#404040' : '#E5E5E5' },
+                      axis: { stroke: isDark ? "#404040" : "#E5E5E5" },
                       tickLabels: {
-                        fill: isDark ? '#A3A3A3' : '#525252',
+                        fill: isDark ? "#A3A3A3" : "#525252",
                         fontSize: 10,
                       },
                     }}
@@ -263,10 +264,10 @@ const AnalyticsScreen = () => {
                   y="count"
                   width={chartWidth}
                   height={200}
-                  colorScale={['#2196F3', '#22C55E', '#F59E0B']}
+                  colorScale={["#2196F3", "#22C55E", "#F59E0B"]}
                   style={{
                     labels: {
-                      fill: isDark ? '#F4F4F5' : '#262626',
+                      fill: isDark ? "#F4F4F5" : "#262626",
                       fontSize: 12,
                     },
                   }}
@@ -308,7 +309,7 @@ const AnalyticsScreen = () => {
                     x="date"
                     y="likes"
                     style={{
-                      data: { fill: '#2196F3' },
+                      data: { fill: "#2196F3" },
                     }}
                   />
                   <VictoryBar
@@ -316,14 +317,14 @@ const AnalyticsScreen = () => {
                     x="date"
                     y="comments"
                     style={{
-                      data: { fill: '#22C55E' },
+                      data: { fill: "#22C55E" },
                     }}
                   />
                   <VictoryAxis
                     style={{
-                      axis: { stroke: isDark ? '#404040' : '#E5E5E5' },
+                      axis: { stroke: isDark ? "#404040" : "#E5E5E5" },
                       tickLabels: {
-                        fill: isDark ? '#A3A3A3' : '#525252',
+                        fill: isDark ? "#A3A3A3" : "#525252",
                         fontSize: 10,
                       },
                     }}
@@ -331,9 +332,9 @@ const AnalyticsScreen = () => {
                   <VictoryAxis
                     dependentAxis
                     style={{
-                      axis: { stroke: isDark ? '#404040' : '#E5E5E5' },
+                      axis: { stroke: isDark ? "#404040" : "#E5E5E5" },
                       tickLabels: {
-                        fill: isDark ? '#A3A3A3' : '#525252',
+                        fill: isDark ? "#A3A3A3" : "#525252",
                         fontSize: 10,
                       },
                     }}

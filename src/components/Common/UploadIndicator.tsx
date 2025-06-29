@@ -8,7 +8,7 @@ const AnimatedView = Animated.createAnimatedComponent(View);
 
 const UploadIndicator: React.FC = () => {
   const { uploadState } = useUpload();
-  const { themeMode } = useTheme();
+  const { theme } = useTheme();
   const [showSuccess, setShowSuccess] = useState(false);
 
   const { isUploading, success, error, lastUploadTimestamp } = uploadState;

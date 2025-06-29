@@ -1,37 +1,30 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { Icon } from "@rneui/themed";
+import { LinearGradient } from "expo-linear-gradient";
+import { router } from "expo-router";
+import { debounce } from "lodash";
+import React, { useCallback, useEffect, useState } from "react";
 import {
-  View,
-  StyleSheet,
-  FlatList,
   ActivityIndicator,
-  TouchableOpacity,
-  RefreshControl,
-  TextInput,
   Dimensions,
+  FlatList,
   ImageBackground,
-} from 'react-native';
-import { Text, Icon } from '@rneui/themed';
-import { useTheme } from '../../context/ThemeContext';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import userService from '../../services/userService';
-import { api } from '../../services/AxiosService';
-import { User } from '../../types/user';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { MainStackParamList, AuthStackParamList } from '../../types/navigation'; // Import AuthStackParamList if needed for navigation type
-import { RouteProp } from '@react-navigation/native';
-import { getMediaUrl, DEFAULT_AVATAR } from '../../utils/imageUtils';
-import { LinearGradient } from 'expo-linear-gradient';
-import { debounce } from 'lodash';
-import ProfileAvatar from '../../components/Common/ProfileAvatar';
-import { router } from 'expo-router';
-
-// Define the RouteProp type even if optional
-type UserSearchScreenRouteProp = RouteProp<MainStackParamList, 'UserSearch'>;
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTheme } from "../../context/ThemeContext";
+import { api } from "../../services/AxiosService";
+import { User } from "../../types/user";
+import { DEFAULT_AVATAR, getMediaUrl } from "../../utils/imageUtils";
 
 // Define more generic props for reusability
 interface UserSearchScreenProps {
   // New props for customization
-  mode?: 'search' | 'selection';
+  mode?: "search" | "selection";
   onUserSelect?: (user: User) => void; // Callback for selection mode
   selectedUsers?: Set<string>; // Set of selected user IDs
   hideHeader?: boolean;
@@ -39,21 +32,21 @@ interface UserSearchScreenProps {
   fetchEndpoint?: string; // Optional endpoint override
 }
 
-const { width } = Dimensions.get('window');
+const { width } = Dimensions.get("window");
 const GRID_SPACING = 12;
 const NUM_COLUMNS = 2;
 const ITEM_SIZE = (width - (NUM_COLUMNS + 1) * GRID_SPACING) / NUM_COLUMNS;
 
 const UserSearchScreen = ({
-  mode = 'search',
+  mode = "search",
   onUserSelect,
   selectedUsers = new Set<string>(),
   hideHeader = false,
-  initialQuery = '',
-  fetchEndpoint = '/public/users', // Default endpoint
+  initialQuery = "",
+  fetchEndpoint = "/public/users", // Default endpoint
 }: UserSearchScreenProps) => {
   const { themeMode } = useTheme();
-  const isDark = themeMode === 'dark';
+  const isDark = themeMode === "dark";
   const insets = useSafeAreaInsets();
 
   const [users, setUsers] = useState<User[]>([]);
@@ -70,8 +63,8 @@ const UserSearchScreen = ({
         setError(null);
 
         // Use the provided endpoint or the default public one
-        const endpoint = fetchEndpoint || '/public/users';
-        const apiUrl = api.defaults.baseURL || 'http://10.0.0.151:3003/api';
+        const endpoint = fetchEndpoint || "/public/users";
+        const apiUrl = api.defaults.baseURL || "http://10.0.0.151:3003/api";
         // Use axios instance for consistency if possible, otherwise fetch
         // Assuming 'api' is configured axios instance
         const response = await api.get(endpoint, {
@@ -83,14 +76,14 @@ const UserSearchScreen = ({
 
         if (!Array.isArray(responseData)) {
           // Check the correct variable
-          throw new Error('Invalid response format');
+          throw new Error("Invalid response format");
         }
 
         // Map the response to User objects
         const allUsers: User[] = responseData.map(
           (userData: any): User => ({
             // Ensure return type is User
-            id: userData._id || userData.id || '', // Ensure id is always a string
+            id: userData._id || userData.id || "", // Ensure id is always a string
             username: userData.username,
             email: userData.email,
             name:
@@ -98,11 +91,11 @@ const UserSearchScreen = ({
                 ? `${userData.firstName} ${userData.lastName}`
                 : userData.username,
             profilePicture: userData.profilePicture || null, // Handle null profile picture
-            accountStatus: userData.accountStatus || 'active', // Default status
+            accountStatus: userData.accountStatus || "active", // Default status
             createdAt: userData.createdAt || new Date().toISOString(),
             updatedAt: userData.updatedAt || new Date().toISOString(),
             // Add other potential fields if needed by User type
-            bio: userData.bio || '',
+            bio: userData.bio || "",
             followersCount: userData.followersCount || 0,
             followingCount: userData.followingCount || 0,
             // isFollowing: userData.isFollowing || false, // Assuming User type includes this, otherwise remove
@@ -127,7 +120,7 @@ const UserSearchScreen = ({
         setUsers(allUsers); // Assuming API handles filtering if query is passed
       } catch (err) {
         console.error(`Error fetching users from ${fetchEndpoint}:`, err);
-        setError(err instanceof Error ? err.message : 'Failed to fetch users');
+        setError(err instanceof Error ? err.message : "Failed to fetch users");
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -157,12 +150,12 @@ const UserSearchScreen = ({
   };
 
   const handleUserPress = (user: User) => {
-    if (mode === 'selection' && onUserSelect) {
+    if (mode === "selection" && onUserSelect) {
       onUserSelect(user); // Call callback in selection mode
-    } else if (mode === 'search') {
+    } else if (mode === "search") {
       // Default navigation behavior for search mode
       router.push({
-        pathname: '/profile',
+        pathname: "/profile",
         params: {
           userId: user.id,
           username: user.username, // Add username parameter to ensure correct profile lookup
@@ -180,20 +173,20 @@ const UserSearchScreen = ({
       <TouchableOpacity
         style={[
           styles.userTile,
-          { backgroundColor: isDark ? '#1E1E1E' : '#F0F0F0' },
-          mode === 'selection' &&
+          { backgroundColor: isDark ? "#1E1E1E" : "#F0F0F0" },
+          mode === "selection" &&
             selectedUsers.has(item.id) &&
             styles.userTileSelected, // Add selected style
         ]}
         onPress={() => handleUserPress(item)}
       >
-        {mode === 'selection' && (
+        {mode === "selection" && (
           <View style={styles.selectionOverlay}>
             <Icon
               name={
                 selectedUsers.has(item.id)
-                  ? 'check-circle'
-                  : 'radio-button-unchecked'
+                  ? "check-circle"
+                  : "radio-button-unchecked"
               }
               type="material"
               color="#FFFFFF"
@@ -212,7 +205,7 @@ const UserSearchScreen = ({
           imageStyle={styles.userBackgroundImage}
         >
           <LinearGradient
-            colors={['transparent', 'rgba(0,0,0,0.7)']}
+            colors={["transparent", "rgba(0,0,0,0.7)"]}
             style={styles.userGradient}
           >
             <Text style={styles.username}>{item.username}</Text>
@@ -227,7 +220,7 @@ const UserSearchScreen = ({
       style={[
         styles.container,
         {
-          backgroundColor: isDark ? '#000000' : '#FFFFFF',
+          backgroundColor: isDark ? "#000000" : "#FFFFFF",
           paddingTop: hideHeader ? 0 : insets.top, // Adjust padding if header is hidden
         },
       ]}
@@ -236,7 +229,7 @@ const UserSearchScreen = ({
         <View
           style={[
             styles.header,
-            { borderBottomColor: isDark ? '#33333333' : '#EEEEEE' },
+            { borderBottomColor: isDark ? "#33333333" : "#EEEEEE" },
           ]}
         >
           <TouchableOpacity
@@ -246,14 +239,14 @@ const UserSearchScreen = ({
             <Icon
               name="arrow-left"
               type="material-community"
-              color={isDark ? '#FFFFFF' : '#000000'}
+              color={isDark ? "#FFFFFF" : "#000000"}
               size={24}
             />
           </TouchableOpacity>
           <Text
             style={[
               styles.headerTitle,
-              { color: isDark ? '#FFFFFF' : '#000000' },
+              { color: isDark ? "#FFFFFF" : "#000000" },
             ]}
           >
             User Search
@@ -265,36 +258,36 @@ const UserSearchScreen = ({
         style={[
           // Keep search bar always visible
           styles.searchContainer,
-          { backgroundColor: isDark ? '#1E1E1E' : '#F5F5F5' },
+          { backgroundColor: isDark ? "#1E1E1E" : "#F5F5F5" },
         ]}
       >
         <Icon
           name="search"
           type="material"
-          color={isDark ? '#FFFFFF80' : '#00000080'}
+          color={isDark ? "#FFFFFF80" : "#00000080"}
           size={20}
           containerStyle={styles.searchIcon}
         />
         <TextInput
           style={[
             styles.searchInput,
-            { color: isDark ? '#FFFFFF' : '#000000' },
+            { color: isDark ? "#FFFFFF" : "#000000" },
           ]}
           placeholder="Search users..."
-          placeholderTextColor={isDark ? '#FFFFFF80' : '#00000080'}
+          placeholderTextColor={isDark ? "#FFFFFF80" : "#00000080"}
           value={searchQuery}
           onChangeText={handleSearch}
           autoCapitalize="none"
         />
         {searchQuery.length > 0 && (
           <TouchableOpacity
-            onPress={() => handleSearch('')}
+            onPress={() => handleSearch("")}
             style={styles.clearButton}
           >
             <Icon
               name="close-circle"
               type="material-community"
-              color={isDark ? '#FFFFFF80' : '#00000080'}
+              color={isDark ? "#FFFFFF80" : "#00000080"}
               size={20}
             />
           </TouchableOpacity>
@@ -327,7 +320,7 @@ const UserSearchScreen = ({
             <RefreshControl
               refreshing={refreshing}
               onRefresh={handleRefresh}
-              tintColor={isDark ? '#FFFFFF' : '#000000'}
+              tintColor={isDark ? "#FFFFFF" : "#000000"}
             />
           }
           ListEmptyComponent={
@@ -335,12 +328,12 @@ const UserSearchScreen = ({
               <Text
                 style={[
                   styles.emptyText,
-                  { color: isDark ? '#FFFFFF' : '#000000' },
+                  { color: isDark ? "#FFFFFF" : "#000000" },
                 ]}
               >
                 {searchQuery
-                  ? 'No users found matching your search'
-                  : 'No users found'}
+                  ? "No users found matching your search"
+                  : "No users found"}
               </Text>
             </View>
           }
@@ -356,8 +349,8 @@ const styles = StyleSheet.create({
     // backgroundColor set dynamically
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
@@ -368,13 +361,13 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: '600',
-    fontFamily: 'Roobert-Medium',
+    fontWeight: "600",
+    fontFamily: "Roobert-Medium",
     // color set dynamically
   },
   searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     // backgroundColor set dynamically
     borderRadius: 8,
     marginHorizontal: 16,
@@ -387,9 +380,9 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    height: '100%',
+    height: "100%",
     fontSize: 16,
-    fontFamily: 'Roobert-Regular',
+    fontFamily: "Roobert-Regular",
     // color set dynamically
   },
   clearButton: {
@@ -403,81 +396,81 @@ const styles = StyleSheet.create({
     height: ITEM_SIZE,
     margin: GRID_SPACING / 2,
     borderRadius: 12,
-    overflow: 'hidden',
+    overflow: "hidden",
     // backgroundColor set dynamically
   },
   userBackground: {
-    width: '100%',
-    height: '100%',
-    justifyContent: 'flex-end',
+    width: "100%",
+    height: "100%",
+    justifyContent: "flex-end",
   },
   userBackgroundImage: {
-    resizeMode: 'cover',
+    resizeMode: "cover",
   },
   userGradient: {
     padding: 12,
-    height: '40%',
-    justifyContent: 'flex-end',
+    height: "40%",
+    justifyContent: "flex-end",
   },
   username: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     fontSize: 16,
-    fontWeight: '600',
-    fontFamily: 'Roobert-Medium',
-    textShadowColor: 'rgba(0, 0, 0, 0.75)',
+    fontWeight: "600",
+    fontFamily: "Roobert-Medium",
+    textShadowColor: "rgba(0, 0, 0, 0.75)",
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
   },
   loadingContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   errorContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     padding: 16,
   },
   errorText: {
-    color: '#FF4444',
+    color: "#FF4444",
     fontSize: 16,
-    textAlign: 'center',
+    textAlign: "center",
     marginBottom: 16,
   },
   retryButton: {
-    backgroundColor: '#0F62FE',
+    backgroundColor: "#0F62FE",
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 8,
   },
   retryText: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   emptyContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     padding: 16,
     height: 200,
   },
   emptyText: {
     fontSize: 16,
-    textAlign: 'center',
+    textAlign: "center",
     // color set dynamically
   },
   // Styles for selection mode
   userTileSelected: {
-    borderColor: '#0F62FE',
+    borderColor: "#0F62FE",
     borderWidth: 2,
   },
   selectionOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: "rgba(0, 0, 0, 0.3)",
+    justifyContent: "center",
+    alignItems: "center",
   },
   selectionIcon: {
     // Optional: Add background for better visibility

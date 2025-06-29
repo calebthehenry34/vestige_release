@@ -1,35 +1,36 @@
-import React, { useState, useCallback, useRef } from 'react';
-import NetInfo from '@react-native-community/netinfo';
+import NetInfo from "@react-native-community/netinfo";
+import { Icon } from "@rneui/themed";
+import { format } from "date-fns";
+import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
+import * as ImagePicker from "expo-image-picker";
+import { LinearGradient } from "expo-linear-gradient";
+import { router, useLocalSearchParams } from "expo-router";
+import React, { useCallback, useRef, useState } from "react";
 import {
-  View,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   ActivityIndicator,
   Alert,
-  Image,
   Dimensions,
-  NativeSyntheticEvent,
-  TextInputSelectionChangeEventData,
+  Image,
   Keyboard,
+  KeyboardAvoidingView,
   NativeScrollEvent,
-} from 'react-native';
-import { Text, Icon } from '@rneui/themed';
-import { useTheme } from '../context/ThemeContext';
-import { useAuth } from '../context/AuthContext';
-import { format } from 'date-fns';
-import { postService } from '../services/postService';
-import { MainStackScreenProps } from '../types/navigation';
-import * as ImagePicker from 'expo-image-picker';
-import { LinearGradient } from 'expo-linear-gradient';
-import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
-import { titleCase } from '../utils/textUtils';
-import { router, useLocalSearchParams } from 'expo-router';
+  NativeSyntheticEvent,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TextInputSelectionChangeEventData,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
+import { postService } from "../services/postService";
+import { MainStackScreenProps } from "../types/navigation";
+import { titleCase } from "../utils/textUtils";
 
-type Props = MainStackScreenProps<'LongFormPostCreator'>;
+type Props = MainStackScreenProps<"LongFormPostCreator">;
 
 const TITLE_WORD_LIMIT = 12;
 const TITLE_CHAR_LIMIT = 60;
@@ -37,35 +38,35 @@ const BODY_WORD_LIMIT = 2000;
 const IMAGE_ASPECT_RATIO = 4 / 5;
 
 enum Screen {
-  Content = 'content',
-  Cover = 'cover',
+  Content = "content",
+  Cover = "cover",
 }
 
 const LongFormPostCreatorScreen = () => {
   const { themeMode } = useTheme();
   const { user, isAuthenticated, accessToken } = useAuth();
-  const isDark = themeMode === 'dark';
+  const isDark = themeMode === "dark";
   const [currentScreen, setCurrentScreen] = useState<Screen>(Screen.Content);
   const scrollViewRef = useRef<ScrollView>(null);
   const textInputRef = useRef<TextInput>(null);
   const params = useLocalSearchParams();
   // Content screen state
   const [title, setTitle] = useState(
-    params?.initialTitle ? titleCase(params?.initialTitle) : ''
+    params?.initialTitle ? titleCase(params?.initialTitle) : ""
   );
-  const [richText, setRichText] = useState('');
+  const [richText, setRichText] = useState("");
   const [isPosting, setIsPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [wordCount, setWordCount] = useState(0);
   const [scrollOffset, setScrollOffset] = useState(0);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [screenHeight, setScreenHeight] = useState(
-    Dimensions.get('window').height
+    Dimensions.get("window").height
   );
 
   // Cover screen state
   const [coverImage, setCoverImage] = useState<string | null>(null);
-  const [location, setLocation] = useState('');
+  const [location, setLocation] = useState("");
 
   // Initialize richText from route params
   React.useEffect(() => {
@@ -82,25 +83,25 @@ const LongFormPostCreatorScreen = () => {
 
   React.useEffect(() => {
     const keyboardShow =
-      Platform.OS === 'ios'
-        ? Keyboard.addListener('keyboardWillShow', (e) => {
+      Platform.OS === "ios"
+        ? Keyboard.addListener("keyboardWillShow", (e) => {
             setKeyboardHeight(e.endCoordinates.height);
           })
-        : Keyboard.addListener('keyboardDidShow', (e) => {
+        : Keyboard.addListener("keyboardDidShow", (e) => {
             setKeyboardHeight(e.endCoordinates.height);
           });
 
     const keyboardHide =
-      Platform.OS === 'ios'
-        ? Keyboard.addListener('keyboardWillHide', () => {
+      Platform.OS === "ios"
+        ? Keyboard.addListener("keyboardWillHide", () => {
             setKeyboardHeight(0);
           })
-        : Keyboard.addListener('keyboardDidHide', () => {
+        : Keyboard.addListener("keyboardDidHide", () => {
             setKeyboardHeight(0);
           });
 
     const dimensionsChange = Dimensions.addEventListener(
-      'change',
+      "change",
       ({ window }) => {
         setScreenHeight(window.height);
       }
@@ -128,7 +129,7 @@ const LongFormPostCreatorScreen = () => {
           const lineHeight = 28;
           const linesBeforeSelection = richText
             .slice(0, selection.end)
-            .split('\n').length;
+            .split("\n").length;
           const approximateY = y + linesBeforeSelection * lineHeight;
           const visibleHeight = screenHeight - keyboardHeight - 100;
           const buffer = 150;
@@ -154,10 +155,10 @@ const LongFormPostCreatorScreen = () => {
 
   const pickImage = useCallback(async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
+    if (status !== "granted") {
       Alert.alert(
-        'Permission needed',
-        'Please grant permission to access your photos'
+        "Permission needed",
+        "Please grant permission to access your photos"
       );
       return;
     }
@@ -221,8 +222,8 @@ const LongFormPostCreatorScreen = () => {
         setCoverImage(manipResult.uri);
       }
     } catch (error) {
-      console.error('Failed to process image:', error);
-      Alert.alert('Error', 'Failed to process image. Please try again.');
+      console.error("Failed to process image:", error);
+      Alert.alert("Error", "Failed to process image. Please try again.");
     }
   }, []);
 
@@ -230,14 +231,14 @@ const LongFormPostCreatorScreen = () => {
     const titleWords = title.trim().split(/\s+/).length;
     if (titleWords > TITLE_WORD_LIMIT || title.length > TITLE_CHAR_LIMIT) {
       Alert.alert(
-        'Error',
+        "Error",
         `Title cannot be longer than ${TITLE_WORD_LIMIT} words or ${TITLE_CHAR_LIMIT} characters`
       );
       return;
     }
     if (wordCount > BODY_WORD_LIMIT) {
       Alert.alert(
-        'Error',
+        "Error",
         `Text cannot be longer than ${BODY_WORD_LIMIT} words`
       );
       return;
@@ -247,12 +248,12 @@ const LongFormPostCreatorScreen = () => {
 
   const handlePost = async () => {
     if (!coverImage) {
-      Alert.alert('Error', 'Please select a cover image');
+      Alert.alert("Error", "Please select a cover image");
       return;
     }
 
     if (!isAuthenticated || !accessToken) {
-      Alert.alert('Error', 'Please log in to create a post');
+      Alert.alert("Error", "Please log in to create a post");
       return;
     }
 
@@ -260,8 +261,8 @@ const LongFormPostCreatorScreen = () => {
       const netInfo = await NetInfo.fetch();
       if (!netInfo.isConnected) {
         Alert.alert(
-          'Error',
-          'No internet connection. Please check your network and try again.'
+          "Error",
+          "No internet connection. Please check your network and try again."
         );
         return;
       }
@@ -273,13 +274,13 @@ const LongFormPostCreatorScreen = () => {
 
       if (coverImage) {
         const imageUri =
-          Platform.OS === 'ios'
-            ? coverImage.replace('file://', '')
+          Platform.OS === "ios"
+            ? coverImage.replace("file://", "")
             : coverImage;
-        formData.append('media', {
+        formData.append("media", {
           uri: imageUri,
-          type: 'image/jpeg',
-          name: 'cover-image.jpg',
+          type: "image/jpeg",
+          name: "cover-image.jpg",
         } as any);
       }
 
@@ -288,32 +289,32 @@ const LongFormPostCreatorScreen = () => {
         body: richText.trim(),
         location: location.trim() || undefined,
       });
-      formData.append('content', contentJson);
+      formData.append("content", contentJson);
 
       const post = await postService.createMicroblogPreviewPost(formData);
-      console.log('Post created successfully');
+      console.log("Post created successfully");
       setError(null);
 
       // Navigate to Home with refresh param
       router.push(`/(app)/(stacks)/(tabs)?refresh=true`);
     } catch (error: any) {
-      console.error('Failed to create post:', error);
+      console.error("Failed to create post:", error);
 
-      let errorMessage = 'Failed to create post. Please try again.';
+      let errorMessage = "Failed to create post. Please try again.";
 
-      if (error.message?.includes('Network error')) {
+      if (error.message?.includes("Network error")) {
         errorMessage =
-          'Unable to connect to the server. Please check your connection and try again.';
+          "Unable to connect to the server. Please check your connection and try again.";
       } else if (error.response?.status === 401) {
-        errorMessage = 'Your session has expired. Please log in again.';
-      } else if (error.message?.includes('validation failed')) {
+        errorMessage = "Your session has expired. Please log in again.";
+      } else if (error.message?.includes("validation failed")) {
         errorMessage =
-          'Invalid post format. Please check your content and try again.';
+          "Invalid post format. Please check your content and try again.";
       } else if (error.message) {
         errorMessage = error.message;
       }
 
-      Alert.alert('Error', errorMessage);
+      Alert.alert("Error", errorMessage);
       setError(errorMessage);
     } finally {
       setIsPosting(false);
@@ -332,8 +333,8 @@ const LongFormPostCreatorScreen = () => {
     return (
       <KeyboardAvoidingView
         style={{ flex: 1, paddingTop: 34 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
       >
         <View style={styles.header}>
           <View style={styles.headerLeft}>
@@ -341,16 +342,16 @@ const LongFormPostCreatorScreen = () => {
               onPress={() => {
                 if (richText.trim() || title.trim()) {
                   Alert.alert(
-                    'Discard Post',
-                    'Are you sure you want to discard this post?',
+                    "Discard Post",
+                    "Are you sure you want to discard this post?",
                     [
                       {
-                        text: 'Keep Editing',
-                        style: 'cancel',
+                        text: "Keep Editing",
+                        style: "cancel",
                       },
                       {
-                        text: 'Discard',
-                        style: 'destructive',
+                        text: "Discard",
+                        style: "destructive",
                         onPress: () => router.back(),
                       },
                     ]
@@ -363,7 +364,7 @@ const LongFormPostCreatorScreen = () => {
               <Icon
                 name="close"
                 type="material-community"
-                color={isDark ? '#FFFFFF' : '#000000'}
+                color={isDark ? "#FFFFFF" : "#000000"}
                 size={24}
               />
             </TouchableOpacity>
@@ -397,7 +398,7 @@ const LongFormPostCreatorScreen = () => {
                 }
               }}
               placeholder="Title"
-              placeholderTextColor={isDark ? '#A3A3A3' : '#737373'}
+              placeholderTextColor={isDark ? "#A3A3A3" : "#737373"}
               style={styles.titleInput}
               multiline
               autoFocus
@@ -419,10 +420,10 @@ const LongFormPostCreatorScreen = () => {
                 );
               }}
               placeholder="Write your story..."
-              placeholderTextColor={isDark ? '#A3A3A3' : '#737373'}
+              placeholderTextColor={isDark ? "#A3A3A3" : "#737373"}
               style={[
                 styles.bodyInput,
-                { color: isDark ? '#FFFFFF' : '#000000' },
+                { color: isDark ? "#FFFFFF" : "#000000" },
               ]}
               multiline
               scrollEnabled={true}
@@ -439,7 +440,7 @@ const LongFormPostCreatorScreen = () => {
           <View
             style={[
               styles.wordCountContainer,
-              Platform.OS === 'ios'
+              Platform.OS === "ios"
                 ? styles.wordCountIOS
                 : styles.wordCountAndroid,
             ]}
@@ -454,7 +455,7 @@ const LongFormPostCreatorScreen = () => {
   };
 
   const renderCoverScreen = () => {
-    const screenWidth = Dimensions.get('window').width;
+    const screenWidth = Dimensions.get("window").width;
 
     return (
       <>
@@ -464,7 +465,7 @@ const LongFormPostCreatorScreen = () => {
               <Icon
                 name="arrow-left"
                 type="material-community"
-                color={isDark ? '#FFFFFF' : '#000000'}
+                color={isDark ? "#FFFFFF" : "#000000"}
                 size={24}
               />
             </TouchableOpacity>
@@ -495,7 +496,7 @@ const LongFormPostCreatorScreen = () => {
               <>
                 <Image source={{ uri: coverImage }} style={styles.coverImage} />
                 <LinearGradient
-                  colors={['transparent', 'rgba(0,0,0,0.7)']}
+                  colors={["transparent", "rgba(0,0,0,0.7)"]}
                   style={styles.gradient}
                 >
                   <Text style={styles.overlayTitle} numberOfLines={3}>
@@ -511,7 +512,7 @@ const LongFormPostCreatorScreen = () => {
                     )}
                     <Text style={styles.overlayDot}>•</Text>
                     <Text style={styles.overlayDate}>
-                      {format(new Date(), 'MMM d, yyyy')}
+                      {format(new Date(), "MMM d, yyyy")}
                     </Text>
                   </View>
                 </LinearGradient>
@@ -521,7 +522,7 @@ const LongFormPostCreatorScreen = () => {
                 <Icon
                   name="image-plus"
                   type="material-community"
-                  color={isDark ? '#FFFFFF' : '#000000'}
+                  color={isDark ? "#FFFFFF" : "#000000"}
                   size={35}
                 />
                 <Text style={styles.coverImagePlaceholderText}>
@@ -535,7 +536,7 @@ const LongFormPostCreatorScreen = () => {
             value={location}
             onChangeText={setLocation}
             placeholder="Add location (optional)"
-            placeholderTextColor={isDark ? '#A3A3A3' : '#737373'}
+            placeholderTextColor={isDark ? "#A3A3A3" : "#737373"}
             style={styles.locationInput}
           />
         </ScrollView>
@@ -561,69 +562,69 @@ const LongFormPostCreatorScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000000',
+    backgroundColor: "#000000",
   },
   contentContainer: {
     flex: 1,
-    position: 'relative',
+    position: "relative",
   },
   content: {
     flex: 1,
     padding: 16,
-    paddingBottom: Platform.OS === 'ios' ? 180 : 220,
+    paddingBottom: Platform.OS === "ios" ? 180 : 220,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#262626',
-    backgroundColor: '#000000',
+    borderBottomColor: "#262626",
+    backgroundColor: "#000000",
     zIndex: 2,
   },
   headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 16,
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: '600',
-    fontFamily: 'Roobert-Medium',
-    color: '#FFFFFF',
+    fontWeight: "600",
+    fontFamily: "Roobert-Medium",
+    color: "#FFFFFF",
   },
   titleInput: {
-    color: '#FFFFFF',
-    fontFamily: 'Roobert-Medium',
+    color: "#FFFFFF",
+    fontFamily: "Roobert-Medium",
     fontSize: 24,
-    fontWeight: '600',
+    fontWeight: "600",
     marginBottom: 8,
-    textAlignVertical: 'top',
+    textAlignVertical: "top",
   },
   bodyInput: {
-    fontFamily: 'Roobert-Regular',
+    fontFamily: "Roobert-Regular",
     fontSize: 18,
     lineHeight: 28,
-    textAlignVertical: 'top',
+    textAlignVertical: "top",
     marginTop: 16,
     padding: 0,
   },
   limitText: {
-    color: '#A3A3A3',
-    fontFamily: 'Roobert-Regular',
+    color: "#A3A3A3",
+    fontFamily: "Roobert-Regular",
     fontSize: 12,
     marginBottom: 16,
   },
   wordCountContainer: {
-    position: 'absolute',
+    position: "absolute",
     left: 0,
     right: 0,
-    backgroundColor: '#000000',
+    backgroundColor: "#000000",
     paddingVertical: 8,
     borderTopWidth: 1,
-    borderTopColor: '#262626',
-    alignItems: 'center',
+    borderTopColor: "#262626",
+    alignItems: "center",
     zIndex: 1,
   },
   wordCountIOS: {
@@ -633,36 +634,36 @@ const styles = StyleSheet.create({
     bottom: 48,
   },
   wordCountText: {
-    color: '#A3A3A3',
-    fontFamily: 'Roobert-Regular',
+    color: "#A3A3A3",
+    fontFamily: "Roobert-Regular",
     fontSize: 12,
   },
   nextButton: {
-    backgroundColor: '#0F62FE',
+    backgroundColor: "#0F62FE",
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
     minWidth: 80,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   nextButtonText: {
-    color: '#FFFFFF',
-    fontFamily: 'Roobert-Medium',
+    color: "#FFFFFF",
+    fontFamily: "Roobert-Medium",
     fontSize: 16,
   },
   postButton: {
-    backgroundColor: '#0F62FE',
+    backgroundColor: "#0F62FE",
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
     minWidth: 80,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   postButtonText: {
-    color: '#FFFFFF',
-    fontFamily: 'Roobert-Medium',
+    color: "#FFFFFF",
+    fontFamily: "Roobert-Medium",
     fontSize: 16,
   },
   disabledButton: {
@@ -670,87 +671,87 @@ const styles = StyleSheet.create({
   },
   errorContainer: {
     padding: 16,
-    backgroundColor: '#FF3B30',
+    backgroundColor: "#FF3B30",
     marginHorizontal: 16,
     marginBottom: 16,
     borderRadius: 8,
   },
   errorText: {
-    color: '#FFFFFF',
-    fontFamily: 'Roobert-Regular',
+    color: "#FFFFFF",
+    fontFamily: "Roobert-Regular",
     fontSize: 14,
   },
   coverImageContainer: {
-    width: '100%',
-    backgroundColor: '#262626',
+    width: "100%",
+    backgroundColor: "#262626",
     borderRadius: 8,
-    overflow: 'hidden',
+    overflow: "hidden",
     marginBottom: 16,
   },
   coverImage: {
-    width: '100%',
+    width: "100%",
     aspectRatio: 4 / 5,
-    resizeMode: 'cover',
+    resizeMode: "cover",
   },
   coverImagePlaceholder: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     minHeight: 200,
   },
   coverImagePlaceholderText: {
-    color: '#A3A3A3',
-    fontFamily: 'Roobert-Regular',
+    color: "#A3A3A3",
+    fontFamily: "Roobert-Regular",
     fontSize: 16,
     marginTop: 8,
   },
   gradient: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 0,
     left: 0,
     right: 0,
     height: 180,
     padding: 16,
-    justifyContent: 'flex-end',
+    justifyContent: "flex-end",
   },
   overlayTitle: {
-    color: '#FFFFFF',
-    fontFamily: 'Roobert-Medium',
+    color: "#FFFFFF",
+    fontFamily: "Roobert-Medium",
     fontSize: 40,
-    fontWeight: '600',
+    fontWeight: "600",
     marginBottom: 8,
-    flexWrap: 'wrap',
+    flexWrap: "wrap",
     lineHeight: 48,
   },
   overlayUserInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   overlayUsername: {
-    color: '#FFFFFF',
-    fontFamily: 'Roobert-Regular',
+    color: "#FFFFFF",
+    fontFamily: "Roobert-Regular",
     fontSize: 14,
   },
   overlayDot: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     marginHorizontal: 4,
   },
   overlayLocation: {
-    color: '#FFFFFF',
-    fontFamily: 'Roobert-Regular',
+    color: "#FFFFFF",
+    fontFamily: "Roobert-Regular",
     fontSize: 14,
   },
   overlayDate: {
-    color: '#FFFFFF',
-    fontFamily: 'Roobert-Regular',
+    color: "#FFFFFF",
+    fontFamily: "Roobert-Regular",
     fontSize: 14,
   },
   locationInput: {
-    color: '#FFFFFF',
-    fontFamily: 'Roobert-Regular',
+    color: "#FFFFFF",
+    fontFamily: "Roobert-Regular",
     fontSize: 16,
     padding: 12,
-    backgroundColor: '#262626',
+    backgroundColor: "#262626",
     borderRadius: 8,
   },
 });

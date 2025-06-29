@@ -1,40 +1,31 @@
+import { Ionicons } from "@expo/vector-icons";
+import BottomSheet, { BottomSheetFlatList } from "@gorhom/bottom-sheet";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import * as MediaLibrary from "expo-media-library";
+import { router } from "expo-router";
 import React, {
-  useState,
-  useEffect,
   useCallback,
+  useEffect,
   useMemo,
   useRef,
-} from 'react';
+  useState,
+} from "react";
+
 import {
-  View,
-  StyleSheet,
-  Modal,
-  TouchableOpacity,
-  Image,
-  Platform,
-  Dimensions,
   ActivityIndicator,
-} from 'react-native';
-import { Text } from '@rneui/themed';
-import * as MediaLibrary from 'expo-media-library';
-import { Ionicons } from '@expo/vector-icons';
-import BottomSheet, { BottomSheetFlatList } from '@gorhom/bottom-sheet';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { ErrorBoundary } from 'react-error-boundary';
-import {
-  useAnimatedStyle,
-  withSpring,
-  useSharedValue,
-  interpolate,
-} from 'react-native-reanimated';
-import postService from '../../services/postService';
-import type { Post } from '../../types/post';
-import type { Asset, AssetRef } from 'expo-media-library';
-import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+  Dimensions,
+  Image,
+  Modal,
+  Platform,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { SafeAreaView } from "react-native-safe-area-context";
+import type { Post } from "../../types/post";
 
 type RootStackParamList = {
   PostEdit: {
@@ -59,11 +50,6 @@ interface GetAssetsResult {
   endCursor: string | null;
   hasNextPage: boolean;
   totalCount: number;
-}
-
-interface AssetInfo extends MediaLibrary.Asset {
-  localUri?: string;
-  uri: string;
 }
 
 interface NextButtonProps {
@@ -95,7 +81,7 @@ export const NextButton: React.FC<NextButtonProps> = ({
   );
 };
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 const THUMB_SIZE = SCREEN_WIDTH / 4;
 
 const ASPECT_RATIOS = {
@@ -144,72 +130,54 @@ const PostCreatorContent: React.FC<PostCreatorProps> = ({
   const [hasNextPage, setHasNextPage] = useState(true);
   const [endCursor, setEndCursor] = useState<string | null>(null);
   const [assetUris, setAssetUris] = useState<Record<string, string>>({});
-  const [loadingAssets, setLoadingAssets] = useState<Set<string>>(new Set());
-  const [visibleAssets, setVisibleAssets] = useState<Set<string>>(new Set());
+
   const [isCropping, setIsCropping] = useState(false);
-  const [aspectRatio, setAspectRatio] = useState<AspectRatio>('PORTRAIT');
+  const [aspectRatio, setAspectRatio] = useState<AspectRatio>("PORTRAIT");
   const [previewLoading, setPreviewLoading] = useState(false);
   const bottomSheetRef = useRef<BottomSheet>(null);
-  const snapPoints = useMemo(() => ['25%', SCREEN_HEIGHT - 100], []);
-  const abortControllerRef = useRef<AbortController>();
+  const snapPoints = useMemo(() => ["25%", SCREEN_HEIGHT - 100], []);
+  const abortControllerRef = useRef<AbortController>(new AbortController());
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const insets = useSafeAreaInsets();
-
-  const safeAreaHeight = Math.max(insets.top - 10, 0); // Reduce safe area height by 10
-
-  const animationConfigs = useMemo(
-    () => ({
-      duration: 250,
-      dampingRatio: 1,
-      mass: 1,
-      stiffness: 300,
-      restDisplacementThreshold: 0.01,
-      restSpeedThreshold: 2,
-      velocity: 1,
-    }),
-    []
-  );
-
   const getCameraRollAlbum = useCallback(async () => {
     try {
       const albums = await MediaLibrary.getAlbumsAsync();
       const cameraRoll = albums.find(
         (album) =>
-          album.title === 'Camera Roll' ||
-          album.title === 'All Photos' ||
-          album.title === 'Recent' ||
-          album.title === 'Recents'
+          album.title === "Camera Roll" ||
+          album.title === "All Photos" ||
+          album.title === "Recent" ||
+          album.title === "Recents"
       );
       return cameraRoll;
     } catch (err) {
-      console.error('Error getting camera roll album:', err);
+      console.error("Error getting camera roll album:", err);
       return null;
     }
   }, []);
 
   const requestPermissions = useCallback(async () => {
     try {
-      console.log('Requesting MediaLibrary permissions...');
+      console.log("Requesting MediaLibrary permissions...");
       const { status, canAskAgain } =
         await MediaLibrary.requestPermissionsAsync();
-      console.log('Permission status:', status, 'Can ask again:', canAskAgain);
+      console.log("Permission status:", status, "Can ask again:", canAskAgain);
 
-      if (status !== 'granted' && canAskAgain) {
-        console.log('Permission not granted, requesting again...');
+      if (status !== "granted" && canAskAgain) {
+        console.log("Permission not granted, requesting again...");
         const { status: newStatus } =
           await MediaLibrary.requestPermissionsAsync();
-        console.log('New permission status:', newStatus);
-        const isGranted = newStatus === 'granted';
+        console.log("New permission status:", newStatus);
+        const isGranted = newStatus === "granted";
         setHasPermission(isGranted);
         return isGranted;
       }
 
-      const isGranted = status === 'granted';
+      const isGranted = status === "granted";
       setHasPermission(isGranted);
       return isGranted;
     } catch (err) {
-      console.error('Error requesting permissions:', err);
+      console.error("Error requesting permissions:", err);
       return false;
     }
   }, []);
@@ -224,7 +192,7 @@ const PostCreatorContent: React.FC<PostCreatorProps> = ({
           [asset.id]: asset.uri,
         }));
       } catch (err) {
-        console.error('Error getting asset info:', err);
+        console.error("Error getting asset info:", err);
       }
     },
     [assetUris]
@@ -252,7 +220,7 @@ const PostCreatorContent: React.FC<PostCreatorProps> = ({
         const after: string | null = endCursor || null;
         const albumId: string | null = cameraRoll?.id || null;
 
-        console.log('Getting assets with params:', {
+        console.log("Getting assets with params:", {
           first: loadMore ? LOAD_MORE_COUNT : INITIAL_LOAD_COUNT,
           mediaType: MediaLibrary.MediaType.photo,
           sortBy: [MediaLibrary.SortBy.creationTime],
@@ -264,7 +232,7 @@ const PostCreatorContent: React.FC<PostCreatorProps> = ({
           sortBy: [MediaLibrary.SortBy.creationTime],
         })) as GetAssetsResult;
 
-        console.log('Got assets result:', {
+        console.log("Got assets result:", {
           totalCount: result.totalCount,
           assetsLength: result.assets.length,
           firstAssetUri: result.assets[0]?.uri,
@@ -286,8 +254,8 @@ const PostCreatorContent: React.FC<PostCreatorProps> = ({
         setEndCursor(result.endCursor);
         setHasNextPage(result.hasNextPage);
       } catch (err) {
-        console.error('Error loading assets:', err);
-        setError('Failed to load photos');
+        console.error("Error loading assets:", err);
+        setError("Failed to load photos");
       } finally {
         if (loadMore) {
           setLoadingMore(false);
@@ -319,7 +287,7 @@ const PostCreatorContent: React.FC<PostCreatorProps> = ({
           await loadAssets();
         }
       } catch (error) {
-        console.error('Error initializing:', error);
+        console.error("Error initializing:", error);
       }
     };
 
@@ -347,11 +315,11 @@ const PostCreatorContent: React.FC<PostCreatorProps> = ({
 
       const imageUri = assetUris[selectedAsset.id] || selectedAsset.uri;
       if (!imageUri) {
-        throw new Error('Failed to get image URI');
+        throw new Error("Failed to get image URI");
       }
 
       router.push({
-        pathName: '/post-edit',
+        pathName: "/post-edit",
         params: {
           imageUri,
           aspectRatio: ASPECT_RATIOS[aspectRatio],
@@ -362,26 +330,16 @@ const PostCreatorContent: React.FC<PostCreatorProps> = ({
           },
         },
       });
-      // Navigate to next screen with selected image data
-      // navigation.navigate('PostEdit', {
-      //   imageUri,
-      //   aspectRatio: ASPECT_RATIOS[aspectRatio],
-      //   metadata: {
-      //     width: selectedAsset.width,
-      //     height: selectedAsset.height,
-      //     creationTime: selectedAsset.creationTime,
-      //   }
-      // });
 
       // Close the modal after navigation
       onClose();
     } catch (error) {
-      console.error('Error proceeding to next step:', error);
-      setError('Failed to proceed to next step');
+      console.error("Error proceeding to next step:", error);
+      setError("Failed to proceed to next step");
     } finally {
       setLoading(false);
     }
-  }, [selectedAsset, assetUris, aspectRatio, navigation, onClose]);
+  }, [selectedAsset, assetUris, aspectRatio, onClose]);
 
   const handleViewableItemsChanged = useCallback(
     ({ viewableItems }: { viewableItems: any[] }) => {
@@ -403,47 +361,6 @@ const PostCreatorContent: React.FC<PostCreatorProps> = ({
     []
   );
 
-  const renderAsset = useMemo(
-    () =>
-      ({ item }: { item: MediaLibrary.Asset }) => {
-        const isSelected = selectedAsset?.id === item.id;
-
-        return (
-          <TouchableOpacity
-            onPress={() => handleAssetPress(item)}
-            style={[styles.thumb, isSelected && styles.selectedThumb]}
-          >
-            <Image
-              source={{ uri: assetUris[item.id] || item.uri }}
-              style={styles.thumbImage}
-              resizeMode="cover"
-              onError={() => {
-                if (!assetUris[item.id]) {
-                  loadAssetInfo(item);
-                }
-              }}
-            />
-          </TouchableOpacity>
-        );
-      },
-    [selectedAsset?.id, assetUris, handleAssetPress, loadAssetInfo]
-  );
-
-  const handleEndReached = useCallback(() => {
-    if (!loadingMore && hasNextPage) {
-      loadAssets(true);
-    }
-  }, [loadingMore, hasNextPage, loadAssets]);
-
-  const renderFooter = useMemo(() => {
-    if (!loadingMore) return null;
-    return (
-      <View style={styles.footerLoader}>
-        <ActivityIndicator color="#fff" />
-      </View>
-    );
-  }, [loadingMore]);
-
   return (
     <Modal
       visible={isVisible}
@@ -457,7 +374,7 @@ const PostCreatorContent: React.FC<PostCreatorProps> = ({
           styles.container,
           { marginTop: -70 }, // Adjust this value to reduce safe area height
         ]}
-        edges={['top']}
+        edges={["top"]}
       >
         <View style={styles.header}>
           <View style={styles.headerLeft}>
@@ -511,15 +428,15 @@ const PostCreatorContent: React.FC<PostCreatorProps> = ({
                     onLoadEnd={() => setPreviewLoading(false)}
                     onError={() => {
                       setPreviewLoading(false);
-                      setError('Failed to load preview image');
+                      setError("Failed to load preview image");
                     }}
                   />
                   {isCropping && (
                     <View style={styles.cropGrid}>
-                      <View style={[styles.cropGridRow, { top: '33%' }]} />
-                      <View style={[styles.cropGridRow, { top: '66%' }]} />
-                      <View style={[styles.cropGridCol, { left: '33%' }]} />
-                      <View style={[styles.cropGridCol, { left: '66%' }]} />
+                      <View style={[styles.cropGridRow, { top: "33%" }]} />
+                      <View style={[styles.cropGridRow, { top: "66%" }]} />
+                      <View style={[styles.cropGridCol, { left: "33%" }]} />
+                      <View style={[styles.cropGridCol, { left: "66%" }]} />
                     </View>
                   )}
                   {(previewLoading || !assetUris[selectedAsset.id]) && (
@@ -650,184 +567,185 @@ const PostCreatorContent: React.FC<PostCreatorProps> = ({
 
 const PostCreator: React.FC<PostCreatorProps> = (props) => {
   return (
-    <ErrorBoundary
-      fallback={
-        <Text style={styles.errorText}>
-          We're having trouble loading your camera roll.
-        </Text>
-      }
-    >
-      <PostCreatorContent {...props} />
-    </ErrorBoundary>
+    <PostCreatorContent {...props} />
+    // <ErrorBoundary
+    //   fallback={
+    //     <Text style={styles.errorText}>
+    //       We're having trouble loading your camera roll.
+    //     </Text>
+    //   }
+    // >
+    //   <PostCreatorContent {...props} />
+    // </ErrorBoundary>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: "#000",
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 20,
-    paddingTop: Platform.OS === 'ios' ? 60 : 20,
+    paddingTop: Platform.OS === "ios" ? 60 : 20,
     paddingBottom: 20,
-    backgroundColor: '#000',
+    backgroundColor: "#000",
   },
   headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   headerTitle: {
     fontSize: 24,
-    fontWeight: '600',
-    color: '#fff',
+    fontWeight: "600",
+    color: "#fff",
     marginLeft: 8,
   },
   backButton: {
     width: 40,
     height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   nextButton: {
     paddingVertical: 8,
     paddingHorizontal: 16,
-    backgroundColor: '#ae52e3',
+    backgroundColor: "#ae52e3",
     borderRadius: 20,
     minWidth: 80,
-    alignItems: 'center',
+    alignItems: "center",
   },
   nextButtonText: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   previewContainer: {
     width: SCREEN_WIDTH,
     height: SCREEN_HEIGHT * 0.55,
-    backgroundColor: '#111',
-    overflow: 'hidden',
+    backgroundColor: "#111",
+    overflow: "hidden",
   },
   actionMenu: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingHorizontal: 12,
     paddingVertical: 8,
-    backgroundColor: '#000',
+    backgroundColor: "#000",
     borderTopWidth: 1,
     borderBottomWidth: 1,
-    borderColor: '#222',
+    borderColor: "#222",
   },
   menuLeft: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 8,
   },
   menuButton: {
-    backgroundColor: '#222',
+    backgroundColor: "#222",
     borderRadius: 8,
     padding: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 4,
   },
   menuButtonText: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 12,
-    fontWeight: '500',
+    fontWeight: "500",
   },
   menuButtonActive: {
-    backgroundColor: '#ae52e3',
+    backgroundColor: "#ae52e3",
   },
   exifInfo: {
-    backgroundColor: '#222',
+    backgroundColor: "#222",
     borderRadius: 8,
     padding: 8,
-    maxWidth: '50%',
+    maxWidth: "50%",
   },
   exifText: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 12,
   },
   previewWrapper: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   previewImageWrapper: {
-    width: '100%',
-    position: 'relative',
-    backgroundColor: '#000',
-    justifyContent: 'center',
-    alignItems: 'center',
+    width: "100%",
+    position: "relative",
+    backgroundColor: "#000",
+    justifyContent: "center",
+    alignItems: "center",
   },
   preview: {
-    width: '100%',
-    height: '100%',
-    backgroundColor: '#000',
+    width: "100%",
+    height: "100%",
+    backgroundColor: "#000",
   },
   aspectRatioSelector: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 20,
     left: 0,
     right: 0,
-    flexDirection: 'row',
-    justifyContent: 'center',
+    flexDirection: "row",
+    justifyContent: "center",
     gap: 8,
     zIndex: 2,
   },
   aspectRatioButton: {
-    backgroundColor: '#222',
+    backgroundColor: "#222",
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
   },
   aspectRatioButtonActive: {
-    backgroundColor: '#ae52e3',
+    backgroundColor: "#ae52e3",
   },
   aspectRatioText: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 12,
-    fontWeight: '500',
+    fontWeight: "500",
   },
   cropGrid: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
   },
   cropGridRow: {
-    position: 'absolute',
-    width: '100%',
+    position: "absolute",
+    width: "100%",
     height: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
-    shadowColor: '#000',
+    backgroundColor: "rgba(255, 255, 255, 0.8)",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.3,
     shadowRadius: 1,
   },
   cropGridCol: {
-    position: 'absolute',
+    position: "absolute",
     top: 0,
     bottom: 0,
     width: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
-    shadowColor: '#000',
+    backgroundColor: "rgba(255, 255, 255, 0.8)",
+    shadowColor: "#000",
     shadowOffset: { width: 1, height: 0 },
     shadowOpacity: 0.3,
     shadowRadius: 1,
   },
   previewOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "rgba(0, 0, 0, 0.3)",
+    alignItems: "center",
+    justifyContent: "center",
   },
   bottomSheet: {
     flex: 1,
-    backgroundColor: '#111',
-    shadowColor: '#000',
+    backgroundColor: "#111",
+    shadowColor: "#000",
     shadowOffset: {
       width: 0,
       height: -4,
@@ -837,25 +755,25 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   bottomSheetBackground: {
-    backgroundColor: '#111',
+    backgroundColor: "#111",
   },
   bottomSheetIndicator: {
-    backgroundColor: '#666',
+    backgroundColor: "#666",
     width: 40,
   },
   bottomSheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#222',
+    borderBottomColor: "#222",
     minHeight: 60,
   },
   bottomSheetTitle: {
     fontSize: 16,
-    fontWeight: '600',
-    color: '#fff',
+    fontWeight: "600",
+    color: "#fff",
   },
   assetList: {
     paddingHorizontal: 4,
@@ -870,55 +788,55 @@ const styles = StyleSheet.create({
   },
   selectedThumb: {
     borderWidth: 2,
-    borderColor: '#ae52e3',
+    borderColor: "#ae52e3",
   },
   thumbImage: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
   },
   footerLoader: {
     paddingVertical: 16,
-    alignItems: 'center',
+    alignItems: "center",
   },
   errorContainer: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: '#FF0000',
+    backgroundColor: "#FF0000",
     padding: 16,
   },
   errorText: {
-    color: '#fff',
-    textAlign: 'center',
+    color: "#fff",
+    textAlign: "center",
   },
   centerContent: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     paddingTop: 20,
   },
   loadingText: {
-    color: '#fff',
+    color: "#fff",
     marginTop: 12,
     fontSize: 16,
   },
   noPhotosText: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 16,
   },
   button: {
     paddingVertical: 8,
     paddingHorizontal: 16,
-    backgroundColor: '#ae52e3',
+    backgroundColor: "#ae52e3",
     borderRadius: 20,
     minWidth: 80,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'absolute',
-    top: Platform.OS === 'ios' ? 60 : 20,
+    alignItems: "center",
+    justifyContent: "center",
+    position: "absolute",
+    top: Platform.OS === "ios" ? 60 : 20,
     right: 20,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: {
       width: 0,
       height: 2,
@@ -928,9 +846,9 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   text: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
   },
 });
 

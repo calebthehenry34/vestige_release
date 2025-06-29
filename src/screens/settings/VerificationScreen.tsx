@@ -1,17 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import LoadingSpinner from '@/src/components/Common/LoadingSpinner.native';
+import { Icon, Input } from '@rneui/themed';
+import React, { useEffect, useState } from 'react';
 import {
-  View,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
   ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
-import { Text, Icon, Input } from '@rneui/themed';
 import { useTheme } from '../../context/ThemeContext';
 import settingsService from '../../services/settingsService';
-import LoadingSpinner from '../../components/Common/LoadingSpinner';
-import { showMessage } from 'react-native-flash-message';
+
 import * as ImagePicker from 'expo-image-picker';
+import { showMessage } from 'react-native-flash-message';
 
 interface VerificationStatus {
   status: 'unverified' | 'pending' | 'verified' | 'rejected';
@@ -218,7 +220,7 @@ const VerificationScreen = () => {
       <View style={styles.statusContainer}>
         <Icon
           name={icon}
-          type="material-community"
+          type='material-community'
           size={24}
           color={color}
           style={styles.statusIcon}
@@ -253,7 +255,7 @@ const VerificationScreen = () => {
         {status.status === 'unverified' && (
           <>
             <Input
-              placeholder="Full Name"
+              placeholder='Full Name'
               value={formData.fullName}
               onChangeText={(text) =>
                 setFormData({ ...formData, fullName: text })
@@ -264,7 +266,7 @@ const VerificationScreen = () => {
             />
 
             <Input
-              placeholder="Category (e.g., Public Figure, Business)"
+              placeholder='Category (e.g., Public Figure, Business)'
               value={formData.category}
               onChangeText={(text) =>
                 setFormData({ ...formData, category: text })
@@ -280,7 +282,7 @@ const VerificationScreen = () => {
             >
               <Icon
                 name={formData.document ? 'check' : 'upload'}
-                type="material-community"
+                type='material-community'
                 size={20}
                 color={isDark ? '#F4F4F5' : '#262626'}
               />
@@ -297,7 +299,7 @@ const VerificationScreen = () => {
               disabled={submitting}
             >
               {submitting ? (
-                <ActivityIndicator color="#FFFFFF" />
+                <ActivityIndicator color='#FFFFFF' />
               ) : (
                 <Text style={styles.submitText}>Submit Request</Text>
               )}

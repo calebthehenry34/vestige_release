@@ -1,39 +1,40 @@
-import React from 'react';
+import { Icon } from "@rneui/themed";
+import { format } from "date-fns";
+import * as ImagePicker from "expo-image-picker";
+import { router, useLocalSearchParams } from "expo-router";
+import React from "react";
 import {
-  View,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   ActivityIndicator,
   Alert,
   Image,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
   StatusBar,
-} from 'react-native';
-import { Text, Icon } from '@rneui/themed';
-import { useTheme } from '../context/ThemeContext';
-import { useAuth } from '../context/AuthContext';
-import { format } from 'date-fns';
-import { postService } from '../services/postService';
-import * as ImagePicker from 'expo-image-picker';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { validateVideoUrl } from '../utils/videoUtils';
-import { router, useLocalSearchParams } from 'expo-router';
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
+import { postService } from "../services/postService";
+import { validateVideoUrl } from "../utils/videoUtils";
 
 function WatchVideoCreatorScreen() {
   const { themeMode } = useTheme();
   const params = useLocalSearchParams();
   const { user, isAuthenticated, accessToken } = useAuth();
-  const isDark = themeMode === 'dark';
-  const [title, setTitle] = React.useState('');
+  const isDark = themeMode === "dark";
+  const [title, setTitle] = React.useState("");
   const [videoUrl, setVideoUrl] = React.useState<string | null>(null);
   const [isLoadingTitle, setIsLoadingTitle] = React.useState(false);
   const [thumbnailUri, setThumbnailUri] = React.useState<string | null>(null);
   const [isPosting, setIsPosting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [videoType, setVideoType] = React.useState<'upload' | 'link'>('link');
+  const [videoType, setVideoType] = React.useState<"upload" | "link">("link");
   const [videoDimensions, setVideoDimensions] = React.useState<{
     width: number;
     height: number;
@@ -42,7 +43,7 @@ function WatchVideoCreatorScreen() {
 
   React.useEffect(() => {
     const videoUri = params?.videoUri;
-    if (typeof videoUri === 'string') {
+    if (typeof videoUri === "string") {
       setVideoUrl(videoUri);
     } else {
       setVideoUrl(null);
@@ -56,13 +57,13 @@ function WatchVideoCreatorScreen() {
         const trimmedUrl = url.trim();
         let normalizedUrl = trimmedUrl;
 
-        normalizedUrl = normalizedUrl.replace('m.youtube.com', 'youtube.com');
+        normalizedUrl = normalizedUrl.replace("m.youtube.com", "youtube.com");
         normalizedUrl = normalizedUrl.replace(
-          'youtu.be/',
-          'youtube.com/watch?v='
+          "youtu.be/",
+          "youtube.com/watch?v="
         );
 
-        if (!normalizedUrl.startsWith('http')) {
+        if (!normalizedUrl.startsWith("http")) {
           normalizedUrl = `https://${normalizedUrl}`;
         }
 
@@ -70,12 +71,12 @@ function WatchVideoCreatorScreen() {
           /(?:youtube\.com\/(?:.*?[?&]v=|embed\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i
         );
 
-        if (!match || typeof match[1] !== 'string') {
+        if (!match || typeof match[1] !== "string") {
           return null;
         }
         return match[1];
       } catch (error) {
-        console.error('Error parsing YouTube URL:', error);
+        console.error("Error parsing YouTube URL:", error);
         return null;
       }
     },
@@ -87,18 +88,18 @@ function WatchVideoCreatorScreen() {
       if (!url) return null;
       try {
         const trimmedUrl = url.trim();
-        const normalizedUrl = trimmedUrl.startsWith('http')
+        const normalizedUrl = trimmedUrl.startsWith("http")
           ? trimmedUrl
           : `https://${trimmedUrl}`;
 
         const match = normalizedUrl.match(/vimeo\.com\/(\d+)/);
 
-        if (!match || typeof match[1] !== 'string') {
+        if (!match || typeof match[1] !== "string") {
           return null;
         }
         return match[1];
       } catch (error) {
-        console.error('Error parsing Vimeo URL:', error);
+        console.error("Error parsing Vimeo URL:", error);
         return null;
       }
     },
@@ -109,26 +110,26 @@ function WatchVideoCreatorScreen() {
     async (url: string | null): Promise<string | null> => {
       if (!url) return null;
       try {
-        if (url.includes('youtube')) {
+        if (url.includes("youtube")) {
           const videoId = getYouTubeVideoId(url);
           if (!videoId) return null;
 
           // Try maxresdefault first
           const maxThumbnail = `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
           try {
-            const response = await fetch(maxThumbnail, { method: 'HEAD' });
+            const response = await fetch(maxThumbnail, { method: "HEAD" });
             if (response.ok) {
               return maxThumbnail;
             }
           } catch (error) {
             console.log(
-              'Failed to get maxresdefault thumbnail, trying hqdefault'
+              "Failed to get maxresdefault thumbnail, trying hqdefault"
             );
           }
 
           // Fallback to hqdefault
           return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
-        } else if (url.includes('vimeo')) {
+        } else if (url.includes("vimeo")) {
           const videoId = getVimeoVideoId(url);
           if (!videoId) return null;
 
@@ -146,14 +147,14 @@ function WatchVideoCreatorScreen() {
             }
           } catch (error) {
             console.log(
-              'Failed to get Vimeo thumbnail from API, trying fallback service'
+              "Failed to get Vimeo thumbnail from API, trying fallback service"
             );
           }
 
           return `https://vumbnail.com/${videoId}.jpg`;
         }
       } catch (error) {
-        console.error('Error getting video thumbnail:', error);
+        console.error("Error getting video thumbnail:", error);
       }
       return null;
     },
@@ -165,7 +166,7 @@ function WatchVideoCreatorScreen() {
       if (!url) return;
       setIsLoadingTitle(true);
       try {
-        if (url.includes('youtube')) {
+        if (url.includes("youtube")) {
           const videoId = getYouTubeVideoId(url);
           if (!videoId) return;
 
@@ -176,7 +177,7 @@ function WatchVideoCreatorScreen() {
           if (data.title) {
             setTitle(data.title);
           }
-        } else if (url.includes('vimeo')) {
+        } else if (url.includes("vimeo")) {
           const videoId = getVimeoVideoId(url);
           if (!videoId) return;
 
@@ -189,7 +190,7 @@ function WatchVideoCreatorScreen() {
           }
         }
       } catch (error) {
-        console.error('Failed to fetch video title:', error);
+        console.error("Failed to fetch video title:", error);
       } finally {
         setIsLoadingTitle(false);
       }
@@ -200,7 +201,7 @@ function WatchVideoCreatorScreen() {
   React.useEffect(() => {
     let timeoutId: ReturnType<typeof setTimeout>;
 
-    if (videoType === 'link' && videoUrl?.trim()) {
+    if (videoType === "link" && videoUrl?.trim()) {
       timeoutId = setTimeout(async () => {
         try {
           setIsLoadingThumbnail(true);
@@ -211,9 +212,9 @@ function WatchVideoCreatorScreen() {
 
           // Set loading to false and clear thumbnail if not a valid video URL
           if (
-            !trimmedUrl.includes('youtube') &&
-            !trimmedUrl.includes('youtu.be') &&
-            !trimmedUrl.includes('vimeo')
+            !trimmedUrl.includes("youtube") &&
+            !trimmedUrl.includes("youtu.be") &&
+            !trimmedUrl.includes("vimeo")
           ) {
             setIsLoadingThumbnail(false);
             setThumbnailUri(null);
@@ -221,8 +222,8 @@ function WatchVideoCreatorScreen() {
           }
 
           if (
-            trimmedUrl.includes('youtube') ||
-            trimmedUrl.includes('youtu.be')
+            trimmedUrl.includes("youtube") ||
+            trimmedUrl.includes("youtu.be")
           ) {
             videoId = getYouTubeVideoId(trimmedUrl);
             if (!videoId) {
@@ -231,7 +232,7 @@ function WatchVideoCreatorScreen() {
               // Try maxresdefault first
               const maxThumbnail = `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
               try {
-                const response = await fetch(maxThumbnail, { method: 'HEAD' });
+                const response = await fetch(maxThumbnail, { method: "HEAD" });
                 if (response.ok) {
                   setThumbnailUri(maxThumbnail);
                   setIsLoadingThumbnail(false);
@@ -250,7 +251,7 @@ function WatchVideoCreatorScreen() {
                 setIsLoadingThumbnail(false);
               }
             }
-          } else if (trimmedUrl.includes('vimeo')) {
+          } else if (trimmedUrl.includes("vimeo")) {
             videoId = getVimeoVideoId(trimmedUrl);
             if (!videoId) {
               setIsLoadingThumbnail(false);
@@ -279,7 +280,7 @@ function WatchVideoCreatorScreen() {
             fetchVideoTitle(videoUrl);
           }
         } catch (error) {
-          console.error('Error processing video URL:', error);
+          console.error("Error processing video URL:", error);
           setThumbnailUri(null);
         } finally {
           setIsLoadingThumbnail(false);
@@ -322,8 +323,8 @@ function WatchVideoCreatorScreen() {
         });
       }
     } catch (error) {
-      console.error('Error selecting video:', error);
-      Alert.alert('Error', 'Failed to select video');
+      console.error("Error selecting video:", error);
+      Alert.alert("Error", "Failed to select video");
     }
   };
 
@@ -331,17 +332,17 @@ function WatchVideoCreatorScreen() {
     if (!videoUrl || isPosting) return;
 
     if (!title.trim()) {
-      Alert.alert('Error', 'Please enter a title for your video');
+      Alert.alert("Error", "Please enter a title for your video");
       return;
     }
 
     if (!isAuthenticated || !accessToken) {
-      Alert.alert('Error', 'Please log in to create a post');
+      Alert.alert("Error", "Please log in to create a post");
       return;
     }
 
-    if (videoType === 'link' && !validateVideoUrl(videoUrl)) {
-      Alert.alert('Error', 'Please enter a valid YouTube or Vimeo URL');
+    if (videoType === "link" && !validateVideoUrl(videoUrl)) {
+      Alert.alert("Error", "Please enter a valid YouTube or Vimeo URL");
       return;
     }
 
@@ -350,11 +351,11 @@ function WatchVideoCreatorScreen() {
       setIsPosting(true);
 
       const post = await (async () => {
-        if (videoType === 'link') {
+        if (videoType === "link") {
           const youtubeVideoId = getYouTubeVideoId(videoUrl);
           const vimeoVideoId = getVimeoVideoId(videoUrl);
           if (!youtubeVideoId && !vimeoVideoId) {
-            throw new Error('Invalid video URL');
+            throw new Error("Invalid video URL");
           }
 
           const finalVideoUrl = youtubeVideoId
@@ -364,54 +365,54 @@ function WatchVideoCreatorScreen() {
           // Get thumbnail URL
           const thumbnail = await getVideoThumbnail(finalVideoUrl);
           if (!thumbnail) {
-            throw new Error('Failed to get video thumbnail');
+            throw new Error("Failed to get video thumbnail");
           }
 
           const postData = {
-            mediaType: 'video' as const,
+            mediaType: "video" as const,
             content: {
-              type: 'video' as const,
+              type: "video" as const,
               title: title.trim(),
               videoUrl: finalVideoUrl,
-              thumbnailUri: thumbnail || '', // Ensure thumbnailUri is never undefined
+              thumbnailUri: thumbnail || "", // Ensure thumbnailUri is never undefined
             },
             hashtags: [],
             mentions: [],
           };
 
-          console.log('Creating video post with data:', postData);
-          console.log('Creating video post with data:', postData);
+          console.log("Creating video post with data:", postData);
+          console.log("Creating video post with data:", postData);
           return await postService.createVideoPost(postData);
         } else {
-          const fileName = videoUrl.split('/').pop() || 'video.mp4';
-          const fileType = fileName.endsWith('.mov')
-            ? 'video/quicktime'
-            : 'video/mp4';
+          const fileName = videoUrl.split("/").pop() || "video.mp4";
+          const fileType = fileName.endsWith(".mov")
+            ? "video/quicktime"
+            : "video/mp4";
 
           const formData = new FormData();
 
-          formData.append('media', {
+          formData.append("media", {
             uri: videoUrl,
             type: fileType,
             name: fileName,
           } as any);
 
           formData.append(
-            'content',
+            "content",
             JSON.stringify({
-              type: 'video',
+              type: "video",
               title: title.trim(),
               caption: title.trim(),
               videoUrl: videoUrl,
               width: videoDimensions?.width || 1920,
               height: videoDimensions?.height || 1080,
-              aspectRatio: '16:9',
+              aspectRatio: "16:9",
             })
           );
-          formData.append('mediaType', 'video');
+          formData.append("mediaType", "video");
 
-          formData.append('hashtags', JSON.stringify([]));
-          formData.append('mentions', JSON.stringify([]));
+          formData.append("hashtags", JSON.stringify([]));
+          formData.append("mentions", JSON.stringify([]));
 
           return await postService.createPost(formData);
         }
@@ -425,26 +426,26 @@ function WatchVideoCreatorScreen() {
         router.push(`/post?postId=${post._id}`);
       }
     } catch (error: any) {
-      console.error('Failed to create video post:', error);
+      console.error("Failed to create video post:", error);
 
-      if (error.message.includes('Network error')) {
+      if (error.message.includes("Network error")) {
         Alert.alert(
-          'Network Error',
-          'Unable to connect to the server. Please check your connection and try again.'
+          "Network Error",
+          "Unable to connect to the server. Please check your connection and try again."
         );
       } else if (error.response?.status === 401) {
         Alert.alert(
-          'Authentication Error',
-          'Your session has expired. Please log in again.'
+          "Authentication Error",
+          "Your session has expired. Please log in again."
         );
       } else {
         Alert.alert(
-          'Error',
-          error.message || 'Failed to create post. Please try again.'
+          "Error",
+          error.message || "Failed to create post. Please try again."
         );
       }
 
-      setError(error.message || 'Failed to create post');
+      setError(error.message || "Failed to create post");
     } finally {
       setIsPosting(false);
     }
@@ -453,16 +454,16 @@ function WatchVideoCreatorScreen() {
   const handleClose = () => {
     if (videoUrl?.trim() || title.trim() || thumbnailUri) {
       Alert.alert(
-        'Discard Post',
-        'Are you sure you want to discard this post?',
+        "Discard Post",
+        "Are you sure you want to discard this post?",
         [
           {
-            text: 'Keep Editing',
-            style: 'cancel',
+            text: "Keep Editing",
+            style: "cancel",
           },
           {
-            text: 'Discard',
-            style: 'destructive',
+            text: "Discard",
+            style: "destructive",
             onPress: () => router.back(),
           },
         ]
@@ -473,11 +474,11 @@ function WatchVideoCreatorScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
       <KeyboardAvoidingView
         style={styles.container}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <View style={styles.header}>
           <View style={styles.headerLeft}>
@@ -485,7 +486,7 @@ function WatchVideoCreatorScreen() {
               <Icon
                 name="close"
                 type="material-community"
-                color={isDark ? '#FFFFFF' : '#000000'}
+                color={isDark ? "#FFFFFF" : "#000000"}
                 size={24}
               />
             </TouchableOpacity>
@@ -513,8 +514,8 @@ function WatchVideoCreatorScreen() {
             <TouchableOpacity
               style={[
                 styles.videoTypeButton,
-                videoType === 'upload' && styles.videoTypeButtonActive,
-                { borderColor: isDark ? '#333' : '#E5E5E5', opacity: 0.5 },
+                videoType === "upload" && styles.videoTypeButtonActive,
+                { borderColor: isDark ? "#333" : "#E5E5E5", opacity: 0.5 },
               ]}
               disabled={true}
             >
@@ -522,8 +523,8 @@ function WatchVideoCreatorScreen() {
                 <Text
                   style={[
                     styles.videoTypeText,
-                    videoType === 'upload' && styles.videoTypeTextActive,
-                    { color: isDark ? '#fff' : '#000' },
+                    videoType === "upload" && styles.videoTypeTextActive,
+                    { color: isDark ? "#fff" : "#000" },
                   ]}
                 >
                   Upload your video
@@ -536,11 +537,11 @@ function WatchVideoCreatorScreen() {
             <TouchableOpacity
               style={[
                 styles.videoTypeButton,
-                videoType === 'link' && styles.videoTypeButtonActive,
-                { borderColor: isDark ? '#333' : '#E5E5E5' },
+                videoType === "link" && styles.videoTypeButtonActive,
+                { borderColor: isDark ? "#333" : "#E5E5E5" },
               ]}
               onPress={() => {
-                setVideoType('link');
+                setVideoType("link");
                 setVideoUrl(null);
                 setThumbnailUri(null);
               }}
@@ -548,8 +549,8 @@ function WatchVideoCreatorScreen() {
               <Text
                 style={[
                   styles.videoTypeText,
-                  videoType === 'link' && styles.videoTypeTextActive,
-                  { color: isDark ? '#fff' : '#000' },
+                  videoType === "link" && styles.videoTypeTextActive,
+                  { color: isDark ? "#fff" : "#000" },
                 ]}
               >
                 Use a link
@@ -558,13 +559,13 @@ function WatchVideoCreatorScreen() {
           </View>
 
           <TextInput
-            value={videoUrl || ''}
+            value={videoUrl || ""}
             onChangeText={(text) => {
               const trimmedText = text.trim();
               setVideoUrl(trimmedText || null);
             }}
             placeholder="Currently supports only a YouTube or Vimeo link"
-            placeholderTextColor={isDark ? '#A3A3A3' : '#737373'}
+            placeholderTextColor={isDark ? "#A3A3A3" : "#737373"}
             style={[styles.input, { marginBottom: 24 }]}
             autoCapitalize="none"
             autoCorrect={false}
@@ -584,7 +585,7 @@ function WatchVideoCreatorScreen() {
                       resizeMode="cover"
                       // Remove onLoadStart/onLoadEnd since we're already managing loading state
                       onError={(error) => {
-                        console.log('Image load error:', error);
+                        console.log("Image load error:", error);
                         const youtubeVideoId = getYouTubeVideoId(videoUrl);
                         if (youtubeVideoId) {
                           // Try hqdefault if maxresdefault fails
@@ -622,7 +623,7 @@ function WatchVideoCreatorScreen() {
                     <Icon
                       name="video-outline"
                       type="material-community"
-                      color={isDark ? '#FFFFFF' : '#000000'}
+                      color={isDark ? "#FFFFFF" : "#000000"}
                       size={48}
                     />
                     <Text style={styles.placeholderText}>
@@ -637,8 +638,8 @@ function WatchVideoCreatorScreen() {
           <TextInput
             value={title}
             onChangeText={setTitle}
-            placeholder={isLoadingTitle ? 'Loading title...' : 'Title'}
-            placeholderTextColor={isDark ? '#A3A3A3' : '#737373'}
+            placeholder={isLoadingTitle ? "Loading title..." : "Title"}
+            placeholderTextColor={isDark ? "#A3A3A3" : "#737373"}
             style={[styles.titleInput, { marginTop: 24 }]}
             maxLength={80}
             multiline
@@ -656,7 +657,7 @@ function WatchVideoCreatorScreen() {
           <View style={styles.footerRow}>
             <Text style={styles.username}>{user?.username}</Text>
             <Text style={styles.footerText}>
-              {format(new Date(), 'MMM d, yyyy')}
+              {format(new Date(), "MMM d, yyyy")}
             </Text>
           </View>
           {title.trim() && (
@@ -673,23 +674,23 @@ function WatchVideoCreatorScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#000000',
+    backgroundColor: "#000000",
   },
   container: {
     flex: 1,
-    backgroundColor: '#000000',
+    backgroundColor: "#000000",
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#262626',
+    borderBottomColor: "#262626",
   },
   headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 16,
   },
   closeButton: {
@@ -697,25 +698,25 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: '600',
-    fontFamily: 'Roobert-Medium',
-    color: '#FFFFFF',
+    fontWeight: "600",
+    fontFamily: "Roobert-Medium",
+    color: "#FFFFFF",
   },
   postButton: {
-    backgroundColor: '#0F62FE',
+    backgroundColor: "#0F62FE",
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
     minWidth: 80,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   disabledButton: {
     opacity: 0.5,
   },
   postButtonText: {
-    color: '#FFFFFF',
-    fontFamily: 'Roobert',
+    color: "#FFFFFF",
+    fontFamily: "Roobert",
     fontSize: 16,
   },
   content: {
@@ -723,28 +724,28 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   thumbnailContainer: {
-    width: '100%',
+    width: "100%",
     aspectRatio: 16 / 9,
-    backgroundColor: '#262626',
+    backgroundColor: "#262626",
     borderRadius: 8,
     marginBottom: 16,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
   },
   thumbnail: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
   },
   selectThumbnailText: {
-    color: '#FFFFFF',
-    fontFamily: 'Roobert-Medium',
+    color: "#FFFFFF",
+    fontFamily: "Roobert-Medium",
     fontSize: 14,
-    textAlign: 'center',
+    textAlign: "center",
     marginTop: 8,
   },
   videoTypeContainer: {
-    flexDirection: 'row',
+    flexDirection: "row",
     marginBottom: 16,
     gap: 8,
   },
@@ -754,139 +755,139 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 8,
     borderWidth: 1,
-    alignItems: 'center',
+    alignItems: "center",
   },
   videoTypeButtonActive: {
-    backgroundColor: '#191919',
-    borderColor: '#0F62FE',
+    backgroundColor: "#191919",
+    borderColor: "#0F62FE",
   },
   videoTypeContent: {
-    position: 'relative',
-    alignItems: 'center',
-    width: '100%',
+    position: "relative",
+    alignItems: "center",
+    width: "100%",
   },
   videoTypeText: {
-    fontFamily: 'Roobert-Medium',
+    fontFamily: "Roobert-Medium",
     fontSize: 14,
   },
   videoTypeTextActive: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
   },
   comingSoonBadgeContainer: {
-    position: 'absolute',
+    position: "absolute",
     top: -20,
     right: -24,
-    backgroundColor: '#000000',
+    backgroundColor: "#000000",
     borderRadius: 12,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderWidth: 1,
-    borderColor: '#0F62FE',
+    borderColor: "#0F62FE",
     zIndex: 1,
   },
   comingSoonBadge: {
     fontSize: 10,
-    fontFamily: 'Roobert-Regular',
-    color: '#0F62FE',
-    fontWeight: 'bold',
+    fontFamily: "Roobert-Regular",
+    color: "#0F62FE",
+    fontWeight: "bold",
   },
   selectVideoText: {
-    color: '#FFFFFF',
-    fontFamily: 'Roobert-Medium',
+    color: "#FFFFFF",
+    fontFamily: "Roobert-Medium",
     fontSize: 14,
-    textAlign: 'center',
+    textAlign: "center",
   },
   input: {
-    color: '#FFFFFF',
-    fontFamily: 'Roobert-Regular',
+    color: "#FFFFFF",
+    fontFamily: "Roobert-Regular",
     fontSize: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#262626',
+    borderColor: "#262626",
     borderRadius: 8,
     marginBottom: 16,
-    backgroundColor: '#262626',
+    backgroundColor: "#262626",
   },
   titleInput: {
-    color: '#FFFFFF',
-    fontFamily: 'Roobert-Medium',
+    color: "#FFFFFF",
+    fontFamily: "Roobert-Medium",
     fontSize: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#262626',
+    borderColor: "#262626",
     borderRadius: 8,
     marginBottom: 16,
-    width: '100%',
-    backgroundColor: '#262626',
+    width: "100%",
+    backgroundColor: "#262626",
   },
   errorContainer: {
     padding: 16,
-    backgroundColor: '#FF3B30',
+    backgroundColor: "#FF3B30",
     marginHorizontal: 16,
     marginBottom: 16,
     borderRadius: 8,
   },
   errorText: {
-    color: '#FFFFFF',
-    fontFamily: 'Roobert-Regular',
+    color: "#FFFFFF",
+    fontFamily: "Roobert-Regular",
     fontSize: 14,
   },
   footer: {
     padding: 16,
     borderTopWidth: 1,
-    borderTopColor: '#262626',
+    borderTopColor: "#262626",
   },
   footerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: 8,
   },
   footerText: {
-    color: '#A3A3A3',
-    fontFamily: 'Roobert-Regular',
+    color: "#A3A3A3",
+    fontFamily: "Roobert-Regular",
     fontSize: 14,
   },
   username: {
-    color: '#FFFFFF',
-    fontFamily: 'Roobert-Medium',
+    color: "#FFFFFF",
+    fontFamily: "Roobert-Medium",
     fontSize: 14,
   },
   videoTitle: {
-    color: '#A3A3A3',
-    fontFamily: 'Roobert-Regular',
+    color: "#A3A3A3",
+    fontFamily: "Roobert-Regular",
     fontSize: 14,
   },
   thumbnailWrapper: {
-    width: '100%',
-    height: '100%',
-    position: 'relative',
+    width: "100%",
+    height: "100%",
+    position: "relative",
   },
   titleOverlay: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 0,
     left: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    backgroundColor: "rgba(0, 0, 0, 0.7)",
     padding: 8,
-    maxWidth: '80%',
+    maxWidth: "80%",
     borderTopRightRadius: 8,
   },
   titleOverlayText: {
-    color: '#FFFFFF',
-    fontFamily: 'Roobert-Medium',
+    color: "#FFFFFF",
+    fontFamily: "Roobert-Medium",
     fontSize: 14,
   },
   placeholderContainer: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   placeholderText: {
-    color: '#FFFFFF',
-    fontFamily: 'Roobert-Regular',
+    color: "#FFFFFF",
+    fontFamily: "Roobert-Regular",
     fontSize: 14,
     marginTop: 8,
-    textAlign: 'center',
+    textAlign: "center",
   },
 });
 

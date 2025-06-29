@@ -1,18 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import LoadingSpinner from "@/src/components/Common/LoadingSpinner.native";
+import { Icon } from "@rneui/themed";
+import React, { useEffect, useState } from "react";
 import {
-  View,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
   ActivityIndicator,
-  Share,
   Clipboard,
-} from 'react-native';
-import { Text, Icon } from '@rneui/themed';
-import { useTheme } from '../../context/ThemeContext';
-import settingsService from '../../services/settingsService';
-import LoadingSpinner from '../../components/Common/LoadingSpinner';
-import { showMessage } from 'react-native-flash-message';
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { showMessage } from "react-native-flash-message";
+import { useTheme } from "../../context/ThemeContext";
+import settingsService from "../../services/settingsService";
 
 interface AffiliateStats {
   referrals: number;
@@ -25,7 +26,7 @@ interface AffiliateStats {
 
 const AffiliateScreen = () => {
   const { themeMode } = useTheme();
-  const isDark = themeMode === 'dark';
+  const isDark = themeMode === "dark";
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [stats, setStats] = useState<AffiliateStats | null>(null);
@@ -40,8 +41,8 @@ const AffiliateScreen = () => {
       setStats(response);
     } catch (error) {
       showMessage({
-        message: 'Error loading affiliate stats',
-        type: 'danger',
+        message: "Error loading affiliate stats",
+        type: "danger",
       });
     } finally {
       setLoading(false);
@@ -61,13 +62,13 @@ const AffiliateScreen = () => {
           : null
       );
       showMessage({
-        message: 'New affiliate link generated',
-        type: 'success',
+        message: "New affiliate link generated",
+        type: "success",
       });
     } catch (error) {
       showMessage({
-        message: 'Failed to generate affiliate link',
-        type: 'danger',
+        message: "Failed to generate affiliate link",
+        type: "danger",
       });
     } finally {
       setGenerating(false);
@@ -78,8 +79,8 @@ const AffiliateScreen = () => {
     if (stats?.affiliateLink) {
       Clipboard.setString(stats.affiliateLink);
       showMessage({
-        message: 'Link copied to clipboard',
-        type: 'success',
+        message: "Link copied to clipboard",
+        type: "success",
       });
     }
   };
@@ -92,8 +93,8 @@ const AffiliateScreen = () => {
         });
       } catch (error) {
         showMessage({
-          message: 'Error sharing link',
-          type: 'danger',
+          message: "Error sharing link",
+          type: "danger",
         });
       }
     }
@@ -106,97 +107,97 @@ const AffiliateScreen = () => {
   const styles = StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: isDark ? '#121212' : '#FFFFFF',
+      backgroundColor: isDark ? "#121212" : "#FFFFFF",
     },
     header: {
       padding: 16,
       borderBottomWidth: 1,
-      borderBottomColor: isDark ? '#262626' : '#E5E5E5',
+      borderBottomColor: isDark ? "#262626" : "#E5E5E5",
     },
     headerText: {
       fontSize: 16,
-      fontFamily: 'Roobert-Medium',
-      color: isDark ? '#F4F4F5' : '#262626',
+      fontFamily: "Roobert-Medium",
+      color: isDark ? "#F4F4F5" : "#262626",
     },
     description: {
       fontSize: 14,
-      fontFamily: 'Roobert-Regular',
-      color: isDark ? '#A3A3A3' : '#525252',
+      fontFamily: "Roobert-Regular",
+      color: isDark ? "#A3A3A3" : "#525252",
       marginTop: 8,
     },
     content: {
       padding: 16,
     },
     statsContainer: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
+      flexDirection: "row",
+      flexWrap: "wrap",
       marginBottom: 24,
     },
     statCard: {
-      width: '48%',
-      backgroundColor: isDark ? '#2a2a2a' : '#F4F4F5',
+      width: "48%",
+      backgroundColor: isDark ? "#2a2a2a" : "#F4F4F5",
       borderRadius: 8,
       padding: 16,
       marginBottom: 16,
-      marginRight: '4%',
+      marginRight: "4%",
     },
     statCard_even: {
       marginRight: 0,
     },
     statValue: {
       fontSize: 20,
-      fontFamily: 'Roobert-Medium',
-      color: '#2196F3',
+      fontFamily: "Roobert-Medium",
+      color: "#2196F3",
     },
     statLabel: {
       fontSize: 14,
-      fontFamily: 'Roobert-Regular',
-      color: isDark ? '#A3A3A3' : '#525252',
+      fontFamily: "Roobert-Regular",
+      color: isDark ? "#A3A3A3" : "#525252",
       marginTop: 4,
     },
     linkSection: {
-      backgroundColor: isDark ? '#2a2a2a' : '#F4F4F5',
+      backgroundColor: isDark ? "#2a2a2a" : "#F4F4F5",
       borderRadius: 8,
       padding: 16,
       marginBottom: 24,
     },
     linkHeader: {
       fontSize: 16,
-      fontFamily: 'Roobert-Medium',
-      color: isDark ? '#F4F4F5' : '#262626',
+      fontFamily: "Roobert-Medium",
+      color: isDark ? "#F4F4F5" : "#262626",
       marginBottom: 12,
     },
     linkContainer: {
-      backgroundColor: isDark ? '#1a1a1a' : '#FFFFFF',
+      backgroundColor: isDark ? "#1a1a1a" : "#FFFFFF",
       borderRadius: 8,
       padding: 12,
       marginBottom: 16,
     },
     linkText: {
       fontSize: 14,
-      fontFamily: 'Roobert-Regular',
-      color: isDark ? '#F4F4F5' : '#262626',
+      fontFamily: "Roobert-Regular",
+      color: isDark ? "#F4F4F5" : "#262626",
     },
     actionButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: '#2196F3',
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: "#2196F3",
       padding: 16,
       borderRadius: 8,
       marginBottom: 12,
     },
     actionButtonText: {
       fontSize: 14,
-      fontFamily: 'Roobert-Medium',
-      color: '#FFFFFF',
+      fontFamily: "Roobert-Medium",
+      color: "#FFFFFF",
       marginLeft: 8,
     },
     secondaryButton: {
-      backgroundColor: isDark ? '#2a2a2a' : '#F4F4F5',
+      backgroundColor: isDark ? "#2a2a2a" : "#F4F4F5",
     },
     secondaryButtonText: {
-      color: isDark ? '#F4F4F5' : '#262626',
+      color: isDark ? "#F4F4F5" : "#262626",
     },
   });
 
@@ -267,7 +268,7 @@ const AffiliateScreen = () => {
                       name="content-copy"
                       type="material-community"
                       size={20}
-                      color={isDark ? '#F4F4F5' : '#262626'}
+                      color={isDark ? "#F4F4F5" : "#262626"}
                     />
                     <Text
                       style={[

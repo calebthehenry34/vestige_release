@@ -1,19 +1,20 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { Icon } from "@rneui/themed";
+import { router } from "expo-router";
+import { debounce } from "lodash";
+import React, { useCallback, useEffect, useState } from "react";
 import {
-  View,
-  StyleSheet,
-  FlatList,
   ActivityIndicator,
-  TouchableOpacity,
+  FlatList,
   RefreshControl,
+  StyleSheet,
+  Text,
   TextInput,
-} from 'react-native';
-import { Text, Icon } from '@rneui/themed';
-import { useTheme } from '../../context/ThemeContext';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { debounce } from 'lodash';
-import hashtagService, { Hashtag } from '../../services/hashtagService';
-import { router } from 'expo-router';
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTheme } from "../../context/ThemeContext";
+import hashtagService, { Hashtag } from "../../services/hashtagService";
 
 const HashtagSearchScreen = () => {
   const { isDarkMode } = useTheme(); // Use isDarkMode
@@ -23,10 +24,10 @@ const HashtagSearchScreen = () => {
   const [hashtags, setHashtags] = useState<Hashtag[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const fetchHashtags = useCallback(async (query = '') => {
+  const fetchHashtags = useCallback(async (query = "") => {
     try {
       setLoading(true);
       setError(null);
@@ -41,8 +42,8 @@ const HashtagSearchScreen = () => {
         setHashtags(allHashtags);
       }
     } catch (err) {
-      console.error('Error fetching hashtags:', err);
-      setError(err instanceof Error ? err.message : 'Failed to fetch hashtags');
+      console.error("Error fetching hashtags:", err);
+      setError(err instanceof Error ? err.message : "Failed to fetch hashtags");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -75,7 +76,7 @@ const HashtagSearchScreen = () => {
     // Use the navigation prop (adapter) to navigate to the React Navigation screen name
     // The adapter will handle converting this to router.push('/(main)/hashtag-results', ...)
     router.push({
-      pathname: '/hashtag-results',
+      pathname: "/hashtag-results",
       params: {
         tag: hashtag.tag,
       },
@@ -88,7 +89,7 @@ const HashtagSearchScreen = () => {
       <TouchableOpacity
         style={[
           styles.hashtagItem,
-          { borderBottomColor: isDark ? '#33333333' : '#EEEEEE' },
+          { borderBottomColor: isDark ? "#33333333" : "#EEEEEE" },
         ]}
         onPress={() => handleHashtagPress(item)}
       >
@@ -96,7 +97,7 @@ const HashtagSearchScreen = () => {
           <Text
             style={[
               styles.hashtagName,
-              { color: isDark ? '#FFFFFF' : '#000000' },
+              { color: isDark ? "#FFFFFF" : "#000000" },
             ]}
           >
             #{item.tag}
@@ -104,7 +105,7 @@ const HashtagSearchScreen = () => {
           <Text
             style={[
               styles.hashtagCount,
-              { color: isDark ? '#FFFFFF80' : '#00000080' },
+              { color: isDark ? "#FFFFFF80" : "#00000080" },
             ]}
           >
             {item.count.toLocaleString()} posts
@@ -113,7 +114,7 @@ const HashtagSearchScreen = () => {
         <Icon
           name="chevron-right"
           type="material-community"
-          color={isDark ? '#FFFFFF80' : '#00000080'}
+          color={isDark ? "#FFFFFF80" : "#00000080"}
           size={20}
         />
       </TouchableOpacity>
@@ -132,7 +133,7 @@ const HashtagSearchScreen = () => {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            tintColor={isDark ? '#FFFFFF' : '#000000'}
+            tintColor={isDark ? "#FFFFFF" : "#000000"}
           />
         }
         ListEmptyComponent={
@@ -140,12 +141,12 @@ const HashtagSearchScreen = () => {
             <Text
               style={[
                 styles.emptyText,
-                { color: isDark ? '#FFFFFF' : '#000000' },
+                { color: isDark ? "#FFFFFF" : "#000000" },
               ]}
             >
               {searchQuery
                 ? `No hashtags found matching "${searchQuery}"`
-                : 'No hashtags available'}
+                : "No hashtags available"}
             </Text>
           </View>
         }
@@ -158,7 +159,7 @@ const HashtagSearchScreen = () => {
       style={[
         styles.container,
         {
-          backgroundColor: isDark ? '#000000' : '#FFFFFF',
+          backgroundColor: isDark ? "#000000" : "#FFFFFF",
           paddingTop: insets.top,
         },
       ]}
@@ -166,7 +167,7 @@ const HashtagSearchScreen = () => {
       <View
         style={[
           styles.header,
-          { borderBottomColor: isDark ? '#33333333' : '#EEEEEE' },
+          { borderBottomColor: isDark ? "#33333333" : "#EEEEEE" },
         ]}
       >
         <TouchableOpacity
@@ -176,14 +177,14 @@ const HashtagSearchScreen = () => {
           <Icon
             name="arrow-left"
             type="material-community"
-            color={isDark ? '#FFFFFF' : '#000000'}
+            color={isDark ? "#FFFFFF" : "#000000"}
             size={24}
           />
         </TouchableOpacity>
         <Text
           style={[
             styles.headerTitle,
-            { color: isDark ? '#FFFFFF' : '#000000' },
+            { color: isDark ? "#FFFFFF" : "#000000" },
           ]}
         >
           Hashtags
@@ -193,36 +194,36 @@ const HashtagSearchScreen = () => {
       <View
         style={[
           styles.searchContainer,
-          { backgroundColor: isDark ? '#1E1E1E' : '#F5F5F5' },
+          { backgroundColor: isDark ? "#1E1E1E" : "#F5F5F5" },
         ]}
       >
         <Icon
           name="search"
           type="material"
-          color={isDark ? '#FFFFFF80' : '#00000080'}
+          color={isDark ? "#FFFFFF80" : "#00000080"}
           size={20}
           containerStyle={styles.searchIcon}
         />
         <TextInput
           style={[
             styles.searchInput,
-            { color: isDark ? '#FFFFFF' : '#000000' },
+            { color: isDark ? "#FFFFFF" : "#000000" },
           ]}
           placeholder="Search hashtags..."
-          placeholderTextColor={isDark ? '#FFFFFF80' : '#00000080'}
+          placeholderTextColor={isDark ? "#FFFFFF80" : "#00000080"}
           value={searchQuery}
           onChangeText={handleSearch}
           autoCapitalize="none"
         />
         {searchQuery.length > 0 && (
           <TouchableOpacity
-            onPress={() => handleSearch('')}
+            onPress={() => handleSearch("")}
             style={styles.clearButton}
           >
             <Icon
               name="close-circle"
               type="material-community"
-              color={isDark ? '#FFFFFF80' : '#00000080'}
+              color={isDark ? "#FFFFFF80" : "#00000080"}
               size={20}
             />
           </TouchableOpacity>
@@ -256,8 +257,8 @@ const styles = StyleSheet.create({
     // backgroundColor is set dynamically
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
@@ -268,12 +269,12 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: '600',
-    fontFamily: 'Roobert-Medium',
+    fontWeight: "600",
+    fontFamily: "Roobert-Medium",
   },
   searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     // backgroundColor is set dynamically
     borderRadius: 8,
     marginHorizontal: 16,
@@ -286,9 +287,9 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    height: '100%',
+    height: "100%",
     fontSize: 16,
-    fontFamily: 'Roobert-Regular',
+    fontFamily: "Roobert-Regular",
   },
   clearButton: {
     padding: 4,
@@ -297,9 +298,9 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   hashtagItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
@@ -310,52 +311,52 @@ const styles = StyleSheet.create({
   },
   hashtagName: {
     fontSize: 16,
-    fontWeight: '500',
-    fontFamily: 'Roobert-Medium',
+    fontWeight: "500",
+    fontFamily: "Roobert-Medium",
     marginBottom: 4,
   },
   hashtagCount: {
     fontSize: 14,
-    fontFamily: 'Roobert-Regular',
+    fontFamily: "Roobert-Regular",
   },
   loadingContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   errorContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     padding: 16,
   },
   errorText: {
-    color: '#FF4444',
+    color: "#FF4444",
     fontSize: 16,
-    textAlign: 'center',
+    textAlign: "center",
     marginBottom: 16,
   },
   retryButton: {
-    backgroundColor: '#0F62FE',
+    backgroundColor: "#0F62FE",
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 8,
   },
   retryText: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   emptyContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     padding: 16,
     height: 200,
   },
   emptyText: {
     fontSize: 16,
-    textAlign: 'center',
+    textAlign: "center",
   },
 });
 

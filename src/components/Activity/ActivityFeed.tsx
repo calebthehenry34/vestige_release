@@ -5,9 +5,10 @@ import {
   TouchableOpacity,
   Image,
   ScrollView,
+  Text,
   RefreshControl,
-} from 'react-native';
-import { Text, Icon } from '@rneui/themed';
+} from "react-native";
+import {  Icon } from '@rneui/themed';
 import type { Notification } from '../../types/notification';
 import { useTheme } from '../../context/ThemeContext';
 import { useNotifications } from '../../context/NotificationContext';

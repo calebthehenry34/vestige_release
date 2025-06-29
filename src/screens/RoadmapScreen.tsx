@@ -1,27 +1,22 @@
-import React from 'react';
-import { View, StyleSheet } from 'react-native';
-import { Text } from '@rneui/themed';
-import { useTheme } from '../context/ThemeContext';
-import type { DrawerScreenProps } from '@react-navigation/drawer';
-import type { DrawerParamList } from '../navigation/DrawerNavigator';
+import React from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { useTheme } from "../context/ThemeContext";
 
-type Props = DrawerScreenProps<DrawerParamList, 'Roadmap'>;
-
-const RoadmapScreen: React.FC<Props> = () => {
+const RoadmapScreen = () => {
   const { themeMode } = useTheme();
-  const isDark = themeMode === 'dark';
+  const isDark = themeMode === "dark";
 
   const styles = StyleSheet.create({
     container: {
       flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
-      backgroundColor: isDark ? '#121212' : '#FFFFFF',
+      justifyContent: "center",
+      alignItems: "center",
+      backgroundColor: isDark ? "#121212" : "#FFFFFF",
     },
     text: {
-      fontFamily: 'Roobert-Regular',
+      fontFamily: "Roobert-Regular",
       fontSize: 16,
-      color: isDark ? '#F4F4F5' : '#262626',
+      color: isDark ? "#F4F4F5" : "#262626",
     },
   });
 

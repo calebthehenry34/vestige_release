@@ -1,21 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import { Icon } from '@rneui/themed';
+import { LinearGradient } from 'expo-linear-gradient'; // Import LinearGradient
+import { Href, useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
 import {
-  View,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-  Platform,
+  ActivityIndicator,
   Dimensions,
   Image, // Import Image
-  Linking, // Import Linking
-  ActivityIndicator,
+  Linking,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
-import { Text, Icon } from '@rneui/themed';
-import { LinearGradient } from 'expo-linear-gradient'; // Import LinearGradient
+import ProfileAvatar from '../../../src/components/Common/ProfileAvatar'; // Assuming path is correct
 import { useAuth } from '../../../src/context/AuthContext';
 import { useTheme } from '../../../src/context/ThemeContext';
-import { useRouter } from 'expo-router';
-import ProfileAvatar from '../../../src/components/Common/ProfileAvatar'; // Assuming path is correct
 import { useSettingsSync } from '../../../src/hooks/useSettingsSync'; // Import settings sync hook
 
 // Use absolute paths for Expo Router web navigation
@@ -69,7 +69,7 @@ const WebDashboard = () => {
     if (path) {
       console.log(`[WebDashboard] Navigating to absolute path: ${path}`);
       // Use push for web navigation with absolute paths
-      router.push(path);
+      router.push(path as Href);
     } else {
       console.warn(
         `[WebDashboard] No path defined for screen key: ${screenKey}`
@@ -80,7 +80,7 @@ const WebDashboard = () => {
   const handleLogout = async () => {
     await logout();
     // Navigation is handled by the auth state change listener in RootLayoutNav
-    // Don't navigate here to avoid the "navigate before mounting" error
+    // Don't navigate here to avoid the 'navigate before mounting' error
   };
 
   const handleReturnToApp = async () => {
@@ -93,7 +93,7 @@ const WebDashboard = () => {
           `Cannot open deep link: ${APP_DEEP_LINK}. App might not be installed.`
         );
         // Optionally show an alert to the user
-        alert("Could not open the app. Please ensure it's installed.");
+        alert('Could not open the app. Please ensure it's installed.');
       }
     } catch (error) {
       console.error('Failed to open deep link:', error);
@@ -380,7 +380,7 @@ const WebDashboard = () => {
         ]}
       >
         <ActivityIndicator
-          size="large"
+          size='large'
           color={isDark ? '#ffffff' : '#000000'}
         />
         <Text style={{ color: isDark ? '#ffffff' : '#000000', marginTop: 20 }}>
@@ -496,10 +496,10 @@ const WebDashboard = () => {
           ]}
         >
           <Icon
-            name="information-circle"
-            type="material-community"
+            name='information-circle'
+            type='material-community'
             size={24}
-            color="#FFFFFF"
+            color='#FFFFFF'
             style={styles.bannerIcon}
           />
           <View style={styles.bannerTextContainer}>
@@ -557,7 +557,7 @@ const WebDashboard = () => {
               >
                 <Icon
                   name={item.icon}
-                  type="material-community"
+                  type='material-community'
                   size={20}
                   color={isDark ? '#A3A3A3' : '#525252'}
                 />
@@ -574,8 +574,8 @@ const WebDashboard = () => {
               onPress={() => handleNavigation('AdminDashboard')}
             >
               <Icon
-                name="shield-crown-outline"
-                type="material-community"
+                name='shield-crown-outline'
+                type='material-community'
                 size={20}
                 color={isDark ? '#e0e0e0' : '#333333'}
               />
@@ -589,10 +589,10 @@ const WebDashboard = () => {
             onPress={handleReturnToApp}
           >
             <Icon
-              name="cellphone-link"
-              type="material-community"
+              name='cellphone-link'
+              type='material-community'
               size={20}
-              color="#ffffff"
+              color='#ffffff'
             />
             <Text style={styles.returnToAppButtonText}>Back to Vestige</Text>
           </TouchableOpacity>

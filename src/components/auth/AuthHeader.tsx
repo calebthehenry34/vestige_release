@@ -1,12 +1,11 @@
-import React from 'react';
-import { View, StyleSheet, Image } from 'react-native';
-import { Text } from '@rneui/themed';
+import React from "react";
+import { Image, StyleSheet, Text, View } from "react-native";
 
 const AuthHeader = () => {
   return (
     <View style={styles.container}>
       <Image
-        source={require('../../../assets/logo.png')}
+        source={require("../../../assets/logo.png")}
         style={styles.logo}
         resizeMode="contain"
       />
@@ -17,7 +16,7 @@ const AuthHeader = () => {
 
 const styles = StyleSheet.create({
   container: {
-    alignItems: 'center',
+    alignItems: "center",
     marginBottom: 32,
   },
   logo: {
@@ -26,7 +25,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 24,
-    fontWeight: 'bold',
+    fontWeight: "bold",
     marginTop: 16,
   },
 });

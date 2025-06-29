@@ -1,7 +1,7 @@
-import React from 'react';
-import { View, StyleSheet } from 'react-native';
-import { Text, useTheme } from '@rneui/themed';
-import Icon from '@expo/vector-icons/MaterialCommunityIcons';
+import Icon from "@expo/vector-icons/MaterialCommunityIcons";
+import { useTheme } from "@rneui/themed";
+import React from "react";
+import { StyleSheet, Text, View } from "react-native";
 
 interface Requirement {
   label: string;
@@ -13,26 +13,26 @@ interface Props {
 }
 
 const PasswordRequirements: React.FC<Props> = ({ password }) => {
-  const { themeMode } = useTheme();
+  const { theme } = useTheme();
   const requirements: Requirement[] = [
     {
-      label: 'At least 8 characters long',
+      label: "At least 8 characters long",
       test: (pass) => pass.length >= 8,
     },
     {
-      label: 'Contains uppercase letter',
+      label: "Contains uppercase letter",
       test: (pass) => /[A-Z]/.test(pass),
     },
     {
-      label: 'Contains lowercase letter',
+      label: "Contains lowercase letter",
       test: (pass) => /[a-z]/.test(pass),
     },
     {
-      label: 'Contains number',
+      label: "Contains number",
       test: (pass) => /[0-9]/.test(pass),
     },
     {
-      label: 'Contains special character',
+      label: "Contains special character",
       test: (pass) => /[!@#$%^&*(),.?":{}|<>]/.test(pass),
     },
   ];
@@ -43,7 +43,7 @@ const PasswordRequirements: React.FC<Props> = ({ password }) => {
       {requirements.map((req, index) => (
         <View key={index} style={styles.requirementRow}>
           <Icon
-            name={req.test(password) ? 'check-circle' : 'circle-outline'}
+            name={req.test(password) ? "check-circle" : "circle-outline"}
             size={16}
             color={
               req.test(password) ? theme.colors.success : theme.colors.grey3
@@ -75,12 +75,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 14,
-    color: '#666',
+    color: "#666",
     marginBottom: 8,
   },
   requirementRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     marginVertical: 4,
   },
   icon: {
