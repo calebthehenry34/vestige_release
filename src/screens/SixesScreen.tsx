@@ -1,25 +1,25 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import * as ImagePicker from 'expo-image-picker';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  View,
-  StyleSheet,
+  Alert,
   Dimensions,
-  StatusBar,
   FlatList,
+  StatusBar,
+  StyleSheet,
   Text,
   TouchableOpacity,
-  Alert,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as ImagePicker from 'expo-image-picker';
-import { Six } from '../types/six';
-import sixesService from '../services/sixesService';
 import { useTheme } from '../context/ThemeContext';
+import sixesService from '../services/sixesService';
+import { Six } from '../types/six';
 
 import { Feather } from '@expo/vector-icons'; // Import Feather
 import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
 import SixTile from '../features/sixes/components/SixTile';
 import SixTileSkeleton from '../features/sixes/components/SixTileSkeleton'; // Import skeleton
-import { router } from 'expo-router';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const GAP = 6; // Define the single gap value for rows and columns
@@ -84,7 +84,7 @@ const SixesScreen: React.FC<Props> = ({}) => {
           pathname: '/sixes-creator',
           params: {
             videoUri: result.assets[0].uri,
-            isSix: true,
+            isSix: 'true',
           },
         });
         // navigation.navigate('SixesCreator', {
@@ -129,7 +129,7 @@ const SixesScreen: React.FC<Props> = ({}) => {
   const renderHeader = () => (
     <View style={styles.header}>
       <TouchableOpacity style={styles.backButton} onPress={router.back}>
-        <Feather name="arrow-left" size={20} color={isDark ? '#fff' : '#000'} />
+        <Feather name='arrow-left' size={20} color={isDark ? '#fff' : '#000'} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: isDark ? '#fff' : '#000' }]}>
         Videos
