@@ -93,7 +93,7 @@ const WebDashboard = () => {
           `Cannot open deep link: ${APP_DEEP_LINK}. App might not be installed.`
         );
         // Optionally show an alert to the user
-        alert('Could not open the app. Please ensure it's installed.');
+        alert('Could not open the app. Please ensure it\'s installed.');
       }
     } catch (error) {
       console.error('Failed to open deep link:', error);
