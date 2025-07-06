@@ -1,47 +1,46 @@
-import React, { useState, useCallback, useRef, useEffect } from 'react';
-import {
-  View,
-  Animated,
-  StyleSheet,
-  Image,
-  TouchableOpacity,
-  Text,
-  RefreshControl,
-  NativeSyntheticEvent,
-  NativeScrollEvent,
-  Easing,
-  Platform,
-  ActivityIndicator,
-  LayoutAnimation,
-  UIManager,
-} from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Feather } from "@expo/vector-icons";
 import {
   DrawerActions,
   useFocusEffect,
   useNavigation,
-} from '@react-navigation/native';
-import { Feather } from '@expo/vector-icons';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+} from "@react-navigation/native";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { LinearGradient } from "expo-linear-gradient";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import React, { useCallback, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  Animated,
+  Easing,
+  Image,
+  LayoutAnimation,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  Platform,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  UIManager,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import UploadProgress from "../components/Common/UploadProgress";
+import HomeSkeletonLoader from "../components/Home/HomeSkeletonLoader";
+import { Post } from "../components/Post/Post";
+import { useAuth } from "../context/AuthContext";
+import { useScroll } from "../context/ScrollContext";
+import { useTheme } from "../context/ThemeContext";
+import StoryList from "../features/stories/components/StoryList/StoryList";
+import { postService } from "../services/postService";
+import type { Post as PostType } from "../types/post";
 
 // Enable LayoutAnimation on Android
-if (Platform.OS === 'android') {
+if (Platform.OS === "android") {
   if (UIManager.setLayoutAnimationEnabledExperimental) {
     UIManager.setLayoutAnimationEnabledExperimental(true);
   }
 }
-
-import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext';
-import UploadProgress from '../components/Common/UploadProgress';
-import { useScroll } from '../context/ScrollContext';
-import { Post } from '../components/Post/Post';
-import StoryList from '../features/stories/components/StoryList/StoryList';
-import HomeSkeletonLoader from '../components/Home/HomeSkeletonLoader';
-import postService from '../services/postService';
-import type { Post as PostType } from '../types/post';
 
 // Constants
 const HEADER_MAX_HEIGHT = 80;
@@ -64,7 +63,7 @@ const HomeScreen = () => {
   const { setIsNavbarVisible } = useScroll();
 
   const [unreadChatCount, setUnreadChatCount] = useState(0);
-  const [lastStoryRefresh, setLastStoryRefresh] = useState<number>(Date.now());
+  // const [lastStoryRefresh, setLastStoryRefresh] = useState<number>(Date.now());
 
   // Animation refs
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -73,7 +72,7 @@ const HomeScreen = () => {
   const headerOpacity = useRef(new Animated.Value(1)).current;
   const headerTranslateY = useRef(new Animated.Value(0)).current;
   const headerAnimation = useRef(new Animated.Value(1)).current;
-  const newPostsIndicatorAnim = useRef(new Animated.Value(0)).current;
+  // const newPostsIndicatorAnim = useRef(new Animated.Value(0)).current;
 
   // React Query for fetching posts
   const {
@@ -87,13 +86,13 @@ const HomeScreen = () => {
     error,
     refetch,
   } = useInfiniteQuery({
-    queryKey: ['feed'],
+    queryKey: ["feed"],
     queryFn: async ({ pageParam = 1 }) => {
       const response = await postService.getFeed({
         page: pageParam,
         limit: PAGE_SIZE,
       });
-      console.log('home screen responses', response);
+      console.log("home screen responses", response);
       return response;
     },
     initialPageParam: 1,
@@ -121,7 +120,7 @@ const HomeScreen = () => {
 
   // Navigation to chat list
   const navigateToChatList = useCallback(() => {
-    router.push('/chat-list');
+    router.push("/chat-list");
   }, [router]);
 
   // Handle post deletion
@@ -130,7 +129,7 @@ const HomeScreen = () => {
       LayoutAnimation.configureNext(LayoutAnimation.Presets.spring);
 
       // Optimistically update the cache
-      queryClient.setQueryData(['feed'], (oldData: any) => {
+      queryClient.setQueryData(["feed"], (oldData: any) => {
         if (!oldData) return oldData;
 
         return {
@@ -147,7 +146,7 @@ const HomeScreen = () => {
       } catch (err) {
         // On error, revert the cache change by refetching
         refetch();
-        console.error('Error deleting post:', err);
+        console.error("Error deleting post:", err);
       }
     },
     [queryClient, refetch]
@@ -299,14 +298,14 @@ const HomeScreen = () => {
     setIsNavbarVisible(true);
 
     // Refresh stories if needed
-    const now = Date.now();
-    if (now - lastStoryRefresh > STORY_REFRESH_COOLDOWN) {
-      setLastStoryRefresh(now);
-    }
+    // const now = Date.now();
+    // if (now - lastStoryRefresh > STORY_REFRESH_COOLDOWN) {
+    //   setLastStoryRefresh(now);
+    // }
 
     // Refresh posts
     refetch();
-  }, [refetch, setIsNavbarVisible, lastStoryRefresh]);
+  }, [refetch, setIsNavbarVisible]);
 
   // Render post item
   const renderItem = useCallback(
@@ -317,8 +316,8 @@ const HomeScreen = () => {
           onDelete={handleDelete}
           onClick={() => {
             if (
-              item?.content?.type === 'microblog' ||
-              item?.content?.type === 'microblog_preview'
+              item?.content?.type === "microblog" ||
+              item?.content?.type === "microblog_preview"
             ) {
               router.push(`/microblog-detail?postId=${item._id}`);
             } else {
@@ -329,7 +328,7 @@ const HomeScreen = () => {
             // Update specific post in the cache
             if (!updatedPost._id) return;
 
-            queryClient.setQueryData(['feed'], (oldData: any) => {
+            queryClient.setQueryData(["feed"], (oldData: any) => {
               if (!oldData) return oldData;
 
               return {
@@ -351,12 +350,12 @@ const HomeScreen = () => {
     [handleDelete, router, queryClient]
   );
 
-  // Check for route-based refresh trigger
-  useEffect(() => {
-    if (params?.refresh) {
-      handleRefresh();
-    }
-  }, [params?.refresh, handleRefresh]);
+  // // Check for route-based refresh trigger
+  // useEffect(() => {
+  //   if (params?.refresh) {
+  //     handleRefresh();
+  //   }
+  // }, [params?.refresh, handleRefresh]);
 
   // Set navbar visible on focus
   useFocusEffect(
@@ -373,7 +372,7 @@ const HomeScreen = () => {
   const headerHeight = scrollY.interpolate({
     inputRange: [0, HEADER_MAX_HEIGHT - HEADER_MIN_HEIGHT],
     outputRange: [HEADER_MAX_HEIGHT, HEADER_MIN_HEIGHT],
-    extrapolate: 'clamp',
+    extrapolate: "clamp",
     easing: Easing.bezier(0.8, 0, 0.5, 1),
   });
 
@@ -381,7 +380,7 @@ const HomeScreen = () => {
   const topRowScale = scrollY.interpolate({
     inputRange: [0, HEADER_MAX_HEIGHT - HEADER_MIN_HEIGHT],
     outputRange: [1, 1],
-    extrapolate: 'clamp',
+    extrapolate: "clamp",
     easing: Easing.ease,
   });
 
@@ -394,30 +393,24 @@ const HomeScreen = () => {
           <View style={styles.refreshLoaderContainer}></View>
         )}
         <StoryList
-          refreshTrigger={lastStoryRefresh}
+          // refreshTrigger={lastStoryRefresh}
           key={`stories-${user?.id}`}
           onError={(error) => {
-            console.error('[HomeScreen] Story list error:', error);
+            console.error("[HomeScreen] Story list error:", error);
           }}
         />
       </>
     );
-  }, [
-    lastStoryRefresh,
-    user?.id,
-    isFetching,
-    isLoading,
-    styles.refreshLoaderContainer,
-  ]);
+  }, [user?.id, isFetching, isLoading, styles.refreshLoaderContainer]);
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
+    <SafeAreaView style={styles.container} edges={["bottom", "left", "right"]}>
       {/* Top gradient behind header */}
       <LinearGradient
         colors={
           isDarkMode
-            ? ['rgba(0,0,0,0.95)', 'rgba(0,0,0,0)']
-            : ['rgba(245, 245, 245, 0)', 'rgba(245,245,245,0)']
+            ? ["rgba(0,0,0,0.95)", "rgba(0,0,0,0)"]
+            : ["rgba(245, 245, 245, 0)", "rgba(245,245,245,0)"]
         }
         style={styles.topGradient}
       />
@@ -451,7 +444,7 @@ const HomeScreen = () => {
           >
             <View style={styles.logoContainer}>
               <Image
-                source={require('../../assets/logov.png')}
+                source={require("../../assets/logov.png")}
                 style={styles.logo}
               />
             </View>
@@ -466,12 +459,12 @@ const HomeScreen = () => {
                 <Feather
                   name="message-square"
                   size={19}
-                  color={isDarkMode ? '#FFFFFF' : '#000000'}
+                  color={isDarkMode ? "#FFFFFF" : "#000000"}
                 />
                 {unreadChatCount > 0 && (
                   <View style={styles.chatBadge}>
                     <Text style={styles.chatBadgeText}>
-                      {unreadChatCount > 9 ? '9+' : unreadChatCount}
+                      {unreadChatCount > 9 ? "9+" : unreadChatCount}
                     </Text>
                   </View>
                 )}
@@ -487,7 +480,7 @@ const HomeScreen = () => {
                 <Feather
                   name="menu"
                   size={21}
-                  color={isDarkMode ? '#FFFFFF' : '#000000'}
+                  color={isDarkMode ? "#FFFFFF" : "#000000"}
                 />
               </TouchableOpacity>
             </View>
@@ -498,7 +491,7 @@ const HomeScreen = () => {
       {/* Main Content */}
       <Animated.FlatList
         ref={scrollViewRef}
-        style={{ flex: 1, height: '100%' }}
+        style={{ flex: 1, height: "100%" }}
         contentContainerStyle={styles.listContentContainer}
         ItemSeparatorComponent={PostSeparator}
         data={posts}
@@ -512,7 +505,7 @@ const HomeScreen = () => {
               <Text style={styles.errorText}>
                 {error instanceof Error
                   ? error.message
-                  : 'Failed to load posts'}
+                  : "Failed to load posts"}
               </Text>
               <TouchableOpacity
                 style={styles.retryButton}
@@ -529,7 +522,7 @@ const HomeScreen = () => {
               </Text>
               <TouchableOpacity
                 style={styles.exploreButton}
-                onPress={() => router.push('/explore')}
+                onPress={() => router.push("/explore")}
               >
                 <Text style={styles.exploreButtonText}>Go to Explore</Text>
               </TouchableOpacity>
@@ -587,8 +580,8 @@ const HomeScreen = () => {
           <RefreshControl
             refreshing={isFetching && !isFetchingNextPage}
             onRefresh={handleRefresh}
-            tintColor={isDarkMode ? '#555555' : '#ae52e3'}
-            colors={['#ae52e3']}
+            tintColor={isDarkMode ? "#555555" : "#ae52e3"}
+            colors={["#ae52e3"]}
           />
         }
       />
@@ -597,8 +590,8 @@ const HomeScreen = () => {
       <LinearGradient
         colors={
           isDarkMode
-            ? ['rgba(0,0,0,0)', 'rgba(0,0,0,0.95)']
-            : ['rgba(245,245,245,0)', 'rgba(245, 245, 245, 0.95)']
+            ? ["rgba(0,0,0,0)", "rgba(0,0,0,0.95)"]
+            : ["rgba(245,245,245,0)", "rgba(245, 245, 245, 0.95)"]
         }
         style={styles.bottomGradient}
         pointerEvents="none"
@@ -614,11 +607,11 @@ const createStyles = (isDarkMode: boolean) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: isDarkMode ? '#000000' : '#ffffff',
-      height: '100%',
+      backgroundColor: isDarkMode ? "#000000" : "#ffffff",
+      height: "100%",
     },
     topGradient: {
-      position: 'absolute',
+      position: "absolute",
       top: 0,
       left: 0,
       right: 0,
@@ -626,20 +619,20 @@ const createStyles = (isDarkMode: boolean) =>
       zIndex: 1,
     },
     header: {
-      position: 'absolute',
+      position: "absolute",
       top: 0,
       left: 8,
       right: 8,
       paddingHorizontal: 15,
-      paddingTop: Platform.OS === 'ios' ? 8 : 12,
+      paddingTop: Platform.OS === "ios" ? 8 : 12,
       zIndex: 2,
       borderTopLeftRadius: 0,
       borderTopRightRadius: 0,
       borderBottomLeftRadius: 24,
       borderBottomRightRadius: 24,
-      backgroundColor: isDarkMode ? 'rgba(17, 17, 17, 0.91)' : '#ffffff',
-      overflow: 'hidden',
-      shadowColor: isDarkMode ? '#000' : '#888',
+      backgroundColor: isDarkMode ? "rgba(17, 17, 17, 0.91)" : "#ffffff",
+      overflow: "hidden",
+      shadowColor: isDarkMode ? "#000" : "#888",
       shadowOffset: { width: 0, height: 4 },
       shadowOpacity: 0.3,
       shadowRadius: 8,
@@ -649,31 +642,31 @@ const createStyles = (isDarkMode: boolean) =>
       marginTop: 20,
       paddingVertical: 10,
       paddingHorizontal: 20,
-      backgroundColor: 'rgba(174, 82, 227, 0.2)',
+      backgroundColor: "rgba(174, 82, 227, 0.2)",
       borderRadius: 20,
       borderWidth: 1,
-      borderColor: '#ae52e3',
+      borderColor: "#ae52e3",
     },
     exploreButtonText: {
-      color: '#ae52e3',
+      color: "#ae52e3",
       fontSize: 14,
-      fontFamily: 'Roobert-Medium',
+      fontFamily: "Roobert-Medium",
     },
     topRow: {
       height: 55,
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
     },
     logoContainer: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      flexDirection: "row",
+      alignItems: "center",
       gap: 8,
     },
     logo: {
       width: 40,
       height: 20,
-      resizeMode: 'contain',
+      resizeMode: "contain",
     },
     headerLoader: {
       marginLeft: 8,
@@ -681,70 +674,70 @@ const createStyles = (isDarkMode: boolean) =>
       height: 16,
     },
     headerControls: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'flex-end',
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "flex-end",
       gap: 6,
     },
     uploadContainer: {
-      alignItems: 'center',
-      justifyContent: 'center',
+      alignItems: "center",
+      justifyContent: "center",
     },
     profileButton: {
       padding: 4,
     },
     badge: {
-      position: 'absolute',
+      position: "absolute",
       top: 0,
       right: 0,
-      backgroundColor: '#EF4444',
+      backgroundColor: "#EF4444",
       borderRadius: 10,
       minWidth: 18,
       height: 18,
-      justifyContent: 'center',
-      alignItems: 'center',
+      justifyContent: "center",
+      alignItems: "center",
       zIndex: 1,
     },
     badgeText: {
-      color: '#FFFFFF',
+      color: "#FFFFFF",
       fontSize: 10,
       paddingHorizontal: 4,
-      fontFamily: 'Roobert-Bold',
+      fontFamily: "Roobert-Bold",
     },
     chatButton: {
       padding: 4,
-      position: 'relative',
+      position: "relative",
     },
     chatBadge: {
-      position: 'absolute',
+      position: "absolute",
       top: -4,
       right: -6,
-      backgroundColor: '#EF4444',
+      backgroundColor: "#EF4444",
       borderRadius: 10,
       minWidth: 18,
       height: 18,
-      justifyContent: 'center',
-      alignItems: 'center',
+      justifyContent: "center",
+      alignItems: "center",
       paddingHorizontal: 5,
     },
     chatBadgeText: {
-      color: '#FFFFFF',
+      color: "#FFFFFF",
       fontSize: 10,
-      fontFamily: 'Roobert-Bold',
+      fontFamily: "Roobert-Bold",
     },
     centered: {
       flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
+      alignItems: "center",
+      justifyContent: "center",
       paddingVertical: 32,
       paddingHorizontal: 16,
     },
     errorText: {
-      color: '#EF4444',
+      color: "#EF4444",
       fontSize: 16,
-      textAlign: 'center',
+      textAlign: "center",
       marginBottom: 12,
-      fontFamily: 'Roobert-Regular',
+      fontFamily: "Roobert-Regular",
     },
     retryButton: {
       paddingHorizontal: 16,
@@ -753,20 +746,20 @@ const createStyles = (isDarkMode: boolean) =>
     },
     retryText: {
       fontSize: 16,
-      color: '#ae52e3',
-      fontFamily: 'Roobert-Medium',
+      color: "#ae52e3",
+      fontFamily: "Roobert-Medium",
     },
     noPostsText: {
       fontSize: 18,
-      color: isDarkMode ? '#A1A1AA' : '#666666',
-      fontFamily: 'Roobert-Medium',
-      textAlign: 'center',
+      color: isDarkMode ? "#A1A1AA" : "#666666",
+      fontFamily: "Roobert-Medium",
+      textAlign: "center",
     },
     noPostsSubText: {
       fontSize: 14,
-      color: isDarkMode ? '#A1A1AA' : '#666666',
-      fontFamily: 'Roobert-Regular',
-      textAlign: 'center',
+      color: isDarkMode ? "#A1A1AA" : "#666666",
+      fontFamily: "Roobert-Regular",
+      textAlign: "center",
       paddingHorizontal: 32,
       marginTop: 8,
       marginBottom: 8,
@@ -779,13 +772,13 @@ const createStyles = (isDarkMode: boolean) =>
     },
     footerLoader: {
       paddingVertical: 20,
-      alignItems: 'center',
+      alignItems: "center",
     },
     bottomPadding: {
       height: Platform.select({ ios: 60, android: 80 }),
     },
     bottomGradient: {
-      position: 'absolute',
+      position: "absolute",
       bottom: 0,
       left: 0,
       right: 0,
@@ -793,31 +786,31 @@ const createStyles = (isDarkMode: boolean) =>
       zIndex: 1,
     },
     newPostsIndicatorContainer: {
-      position: 'absolute',
+      position: "absolute",
       top: HEADER_MIN_HEIGHT + 10,
       left: 0,
       right: 0,
-      alignItems: 'center',
+      alignItems: "center",
     },
     newPostsIndicatorButton: {
-      backgroundColor: '#ae52e3',
+      backgroundColor: "#ae52e3",
       paddingHorizontal: 16,
       paddingVertical: 8,
       borderRadius: 20,
-      shadowColor: '#000',
+      shadowColor: "#000",
       shadowOffset: { width: 0, height: 2 },
       shadowOpacity: 0.3,
       shadowRadius: 4,
       elevation: 5,
     },
     newPostsIndicatorText: {
-      color: '#FFFFFF',
+      color: "#FFFFFF",
       fontSize: 14,
-      fontFamily: 'Roobert-Medium',
+      fontFamily: "Roobert-Medium",
     },
     refreshLoaderContainer: {
-      alignItems: 'center',
-      justifyContent: 'center',
+      alignItems: "center",
+      justifyContent: "center",
       paddingVertical: 10,
     },
     refreshLoader: {
